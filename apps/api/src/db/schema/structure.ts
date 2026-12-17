@@ -3,16 +3,20 @@ import {
   check,
   date,
   foreignKey,
+  index,
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   time,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { people } from "./auth.ts";
 import { organizations } from "./organizations.ts";
 
 export const BUILDING_TYPES = ["office", "residential"] as const;
@@ -102,5 +106,79 @@ export const buildingClosures = pgTable(
       foreignColumns: [buildings.id, buildings.organizationId],
     }),
     unique().on(t.buildingId, t.day),
+  ],
+);
+
+export const CLIENT_ACCOUNT_KINDS = ["company", "residential_unit"] as const;
+export type ClientAccountKind = (typeof CLIENT_ACCOUNT_KINDS)[number];
+export const clientAccountKind = pgEnum("client_account_kind", CLIENT_ACCOUNT_KINDS);
+
+/** The company or residential unit that consumes services; Members belong to it. */
+export const clientAccounts = pgTable(
+  "client_accounts",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id),
+    name: text().notNull(),
+    kind: clientAccountKind().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.id, t.organizationId), unique().on(t.organizationId, t.name)],
+);
+
+/** Which Buildings a Client Account consumes services in. */
+export const clientAccountBuildings = pgTable(
+  "client_account_buildings",
+  {
+    organizationId: uuid().notNull(),
+    clientAccountId: uuid().notNull(),
+    buildingId: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.clientAccountId, t.buildingId] }),
+    foreignKey({
+      name: "client_account_buildings_account_fk",
+      columns: [t.clientAccountId, t.organizationId],
+      foreignColumns: [clientAccounts.id, clientAccounts.organizationId],
+    }),
+    foreignKey({
+      name: "client_account_buildings_building_fk",
+      columns: [t.buildingId, t.organizationId],
+      foreignColumns: [buildings.id, buildings.organizationId],
+    }),
+  ],
+);
+
+export const MEMBER_ROLES = ["owner", "member"] as const;
+export type MemberRole = (typeof MEMBER_ROLES)[number];
+export const memberRole = pgEnum("member_role", MEMBER_ROLES);
+
+/** A Person inside a Client Account. At most one of them is the Account Owner. */
+export const clientAccountMembers = pgTable(
+  "client_account_members",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid().notNull(),
+    clientAccountId: uuid().notNull(),
+    personId: uuid()
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+    role: memberRole().notNull().default("member"),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "client_account_members_account_fk",
+      columns: [t.clientAccountId, t.organizationId],
+      foreignColumns: [clientAccounts.id, clientAccounts.organizationId],
+    }),
+    unique().on(t.clientAccountId, t.personId),
+    uniqueIndex("client_account_members_one_owner")
+      .on(t.clientAccountId)
+      .where(sql`${t.role} = 'owner'`),
+    index().on(t.personId),
   ],
 );
