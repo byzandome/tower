@@ -1,0 +1,13 @@
+{
+  "home.greeting.afternoon": "Buenas tardes, {name}",
+  "home.next_booking": "Próxima reserva",
+  "booking.starts_in": "Empieza en {minutes} min",
+  "access_pass.show": "Mostrar pase de acceso",
+  "credits.month_balance": "Créditos de {month}",
+  "request.status.preparing": "Preparando",
+  "request.status.confirmed": "Confirmado",
+  "nav.home": "Inicio",
+  "nav.book": "Reservar",
+  "nav.requests": "Pedidos",
+  "nav.news": "Noticias"
+}

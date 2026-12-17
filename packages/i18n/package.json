@@ -1,0 +1,17 @@
+{
+  "name": "@tower/i18n",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./en.json": "./generated/web/en.json",
+    "./es.json": "./generated/web/es.json"
+  },
+  "scripts": {
+    "generate": "node build.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "home.greeting.afternoon": "Good afternoon, {name}",
+  "home.next_booking": "Next booking",
+  "booking.starts_in": "Starts in {minutes} min",
+  "access_pass.show": "Show access pass",
+  "credits.month_balance": "{month} credits",
+  "request.status.preparing": "Preparing",
+  "request.status.confirmed": "Confirmed",
+  "nav.home": "Home",
+  "nav.book": "Book",
+  "nav.requests": "Requests",
+  "nav.news": "News"
+}

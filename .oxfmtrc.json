@@ -8,6 +8,7 @@
     "docs",
     "packages/contracts/openapi.json",
     "packages/contracts/src/schema.d.ts",
-    "packages/design-tokens/generated"
+    "packages/design-tokens/generated",
+    "packages/i18n/generated"
   ]
 }

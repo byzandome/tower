@@ -11,7 +11,9 @@
     "contracts:generate": "pnpm --filter @tower/api openapi:export && pnpm --filter @tower/contracts generate",
     "contracts:check": "pnpm contracts:generate && git diff --exit-code -- packages/contracts",
     "tokens:generate": "pnpm --filter @tower/design-tokens generate",
-    "tokens:check": "pnpm tokens:generate && git diff --exit-code -- packages/design-tokens"
+    "tokens:check": "pnpm tokens:generate && git diff --exit-code -- packages/design-tokens",
+    "i18n:generate": "pnpm --filter @tower/i18n generate",
+    "i18n:check": "pnpm i18n:generate && git diff --exit-code -- packages/i18n"
   },
   "devDependencies": {
     "oxfmt": "^0.83.0",
