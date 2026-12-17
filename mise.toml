@@ -1,0 +1,39 @@
+[tools]
+node = "lts"
+python = "latest"       # runtime for crapper, dryer, mutator
+java = "lts"            # uml-viewer needs Java 21+
+clojure = "latest"      # uml-viewer needs the Clojure CLI
+"npm:agent-browser" = "latest"
+gh = "latest"           # GitHub CLI, used by setup:gh-secure
+
+[env]
+# Make crapper, dryer and mutator available on PATH once installed.
+_.path = [".tools/crapper", ".tools/dryer", ".tools/mutator"]
+
+[tasks."setup:agent-browser"]
+description = "Download the Chrome build used by agent-browser"
+run = "agent-browser install"
+
+[tasks."setup:ub-tools"]
+description = "Clone the ub-mode quality-gate tools into .tools/ (mutator requires ../crapper)"
+run = """
+mkdir -p .tools
+for repo in crapper dryer mutator uml-viewer; do
+  if [ -d ".tools/$repo/.git" ]; then
+    git -C ".tools/$repo" pull --ff-only
+  else
+    git clone --depth 1 "https://github.com/unclebob/$repo.git" ".tools/$repo"
+  fi
+done
+"""
+
+[tasks."setup:gh-secure"]
+description = "Install or upgrade the gh-secure extension (GitHub Security Lab) for the GitHub CLI"
+run = """
+gh extension install GitHubSecurityLab/gh-secure 2>/dev/null \
+  || gh extension upgrade GitHubSecurityLab/gh-secure
+"""
+
+[tasks.setup]
+description = "Install every external dependency of the installed skills"
+depends = ["setup:agent-browser", "setup:ub-tools", "setup:gh-secure"]

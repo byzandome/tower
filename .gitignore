@@ -1,0 +1,23 @@
+# External tools cloned by `mise run setup` (see mise.toml)
+.tools/
+.venv/
+uml-viewer-log.txt
+
+# Local-only Claude Code settings
+.claude/settings.local.json
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node / Turborepo (apps not created yet)
+node_modules/
+.turbo/
+dist/
+coverage/
