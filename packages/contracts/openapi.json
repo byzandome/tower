@@ -977,6 +977,130 @@
           "ClientAccounts"
         ]
       }
+    },
+    "/organizations/{organizationId}/privacy-notices": {
+      "post": {
+        "operationId": "PrivacyController_publish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishNoticeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Privacy"
+        ]
+      },
+      "get": {
+        "operationId": "PrivacyController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Privacy"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/privacy-notice": {
+      "get": {
+        "operationId": "PrivacyController_current",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Privacy"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/privacy-notice/accept": {
+      "post": {
+        "operationId": "PrivacyController_accept",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptNoticeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Privacy"
+        ]
+      }
+    },
+    "/me/pending-consents": {
+      "get": {
+        "operationId": "PrivacyController_pending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Privacy"
+        ]
+      }
     }
   },
   "info": {
@@ -1253,6 +1377,31 @@
         },
         "required": [
           "email"
+        ]
+      },
+      "PublishNoticeDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "The full text of the notice (Markdown)."
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "AcceptNoticeDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version being accepted; must be the current one."
+          }
+        },
+        "required": [
+          "version"
         ]
       }
     }
