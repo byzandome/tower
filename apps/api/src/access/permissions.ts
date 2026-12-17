@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   "client_accounts.manage",
   "access_requests.view",
   "access_requests.review",
+  "privacy.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
