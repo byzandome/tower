@@ -7,6 +7,7 @@ import { CoreModule } from "./core/core.module.ts";
 import { createDb } from "./db/client.ts";
 import { HealthController } from "./health/health.controller.ts";
 import { createMailer, type Mailer } from "./mail/mailer.ts";
+import { StructureModule } from "./structure/structure.module.ts";
 import { MeController } from "./people/me.controller.ts";
 
 export interface AppOptions {
@@ -34,6 +35,7 @@ export class AppModule {
         CoreModule.forRoot({ db, pool, mailer: resolvedMailer, env }),
         AuthModule.forRoot({ auth }),
         AccessModule,
+        StructureModule,
       ],
       controllers: [HealthController, MeController],
     };

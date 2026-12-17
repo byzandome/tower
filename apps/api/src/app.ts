@@ -17,7 +17,9 @@ export async function createApp(options: AppOptions): Promise<NestFastifyApplica
     new FastifyAdapter(),
     { bodyParser: false }, // Better Auth reads the raw body; its module restores parsers for other routes
   );
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  );
   SwaggerModule.setup("docs", app, buildOpenApiDocument(app));
   return app;
 }
