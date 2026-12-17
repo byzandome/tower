@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { startTestApp, type TestApp } from "../../test/support.js";
-import { createDb } from "../db/client.js";
-import { invitations, memberships, people, roles } from "../db/schema/index.js";
-import { InvitationsService } from "./invitations.service.js";
-import { OrganizationsService } from "./organizations.service.js";
+import { startTestApp, type TestApp } from "../../test/support.ts";
+import { createDb } from "../db/client.ts";
+import { invitations, memberships, people, roles } from "../db/schema/index.ts";
+import { InvitationsService } from "./invitations.service.ts";
+import { OrganizationsService } from "./organizations.service.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;

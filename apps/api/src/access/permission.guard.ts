@@ -7,11 +7,11 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { and, eq } from "drizzle-orm";
-import { DB } from "../core/tokens.js";
-import type { Database } from "../db/client.js";
-import { memberships, roles } from "../db/schema/index.js";
-import type { Permission } from "./permissions.js";
-import { PERMISSION_KEY } from "./require-permission.js";
+import { DB } from "../core/tokens.ts";
+import type { Database } from "../db/client.ts";
+import { memberships, roles } from "../db/schema/index.ts";
+import type { Permission } from "./permissions.ts";
+import { PERMISSION_KEY } from "./require-permission.ts";
 
 /** Every query is scoped by Organization (ADR 0003): permissions are looked up per Organization, never globally. */
 @Injectable()

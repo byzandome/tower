@@ -7,10 +7,10 @@ import {
   type OnModuleDestroy,
 } from "@nestjs/common";
 import type pg from "pg";
-import type { Env } from "../config/env.js";
-import type { Database } from "../db/client.js";
-import type { Mailer } from "../mail/mailer.js";
-import { DB, ENV, MAILER } from "./tokens.js";
+import type { Env } from "../config/env.ts";
+import type { Database } from "../db/client.ts";
+import type { Mailer } from "../mail/mailer.ts";
+import { DB, ENV, MAILER } from "./tokens.ts";
 
 const POOL = Symbol("POOL");
 

@@ -1,5 +1,5 @@
-import { createDb } from "./client.js";
-import { organizations } from "./schema/index.js";
+import { createDb } from "./client.ts";
+import { organizations } from "./schema/index.ts";
 
 // Demo data for local development only. Safe to run more than once.
 const url = process.env.DATABASE_URL;

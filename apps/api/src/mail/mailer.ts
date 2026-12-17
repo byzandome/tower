@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import type { Env } from "../config/env.js";
+import type { Env } from "../config/env.ts";
 
 export interface Mailer {
   send(message: { to: string; subject: string; text: string }): Promise<void>;

@@ -2,8 +2,8 @@ import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/
 import { ApiProperty } from "@nestjs/swagger";
 import { AllowAnonymous, Session, type UserSession } from "@thallesp/nestjs-better-auth";
 import { IsEmail, IsString, IsUUID, MaxLength, MinLength } from "class-validator";
-import { InvitationsService } from "./invitations.service.js";
-import { RequirePermission } from "./require-permission.js";
+import { InvitationsService } from "./invitations.service.ts";
+import { RequirePermission } from "./require-permission.ts";
 
 class InviteDto {
   @ApiProperty({ format: "email" })

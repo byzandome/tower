@@ -2,9 +2,9 @@ import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins";
-import type { Database } from "../db/client.js";
-import * as schema from "../db/schema/index.js";
-import type { Mailer } from "../mail/mailer.js";
+import type { Database } from "../db/client.ts";
+import * as schema from "../db/schema/index.ts";
+import type { Mailer } from "../mail/mailer.ts";
 
 export interface AuthOptions {
   db: Database;
