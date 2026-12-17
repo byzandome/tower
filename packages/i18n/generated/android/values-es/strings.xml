@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Do not edit directly, this file was auto-generated. -->
+<resources>
+    <string name="home_greeting_afternoon">Buenas tardes, %1$s</string>
+    <string name="home_next_booking">Próxima reserva</string>
+    <string name="booking_starts_in">Empieza en %1$s min</string>
+    <string name="access_pass_show">Mostrar pase de acceso</string>
+    <string name="credits_month_balance">Créditos de %1$s</string>
+    <string name="request_status_preparing">Preparando</string>
+    <string name="request_status_confirmed">Confirmado</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_book">Reservar</string>
+    <string name="nav_requests">Pedidos</string>
+    <string name="nav_news">Noticias</string>
+</resources>

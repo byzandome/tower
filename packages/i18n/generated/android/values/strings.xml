@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Do not edit directly, this file was auto-generated. -->
+<resources>
+    <string name="home_greeting_afternoon">Good afternoon, %1$s</string>
+    <string name="home_next_booking">Next booking</string>
+    <string name="booking_starts_in">Starts in %1$s min</string>
+    <string name="access_pass_show">Show access pass</string>
+    <string name="credits_month_balance">%1$s credits</string>
+    <string name="request_status_preparing">Preparing</string>
+    <string name="request_status_confirmed">Confirmed</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_book">Book</string>
+    <string name="nav_requests">Requests</string>
+    <string name="nav_news">News</string>
+</resources>

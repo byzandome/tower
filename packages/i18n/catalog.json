@@ -1,0 +1,17 @@
+{
+  "home.greeting.afternoon": {
+    "en": "Good afternoon, {name}",
+    "es": "Buenas tardes, {name}",
+    "comment": "Home greeting after 12:00"
+  },
+  "home.next_booking": { "en": "Next booking", "es": "Próxima reserva" },
+  "booking.starts_in": { "en": "Starts in {minutes} min", "es": "Empieza en {minutes} min" },
+  "access_pass.show": { "en": "Show access pass", "es": "Mostrar pase de acceso" },
+  "credits.month_balance": { "en": "{month} credits", "es": "Créditos de {month}" },
+  "request.status.preparing": { "en": "Preparing", "es": "Preparando" },
+  "request.status.confirmed": { "en": "Confirmed", "es": "Confirmado" },
+  "nav.home": { "en": "Home", "es": "Inicio" },
+  "nav.book": { "en": "Book", "es": "Reservar" },
+  "nav.requests": { "en": "Requests", "es": "Pedidos" },
+  "nav.news": { "en": "News", "es": "Noticias" }
+}
