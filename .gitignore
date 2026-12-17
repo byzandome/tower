@@ -21,3 +21,8 @@ node_modules/
 .turbo/
 dist/
 coverage/
+
+# Private design line (skills, tokens drafts, brand work); never published
+.design/
+.claude/skills/apple-design
+.claude/skills/logo-design
