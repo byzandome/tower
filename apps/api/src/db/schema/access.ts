@@ -1,6 +1,18 @@
-import { index, pgTable, text, timestamp, unique, uuid, boolean } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { people } from "./auth.ts";
 import { organizations } from "./organizations.ts";
+import { clientAccounts } from "./structure.ts";
 
 /** A named set of permissions inside one Organization. Keys come from the code catalog. */
 export const roles = pgTable(
@@ -46,9 +58,10 @@ export const invitations = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     email: text().notNull(),
-    roleId: uuid()
-      .notNull()
-      .references(() => roles.id),
+    /** Set when the Invitation joins the Organization; empty when it joins a Client Account. */
+    roleId: uuid().references(() => roles.id),
+    /** Set when the Invitation joins a Client Account as a Member. */
+    clientAccountId: uuid(),
     tokenHash: text().notNull().unique(),
     invitedBy: uuid().references(() => people.id, { onDelete: "set null" }),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
@@ -56,5 +69,13 @@ export const invitations = pgTable(
     revokedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index().on(t.organizationId, t.email)],
+  (t) => [
+    index().on(t.organizationId, t.email),
+    foreignKey({
+      name: "invitations_client_account_fk",
+      columns: [t.clientAccountId, t.organizationId],
+      foreignColumns: [clientAccounts.id, clientAccounts.organizationId],
+    }),
+    check("invitations_one_target", sql`(${t.roleId} is null) <> (${t.clientAccountId} is null)`),
+  ],
 );
