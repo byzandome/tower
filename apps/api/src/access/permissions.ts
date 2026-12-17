@@ -7,6 +7,7 @@ export const PERMISSIONS = [
   "people.view",
   "people.invite",
   "roles.manage",
+  "audit.view",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
