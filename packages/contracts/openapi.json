@@ -149,6 +149,253 @@
           "Audit"
         ]
       }
+    },
+    "/organizations/{organizationId}/buildings": {
+      "post": {
+        "operationId": "BuildingsController_create",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBuildingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Buildings"
+        ]
+      },
+      "get": {
+        "operationId": "BuildingsController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Buildings"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/buildings/{buildingId}": {
+      "get": {
+        "operationId": "BuildingsController_get",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buildingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Buildings"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/buildings/{buildingId}/opening-hours": {
+      "put": {
+        "operationId": "BuildingsController_setOpeningHours",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buildingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpeningHoursDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Buildings"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/buildings/{buildingId}/closures": {
+      "post": {
+        "operationId": "BuildingsController_addClosure",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buildingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Buildings"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/buildings/{buildingId}/closures/{closureId}": {
+      "delete": {
+        "operationId": "BuildingsController_removeClosure",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buildingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "closureId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Buildings"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/buildings/{buildingId}/floors": {
+      "post": {
+        "operationId": "BuildingsController_addFloor",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buildingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FloorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Buildings"
+        ]
+      }
     }
   },
   "info": {
@@ -207,6 +454,99 @@
         },
         "required": [
           "token"
+        ]
+      },
+      "CreateBuildingDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "office",
+              "residential"
+            ]
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "America/Mexico_City"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "timeZone"
+        ]
+      },
+      "OpeningDayDto": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 6,
+            "description": "0 is Sunday"
+          },
+          "opensAt": {
+            "type": "string",
+            "example": "08:00"
+          },
+          "closesAt": {
+            "type": "string",
+            "example": "19:00"
+          }
+        },
+        "required": [
+          "weekday",
+          "opensAt",
+          "closesAt"
+        ]
+      },
+      "OpeningHoursDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningDayDto"
+            }
+          }
+        },
+        "required": [
+          "days"
+        ]
+      },
+      "ClosureDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-12-25"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "day"
+        ]
+      },
+      "FloorDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number",
+            "description": "0 is the ground floor, negative is underground"
+          }
+        },
+        "required": [
+          "name",
+          "level"
         ]
       }
     }
