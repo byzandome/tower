@@ -13,6 +13,7 @@ const app = await createApp({
     databaseUrl: "postgres://localhost/unused",
     authSecret: "openapi-export-only-secret-000000000000000",
     publicUrl: "http://localhost:3000",
+    appUrl: "http://localhost:3002",
     webOrigins: [],
     smtpUrl: "smtp://localhost:1025",
     mailFrom: "Tower <no-reply@tower.localhost>",
