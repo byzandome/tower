@@ -9,6 +9,7 @@
     "start": "node dist/main.js",
     "test": "vitest run",
     "openapi:export": "tsx src/openapi.ts",
+    "db:seed": "tsx src/db/seed.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts"
   },
