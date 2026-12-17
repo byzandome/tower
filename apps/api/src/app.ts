@@ -2,7 +2,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { AppModule, type AppOptions } from "./app.module.js";
+import { AppModule, type AppOptions } from "./app.module.ts";
 
 export function buildOpenApiDocument(app: NestFastifyApplication) {
   return SwaggerModule.createDocument(

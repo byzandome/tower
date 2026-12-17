@@ -9,9 +9,9 @@ import {
 } from "@nestjs/common";
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, isNull } from "drizzle-orm";
-import type { Env } from "../config/env.js";
-import { DB, ENV, MAILER } from "../core/tokens.js";
-import type { Database } from "../db/client.js";
+import type { Env } from "../config/env.ts";
+import { DB, ENV, MAILER } from "../core/tokens.ts";
+import type { Database } from "../db/client.ts";
 import {
   accounts,
   invitations,
@@ -19,8 +19,8 @@ import {
   organizations,
   people,
   roles,
-} from "../db/schema/index.js";
-import type { Mailer } from "../mail/mailer.js";
+} from "../db/schema/index.ts";
+import type { Mailer } from "../mail/mailer.ts";
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 

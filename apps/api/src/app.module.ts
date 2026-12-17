@@ -1,13 +1,13 @@
 import { type DynamicModule, Module } from "@nestjs/common";
 import { AuthModule } from "@thallesp/nestjs-better-auth";
-import { AccessModule } from "./access/access.module.js";
-import { createAuth } from "./auth/auth.js";
-import type { Env } from "./config/env.js";
-import { CoreModule } from "./core/core.module.js";
-import { createDb } from "./db/client.js";
-import { HealthController } from "./health/health.controller.js";
-import { createMailer, type Mailer } from "./mail/mailer.js";
-import { MeController } from "./people/me.controller.js";
+import { AccessModule } from "./access/access.module.ts";
+import { createAuth } from "./auth/auth.ts";
+import type { Env } from "./config/env.ts";
+import { CoreModule } from "./core/core.module.ts";
+import { createDb } from "./db/client.ts";
+import { HealthController } from "./health/health.controller.ts";
+import { createMailer, type Mailer } from "./mail/mailer.ts";
+import { MeController } from "./people/me.controller.ts";
 
 export interface AppOptions {
   env: Env;
