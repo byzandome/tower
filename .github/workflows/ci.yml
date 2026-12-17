@@ -17,4 +17,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint
+      - run: pnpm contracts:check
       - run: pnpm test

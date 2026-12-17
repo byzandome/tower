@@ -3,6 +3,11 @@
   "separate-pull-requests": true,
   "include-component-in-tag": true,
   "packages": {
-    "apps/api": { "release-type": "node", "component": "api" }
-  }
+    "apps/api": {
+      "release-type": "node",
+      "component": "api"
+    }
+  },
+  "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": false
 }

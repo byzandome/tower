@@ -7,7 +7,9 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "turbo run test",
-    "build": "turbo run build"
+    "build": "turbo run build",
+    "contracts:generate": "pnpm --filter @tower/api openapi:export && pnpm --filter @tower/contracts generate",
+    "contracts:check": "pnpm contracts:generate && git diff --exit-code -- packages/contracts"
   },
   "devDependencies": {
     "oxfmt": "^0.83.0",

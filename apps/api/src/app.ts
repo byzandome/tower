@@ -3,12 +3,15 @@ import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fa
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module.js";
 
-export async function createApp(): Promise<NestFastifyApplication> {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
-  const document = SwaggerModule.createDocument(
+export function buildOpenApiDocument(app: NestFastifyApplication) {
+  return SwaggerModule.createDocument(
     app,
     new DocumentBuilder().setTitle("Tower API").setVersion("0.0.0").build(),
   );
-  SwaggerModule.setup("docs", app, document);
+}
+
+export async function createApp(): Promise<NestFastifyApplication> {
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
+  SwaggerModule.setup("docs", app, buildOpenApiDocument(app));
   return app;
 }
