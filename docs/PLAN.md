@@ -1,6 +1,6 @@
 # Tower: phased plan
 
-Planning only. No code has been migrated from the original `yama-admin`, `yama-back` and `yama-app` repositories; they are references for behaviour, not sources to port. Terms are defined in [GLOSSARY.md](../GLOSSARY.md) and decisions in [docs/adr](./adr).
+Planning only. No code is carried over from the system Tower recreates; its behaviour was studied and is re-specified here, not ported. Terms are defined in [GLOSSARY.md](../GLOSSARY.md) and decisions in [docs/adr](./adr).
 
 ## Target layout
 
@@ -59,7 +59,7 @@ Local development: Docker Compose (postgres, mailpit, minio) driven by mise task
 | oxfmt with Tailwind | Unverified; check in phase 0 |
 | Minimum OS versions (iOS 18, API 29) | Check real user distribution before freezing |
 | TCA on iOS | Accepted dependency; learning curve |
-| `yama-back/src/certificates/yama-app-firebase.json` | Committed credentials in the old repo; rotate if real, never copy |
+| Firebase credentials file committed in the previous system's backend | Rotate if real; never copy anything from it into Tower |
 
 ## Behaviour carried over from the original (to re-specify, not port)
 
