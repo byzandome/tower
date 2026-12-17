@@ -8,13 +8,16 @@ import { BaseRolesSync } from "./base-roles-sync.ts";
 import { InvitationsController } from "./invitations.controller.ts";
 import { InvitationsService } from "./invitations.service.ts";
 import { OrganizationsService } from "./organizations.service.ts";
+import { RolesController } from "./roles.controller.ts";
+import { RolesService } from "./roles.service.ts";
 import { PermissionGuard } from "./permission.guard.ts";
 
 @Module({
-  controllers: [InvitationsController, AuditController, AccessRequestsController],
+  controllers: [InvitationsController, AuditController, AccessRequestsController, RolesController],
   providers: [
     InvitationsService,
     AccessRequestsService,
+    RolesService,
     OrganizationsService,
     AuditService,
     BaseRolesSync,
