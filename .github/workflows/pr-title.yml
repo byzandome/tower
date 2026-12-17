@@ -1,0 +1,42 @@
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  conventional-commit:
+    runs-on: ubuntu-latest
+    steps:
+      # Squash-merge makes the PR title the commit on main, so it must be a Conventional Commit.
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        with:
+          types: |
+            feat
+            fix
+            refactor
+            perf
+            docs
+            test
+            build
+            ci
+            chore
+            revert
+          scopes: |
+            api
+            web
+            admin
+            ios
+            android
+            contracts
+            design-tokens
+            i18n
+            config
+          requireScope: false
+          subjectPattern: ^[a-z].{0,71}[^.]$
+          subjectPatternError: Summary must start lower case, stay under 72 characters and not end with a period.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
