@@ -1,10 +1,11 @@
 [tools]
 node = "lts"
-python = "latest"       # runtime for crapper, dryer, mutator
-java = "lts"            # uml-viewer needs Java 21+
-clojure = "latest"      # uml-viewer needs the Clojure CLI
+pnpm = "latest"
+python = "latest" # runtime for crapper, dryer, mutator
+java = "lts" # uml-viewer needs Java 21+
+clojure = "latest" # uml-viewer needs the Clojure CLI
 "npm:agent-browser" = "latest"
-gh = "latest"           # GitHub CLI, used by setup:gh-secure
+gh = "latest" # GitHub CLI, used by setup:gh-secure
 
 [env]
 # Make crapper, dryer and mutator available on PATH once installed.
@@ -37,3 +38,27 @@ gh extension install GitHubSecurityLab/gh-secure 2>/dev/null \
 [tasks.setup]
 description = "Install every external dependency of the installed skills"
 depends = ["setup:agent-browser", "setup:ub-tools", "setup:gh-secure"]
+
+[tasks."dev:up"]
+description = "Start local services (postgres, mailpit, minio)"
+run = "docker compose up -d --wait"
+
+[tasks."dev:down"]
+description = "Stop local services (data volumes are kept)"
+run = "docker compose down"
+
+[tasks."dev:reset"]
+description = "Stop local services and delete their data volumes"
+run = "docker compose down -v"
+
+[tasks.lint]
+description = "Lint the workspace"
+run = "pnpm lint"
+
+[tasks.format]
+description = "Format the workspace"
+run = "pnpm format"
+
+[tasks.test]
+description = "Run the workspace tests"
+run = "pnpm test"
