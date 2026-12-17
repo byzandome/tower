@@ -9,11 +9,11 @@
     "start": "node dist/main.js",
     "test": "vitest run",
     "openapi:export": "tsc -p tsconfig.build.json && node dist/openapi.js",
-    "db:seed": "tsx src/db/seed.ts",
+    "db:seed": "node src/db/seed.ts",
     "auth:schema": "better-auth generate --config src/auth/auth.cli.ts --output src/db/schema/auth.ts -y",
-    "platform:create-organization": "tsx src/platform/create-organization.ts",
+    "platform:create-organization": "tsc -p tsconfig.build.json && node dist/platform/create-organization.js",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/db/migrate.ts"
+    "db:migrate": "node src/db/migrate.ts"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.30",
@@ -41,7 +41,6 @@
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
     "testcontainers": "^12.2.3",
-    "tsx": "^4.23.16",
     "unplugin-swc": "^2.0.0"
   }
 }
