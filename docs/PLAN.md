@@ -1,0 +1,70 @@
+# Tower: phased plan
+
+Planning only. No code has been migrated from the original `yama-admin`, `yama-back` and `yama-app` repositories; they are references for behaviour, not sources to port. Terms are defined in [GLOSSARY.md](../GLOSSARY.md) and decisions in [docs/adr](./adr).
+
+## Target layout
+
+```
+apps/api        NestJS + Fastify, REST/OpenAPI, Better Auth, pg-boss
+apps/web        Next.js, client-facing
+apps/admin      Next.js, administrators and staff (responsive)
+apps/ios        SwiftUI + TCA, iOS 18+
+apps/android    Jetpack Compose + MVI, API 29+
+packages/       contracts (OpenAPI + generated TS client), design-tokens, i18n catalog, config
+```
+
+Local development: Docker Compose (postgres, mailpit, minio) driven by mise tasks. Production deployment is undecided (possibly AWS Amplify for the Next.js apps); it must not leak into the code.
+
+## Phases
+
+### Phase 0: foundations
+- Monorepo skeleton: mise, pnpm, Turborepo, oxlint, oxfmt, Vitest (Testcontainers), CI.
+- `LICENSE` (PolyForm Noncommercial 1.0.0) and a README that states it is source-available.
+- Drizzle schema baseline, migrations, seeds with demo data.
+- Pipelines for OpenAPI client generation, design tokens and i18n catalog, with drift checks.
+- Commit and release workflow (squash-merge only, so the pull request title becomes the commit on `main`):
+  - Validate pull request titles, and local commits, as Conventional Commits with the app as scope (`feat(api): ...`, `fix(ios): ...`).
+  - Version and tag each app independently from its commits. Release Please in manifest mode is the leading candidate because it works per path and per component, and can bump non-npm files such as the Xcode and Gradle version settings. Changesets is the alternative; decide before the first app is created.
+- Repository security through `gh secure` (branch protection, vulnerability reporting, secret scanning, Dependabot, code scanning). Re-run it when the first TypeScript, Swift and Kotlin code exists, so CodeQL covers the languages.
+- Validate oxlint type-aware rules against NestJS decorators, and Tailwind class sorting under oxfmt.
+
+### Phase 1: core (v1)
+1. **Identity and organizations**: Better Auth, **Invitations**, **Access Requests**, **Roles** with editable permissions, **Consent** and **Privacy Notices**, **Audit Records**.
+2. **Structure**: **Organizations**, **Buildings** (type, time zone, hours, closures), **Floors**, **Client Accounts** and **Members**.
+3. **Catalog**: **Services**, **Resources**, **Catalog Items** with stock and scheduled reset, **Cancellation Policies**, custom fields.
+4. **Booking**: **Reservations** with the overlap guarantee, **Access Passes**, reception validation in admin.
+5. **Credits**: **Wallets**, **Ledger Entries**, **Allocations**, **Credit Requests**, scheduled recharge.
+6. **Requests**: states per service, **Fulfillment Team** queues in real time (SSE).
+7. **Content and notifications**: **News Posts**, email, push through a `PushProvider` port.
+8. **Reports**: dashboard (occupancy, consumption) plus four reports with CSV export: reservations, credit consumption, requests (food and valet), audit.
+9. **Data subject rights and retention**: **Data Subject Request** flows, retention purges.
+10. **Clients**: `apps/web` and `apps/admin` for all of the above; `apps/ios` (client features) once the API is stable.
+
+### Phase 2
+- `apps/android` (client features), against the stable API and validated iOS design.
+- **Vouchers**, sales and voucher reports.
+- Online payments behind a `PaymentProvider` port (Stripe first), card storage by token only, optional monthly billing.
+- Door integrations with per-building API keys.
+
+### Later, not committed
+- Native staff app if the responsive admin is not enough.
+- Reconsider Exact for mobile if its documentation covers the gaps listed in ADR 0010.
+- Additional payment providers.
+
+## Open items
+
+| Item | Status |
+|---|---|
+| Production deployment target | Undecided (agnostic; Amplify considered, API/pg-boss/SSE do not fit Amplify Hosting) |
+| oxfmt with Tailwind | Unverified; check in phase 0 |
+| Minimum OS versions (iOS 18, API 29) | Check real user distribution before freezing |
+| TCA on iOS | Accepted dependency; learning curve |
+| `yama-back/src/certificates/yama-app-firebase.json` | Committed credentials in the old repo; rotate if real, never copy |
+
+## Behaviour carried over from the original (to re-specify, not port)
+
+- Reservation cost is `(duration / minimum slot) * cost` credits; credits are held while a reservation is pending and consumed when it starts.
+- Reminders before a reservation starts (15 min) and ends (10 min).
+- Monthly credit recharge and daily menu stock reset, both in the building's time zone.
+- Request lifecycle requested, accepted, delivered for food and valet.
+- Reports: credits, extra credits, food, requests, valet, reservations, sales, courtesies.
