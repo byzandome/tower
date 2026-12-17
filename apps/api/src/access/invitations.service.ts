@@ -15,6 +15,8 @@ import { DB, ENV, MAILER } from "../core/tokens.ts";
 import type { Database } from "../db/client.ts";
 import {
   accounts,
+  clientAccountMembers,
+  clientAccounts,
   invitations,
   memberships,
   organizations,
@@ -111,6 +113,78 @@ export class InvitationsService {
     return { id: invitation.id, email, expiresAt: invitation.expiresAt };
   }
 
+  /**
+   * Invites a Person to join a Client Account as a Member. The caller has already checked that
+   * the inviter may do so (Account Owner or Organization administrator).
+   */
+  async inviteToClientAccount(input: {
+    organizationId: string;
+    clientAccountId: string;
+    email: string;
+    invitedBy: string;
+  }) {
+    const email = normalizeEmail(input.email);
+    const [account] = await this.db
+      .select()
+      .from(clientAccounts)
+      .where(
+        and(
+          eq(clientAccounts.id, input.clientAccountId),
+          eq(clientAccounts.organizationId, input.organizationId),
+        ),
+      );
+    if (!account) throw new NotFoundException("Client account not found");
+
+    const [existing] = await this.db
+      .select({ id: clientAccountMembers.id })
+      .from(clientAccountMembers)
+      .innerJoin(people, eq(people.id, clientAccountMembers.personId))
+      .where(and(eq(clientAccountMembers.clientAccountId, account.id), eq(people.email, email)));
+    if (existing) throw new ConflictException("This person is already a member of the account");
+
+    const token = randomBytes(32).toString("base64url");
+    const invitation = await this.db.transaction(async (tx) => {
+      await tx
+        .update(invitations)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(
+            eq(invitations.clientAccountId, account.id),
+            eq(invitations.email, email),
+            isNull(invitations.acceptedAt),
+            isNull(invitations.revokedAt),
+          ),
+        );
+      const [created] = await tx
+        .insert(invitations)
+        .values({
+          organizationId: input.organizationId,
+          clientAccountId: account.id,
+          email,
+          tokenHash: hashToken(token),
+          invitedBy: input.invitedBy,
+          expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+        })
+        .returning();
+      await this.audit.record(tx, {
+        organizationId: input.organizationId,
+        actor: { kind: "person", personId: input.invitedBy },
+        action: "invitation.created",
+        subject: { type: "invitation", id: created!.id },
+        metadata: { clientAccountId: account.id },
+      });
+      return created!;
+    });
+
+    const link = `${this.env.appUrl}/invitations/accept?token=${token}`;
+    await this.mailer.send({
+      to: email,
+      subject: `You are invited to ${account.name} on Tower`,
+      text: `Join ${account.name}: ${link}\n\nThe link works once and expires in 7 days.`,
+    });
+    return { id: invitation.id, email, expiresAt: invitation.expiresAt };
+  }
+
   /** Accepts for someone with no account yet: creates the Person, verified because the email received the link. */
   async acceptAsNewPerson(input: { token: string; name: string; password: string }) {
     return this.db.transaction(async (tx) => {
@@ -184,16 +258,30 @@ export class InvitationsService {
       .returning({ id: invitations.id });
     if (claimed.length === 0)
       throw new BadRequestException("This invitation is invalid, used or expired");
-    await tx
-      .insert(memberships)
-      .values({ organizationId: invitation.organizationId, personId, roleId: invitation.roleId })
-      .onConflictDoNothing();
+    if (invitation.roleId) {
+      await tx
+        .insert(memberships)
+        .values({ organizationId: invitation.organizationId, personId, roleId: invitation.roleId })
+        .onConflictDoNothing();
+    }
+    if (invitation.clientAccountId) {
+      await tx
+        .insert(clientAccountMembers)
+        .values({
+          organizationId: invitation.organizationId,
+          clientAccountId: invitation.clientAccountId,
+          personId,
+        })
+        .onConflictDoNothing();
+    }
     await this.audit.record(tx, {
       organizationId: invitation.organizationId,
       actor: { kind: "person", personId },
       action: "invitation.accepted",
       subject: { type: "invitation", id: invitation.id },
-      metadata: { roleId: invitation.roleId },
+      metadata: invitation.roleId
+        ? { roleId: invitation.roleId }
+        : { clientAccountId: invitation.clientAccountId },
     });
   }
 }
