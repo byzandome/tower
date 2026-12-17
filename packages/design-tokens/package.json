@@ -1,0 +1,15 @@
+{
+  "name": "@tower/design-tokens",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./generated/css/tokens.css"
+  },
+  "scripts": {
+    "generate": "node build.mjs"
+  },
+  "devDependencies": {
+    "style-dictionary": "^5.0.0"
+  }
+}

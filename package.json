@@ -9,7 +9,9 @@
     "test": "turbo run test",
     "build": "turbo run build",
     "contracts:generate": "pnpm --filter @tower/api openapi:export && pnpm --filter @tower/contracts generate",
-    "contracts:check": "pnpm contracts:generate && git diff --exit-code -- packages/contracts"
+    "contracts:check": "pnpm contracts:generate && git diff --exit-code -- packages/contracts",
+    "tokens:generate": "pnpm --filter @tower/design-tokens generate",
+    "tokens:check": "pnpm tokens:generate && git diff --exit-code -- packages/design-tokens"
   },
   "devDependencies": {
     "oxfmt": "^0.83.0",
