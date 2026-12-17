@@ -1,3 +1,4 @@
+import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
@@ -16,6 +17,7 @@ export async function createApp(options: AppOptions): Promise<NestFastifyApplica
     new FastifyAdapter(),
     { bodyParser: false }, // Better Auth reads the raw body; its module restores parsers for other routes
   );
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));
   SwaggerModule.setup("docs", app, buildOpenApiDocument(app));
   return app;
 }

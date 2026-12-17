@@ -5,7 +5,7 @@ import * as schema from "./schema/index.js";
 
 export function createDb(connectionString: string) {
   const pool = new pg.Pool({ connectionString });
-  return { pool, db: drizzle(pool, { schema }) };
+  return { pool, db: drizzle(pool, { schema, casing: "snake_case" }) };
 }
 
 export type Database = ReturnType<typeof createDb>["db"];

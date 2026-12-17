@@ -29,6 +29,7 @@ export async function startTestApp(): Promise<TestApp> {
     databaseUrl,
     authSecret: "test-secret-test-secret-test-secret-0000",
     publicUrl: "http://localhost:3000",
+    appUrl: "http://localhost:3002",
     webOrigins: ["http://localhost:3001"],
     smtpUrl: "smtp://unused",
     mailFrom: "Tower <no-reply@tower.test>",

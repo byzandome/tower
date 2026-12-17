@@ -1,0 +1,21 @@
+/**
+ * The permission catalog is fixed in code (ADR 0013). Organizations build Roles by combining
+ * these keys; nothing else can be granted. Add keys here as each feature lands.
+ */
+export const PERMISSIONS = [
+  "organization.update",
+  "people.view",
+  "people.invite",
+  "roles.manage",
+] as const;
+
+export type Permission = (typeof PERMISSIONS)[number];
+
+export function isPermission(value: string): value is Permission {
+  return (PERMISSIONS as readonly string[]).includes(value);
+}
+
+/** Roles every Organization starts with. Administrators hold the whole catalog. */
+export const BASE_ROLES: readonly { name: string; permissions: readonly Permission[] }[] = [
+  { name: "Administrator", permissions: PERMISSIONS },
+];

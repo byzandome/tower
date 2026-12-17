@@ -5,15 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1797515035928,
-      "tag": "0000_sleepy_famine",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797518997500,
-      "tag": "0001_soft_mephisto",
+      "when": 1797519954671,
+      "tag": "0000_slow_whizzer",
       "breakpoints": true
     }
   ]
