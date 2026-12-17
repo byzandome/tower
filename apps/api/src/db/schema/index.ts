@@ -1,2 +1,2 @@
-// Tables are added per module as each phase 1 slice lands.
-export {};
+// Every business table carries an organization_id (ADR 0003); add tables per module here.
+export * from "./organizations.js";

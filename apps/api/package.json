@@ -9,7 +9,7 @@
     "start": "node dist/main.js",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "tsx src/db/migrate.ts"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
@@ -24,9 +24,11 @@
   },
   "devDependencies": {
     "@swc/core": "^1.16.31",
+    "@testcontainers/postgresql": "^12.2.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
+    "testcontainers": "^12.2.3",
     "tsx": "^4.23.16",
     "unplugin-swc": "^2.0.0"
   }

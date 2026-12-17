@@ -4,7 +4,10 @@ packages:
 allowBuilds:
   "@scarf/scarf": false
   "@swc/core": true
+  cpu-features: false
   esbuild: true
+  protobufjs: false
+  ssh2: false
 minimumReleaseAgeExclude:
   - "@turbo/darwin-64@2.11.17"
   - "@turbo/darwin-arm64@2.11.17"
