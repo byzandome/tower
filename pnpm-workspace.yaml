@@ -16,3 +16,7 @@ minimumReleaseAgeExclude:
   - "@nestjs/common@12.7.2"
   - "@nestjs/core@12.7.2"
   - "@nestjs/platform-fastify@12.7.2"
+
+overrides:
+  # drizzle-kit pulls esbuild 0.18 through @esbuild-kit (GHSA-67mh-4wv8-2f99, fixed in 0.25.0).
+  "@esbuild-kit/core-utils>esbuild": "^0.25.0"
