@@ -71,6 +71,20 @@
       "when": 1797544094415,
       "tag": "0009_neat_vengeance",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797545035700,
+      "tag": "0010_sad_meggan",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797545035885,
+      "tag": "0011_reservation_overlap_guard",
+      "breakpoints": true
     }
   ]
 }
