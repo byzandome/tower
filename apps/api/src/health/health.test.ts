@@ -1,20 +1,14 @@
-import "reflect-metadata";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createApp } from "../app.js";
-import type { NestFastifyApplication } from "@nestjs/platform-fastify";
+import { startTestApp, type TestApp } from "../../test/support.js";
 
-let app: NestFastifyApplication;
-
+let t: TestApp;
 beforeAll(async () => {
-  app = await createApp();
-  await app.init();
-  await app.getHttpAdapter().getInstance().ready();
-});
+  t = await startTestApp();
+}, 120_000);
+afterAll(() => t?.stop());
 
-afterAll(() => app.close());
-
-it("reports ok", async () => {
-  const res = await app.inject({ method: "GET", url: "/health" });
+it("reports ok without a session", async () => {
+  const res = await t.app.inject({ method: "GET", url: "/health" });
   expect(res.statusCode).toBe(200);
   expect(res.json()).toEqual({ status: "ok" });
 });

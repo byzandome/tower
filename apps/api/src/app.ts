@@ -1,7 +1,7 @@
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { AppModule } from "./app.module.js";
+import { AppModule, type AppOptions } from "./app.module.js";
 
 export function buildOpenApiDocument(app: NestFastifyApplication) {
   return SwaggerModule.createDocument(
@@ -10,8 +10,12 @@ export function buildOpenApiDocument(app: NestFastifyApplication) {
   );
 }
 
-export async function createApp(): Promise<NestFastifyApplication> {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
+export async function createApp(options: AppOptions): Promise<NestFastifyApplication> {
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule.forRoot(options),
+    new FastifyAdapter(),
+    { bodyParser: false }, // Better Auth reads the raw body; its module restores parsers for other routes
+  );
   SwaggerModule.setup("docs", app, buildOpenApiDocument(app));
   return app;
 }
