@@ -1,4 +1,12 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["pnpm-lock.yaml", ".agents", ".claude", ".tools", "docs"]
+  "ignorePatterns": [
+    "pnpm-lock.yaml",
+    ".agents",
+    ".claude",
+    ".tools",
+    "docs",
+    "packages/contracts/openapi.json",
+    "packages/contracts/src/schema.d.ts"
+  ]
 }
