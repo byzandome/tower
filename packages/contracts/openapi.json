@@ -150,6 +150,138 @@
         ]
       }
     },
+    "/access-requests": {
+      "post": {
+        "operationId": "AccessRequestsController_submit",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitAccessRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AccessRequests"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/access-requests": {
+      "get": {
+        "operationId": "AccessRequestsController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AccessRequests"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/access-requests/{requestId}/approve": {
+      "post": {
+        "operationId": "AccessRequestsController_approve",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AccessRequests"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/access-requests/{requestId}/reject": {
+      "post": {
+        "operationId": "AccessRequestsController_reject",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AccessRequests"
+        ]
+      }
+    },
     "/organizations/{organizationId}/buildings": {
       "post": {
         "operationId": "BuildingsController_create",
@@ -701,6 +833,42 @@
         },
         "required": [
           "token"
+        ]
+      },
+      "SubmitAccessRequestDto": {
+        "type": "object",
+        "properties": {
+          "buildingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "buildingId",
+          "name",
+          "email"
+        ]
+      },
+      "ApproveDto": {
+        "type": "object",
+        "properties": {
+          "clientAccountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "clientAccountId"
         ]
       },
       "CreateBuildingDto": {
