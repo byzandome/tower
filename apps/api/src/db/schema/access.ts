@@ -1,6 +1,6 @@
 import { index, pgTable, text, timestamp, unique, uuid, boolean } from "drizzle-orm/pg-core";
-import { people } from "./auth.js";
-import { organizations } from "./organizations.js";
+import { people } from "./auth.ts";
+import { organizations } from "./organizations.ts";
 
 /** A named set of permissions inside one Organization. Keys come from the code catalog. */
 export const roles = pgTable(

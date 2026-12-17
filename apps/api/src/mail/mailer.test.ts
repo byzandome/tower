@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { createMailer, createResendMailer } from "./mailer.js";
+import { createMailer, createResendMailer } from "./mailer.ts";
 
 const message = { to: "ana@example.com", subject: "Hi", text: "Body" };
 

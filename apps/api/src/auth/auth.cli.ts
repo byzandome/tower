@@ -1,6 +1,6 @@
 // Entry point for `pnpm auth:schema` only: lets the Better Auth CLI read the config without a live database.
-import { createAuth } from "./auth.js";
-import { createDb } from "../db/client.js";
+import { createAuth } from "./auth.ts";
+import { createDb } from "../db/client.ts";
 
 const { db } = createDb("postgres://localhost/unused");
 export const auth = createAuth({

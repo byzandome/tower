@@ -1,5 +1,5 @@
 import { SetMetadata } from "@nestjs/common";
-import type { Permission } from "./permissions.js";
+import type { Permission } from "./permissions.ts";
 
 export const PERMISSION_KEY = Symbol("permission");
 

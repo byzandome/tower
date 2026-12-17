@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createDb, runMigrations } from "./client.js";
-import { organizations } from "./schema/index.js";
+import { createDb, runMigrations } from "./client.ts";
+import { organizations } from "./schema/index.ts";
 
 let container: StartedPostgreSqlContainer;
 let handle: ReturnType<typeof createDb>;

@@ -1,8 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { Database } from "../db/client.js";
-import { DB } from "../core/tokens.js";
-import { organizations, roles } from "../db/schema/index.js";
-import { BASE_ROLES } from "./permissions.js";
+import type { Database } from "../db/client.ts";
+import { DB } from "../core/tokens.ts";
+import { organizations, roles } from "../db/schema/index.ts";
+import { BASE_ROLES } from "./permissions.ts";
 
 @Injectable()
 export class OrganizationsService {

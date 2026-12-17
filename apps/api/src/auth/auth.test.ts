@@ -1,9 +1,9 @@
 import { hashPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { startTestApp, type TestApp } from "../../test/support.js";
-import { createDb } from "../db/client.js";
-import { accounts, people } from "../db/schema/index.js";
+import { startTestApp, type TestApp } from "../../test/support.ts";
+import { createDb } from "../db/client.ts";
+import { accounts, people } from "../db/schema/index.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;

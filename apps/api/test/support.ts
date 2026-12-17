@@ -1,10 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
-import { createApp } from "../src/app.js";
-import type { Env } from "../src/config/env.js";
-import { createDb, runMigrations } from "../src/db/client.js";
-import type { Mailer } from "../src/mail/mailer.js";
+import { createApp } from "../src/app.ts";
+import type { Env } from "../src/config/env.ts";
+import { createDb, runMigrations } from "../src/db/client.ts";
+import type { Mailer } from "../src/mail/mailer.ts";
 
 export interface TestApp {
   app: NestFastifyApplication;

@@ -1,11 +1,11 @@
 import "reflect-metadata";
 import { parseArgs } from "node:util";
-import { loadEnv } from "../config/env.js";
-import { createDb } from "../db/client.js";
-import { createMailer } from "../mail/mailer.js";
-import { InvitationsService } from "../access/invitations.service.js";
-import { OrganizationsService } from "../access/organizations.service.js";
-import { roles } from "../db/schema/index.js";
+import { loadEnv } from "../config/env.ts";
+import { createDb } from "../db/client.ts";
+import { createMailer } from "../mail/mailer.ts";
+import { InvitationsService } from "../access/invitations.service.ts";
+import { OrganizationsService } from "../access/organizations.service.ts";
+import { roles } from "../db/schema/index.ts";
 import { and, eq } from "drizzle-orm";
 
 // Platform super-admin command (ADR 0013): the only way an Organization comes to exist.
