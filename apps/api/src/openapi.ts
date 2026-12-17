@@ -20,6 +20,5 @@ const app = await createApp({
     passkeyRpId: "localhost",
   },
 });
-await app.init();
 await writeFile(out, `${JSON.stringify(buildOpenApiDocument(app), null, 2)}\n`);
 await app.close();

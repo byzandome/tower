@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, isNull } from "drizzle-orm";
+import { AuditService } from "../audit/audit.service.ts";
 import type { Env } from "../config/env.ts";
 import { DB, ENV, MAILER } from "../core/tokens.ts";
 import type { Database } from "../db/client.ts";
@@ -33,6 +34,7 @@ export class InvitationsService {
     @Inject(DB) private readonly db: Database,
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(ENV) private readonly env: Env,
+    private readonly audit: AuditService,
   ) {}
 
   /** Creates a single-use Invitation and emails the link. Returns no token: it only travels by email. */
@@ -62,31 +64,43 @@ export class InvitationsService {
       .where(and(eq(memberships.organizationId, input.organizationId), eq(people.email, email)));
     if (existing) throw new ConflictException("This person already belongs to the organization");
 
-    // A newer Invitation replaces any pending one for the same email and organization.
-    await this.db
-      .update(invitations)
-      .set({ revokedAt: new Date() })
-      .where(
-        and(
-          eq(invitations.organizationId, input.organizationId),
-          eq(invitations.email, email),
-          isNull(invitations.acceptedAt),
-          isNull(invitations.revokedAt),
-        ),
-      );
-
     const token = randomBytes(32).toString("base64url");
-    const [invitation] = await this.db
-      .insert(invitations)
-      .values({
+    const invitation = await this.db.transaction(async (tx) => {
+      // A newer Invitation replaces any pending one for the same email and organization.
+      await tx
+        .update(invitations)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(
+            eq(invitations.organizationId, input.organizationId),
+            eq(invitations.email, email),
+            isNull(invitations.acceptedAt),
+            isNull(invitations.revokedAt),
+          ),
+        );
+
+      const [created] = await tx
+        .insert(invitations)
+        .values({
+          organizationId: input.organizationId,
+          email,
+          roleId: role.id,
+          tokenHash: hashToken(token),
+          invitedBy: input.invitedBy,
+          expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+        })
+        .returning();
+      await this.audit.record(tx, {
         organizationId: input.organizationId,
-        email,
-        roleId: role.id,
-        tokenHash: hashToken(token),
-        invitedBy: input.invitedBy,
-        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
-      })
-      .returning();
+        actor: input.invitedBy
+          ? { kind: "person", personId: input.invitedBy }
+          : { kind: "platform" },
+        action: "invitation.created",
+        subject: { type: "invitation", id: created!.id },
+        metadata: { roleId: role.id },
+      });
+      return created!;
+    });
 
     const link = `${this.env.appUrl}/invitations/accept?token=${token}`;
     await this.mailer.send({
@@ -94,7 +108,7 @@ export class InvitationsService {
       subject: `You are invited to ${organization.name} on Tower`,
       text: `Join ${organization.name} as ${role.name}: ${link}\n\nThe link works once and expires in 7 days.`,
     });
-    return { id: invitation!.id, email, expiresAt: invitation!.expiresAt };
+    return { id: invitation.id, email, expiresAt: invitation.expiresAt };
   }
 
   /** Accepts for someone with no account yet: creates the Person, verified because the email received the link. */
@@ -174,5 +188,12 @@ export class InvitationsService {
       .insert(memberships)
       .values({ organizationId: invitation.organizationId, personId, roleId: invitation.roleId })
       .onConflictDoNothing();
+    await this.audit.record(tx, {
+      organizationId: invitation.organizationId,
+      actor: { kind: "person", personId },
+      action: "invitation.accepted",
+      subject: { type: "invitation", id: invitation.id },
+      metadata: { roleId: invitation.roleId },
+    });
   }
 }
