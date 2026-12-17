@@ -1,29 +1,13 @@
-import {
-  type DynamicModule,
-  Inject,
-  Injectable,
-  Module,
-  type OnModuleDestroy,
-} from "@nestjs/common";
+import { type DynamicModule, Module } from "@nestjs/common";
 import { AuthModule } from "@thallesp/nestjs-better-auth";
-import type pg from "pg";
+import { AccessModule } from "./access/access.module.js";
 import { createAuth } from "./auth/auth.js";
 import type { Env } from "./config/env.js";
+import { CoreModule } from "./core/core.module.js";
 import { createDb } from "./db/client.js";
 import { HealthController } from "./health/health.controller.js";
+import { createMailer, type Mailer } from "./mail/mailer.js";
 import { MeController } from "./people/me.controller.js";
-import { createSmtpMailer, type Mailer } from "./mail/mailer.js";
-
-const PG_POOL = Symbol("PG_POOL");
-
-@Injectable()
-class PoolCloser implements OnModuleDestroy {
-  constructor(@Inject(PG_POOL) private readonly pool: pg.Pool) {}
-
-  onModuleDestroy() {
-    return this.pool.end();
-  }
-}
 
 export interface AppOptions {
   env: Env;
@@ -35,9 +19,10 @@ export interface AppOptions {
 export class AppModule {
   static forRoot({ env, mailer }: AppOptions): DynamicModule {
     const { db, pool } = createDb(env.databaseUrl);
+    const resolvedMailer = mailer ?? createMailer(env);
     const auth = createAuth({
       db,
-      mailer: mailer ?? createSmtpMailer(env.smtpUrl, env.mailFrom),
+      mailer: resolvedMailer,
       baseURL: env.publicUrl,
       secret: env.authSecret,
       trustedOrigins: env.webOrigins,
@@ -45,9 +30,12 @@ export class AppModule {
     });
     return {
       module: AppModule,
-      imports: [AuthModule.forRoot({ auth })],
+      imports: [
+        CoreModule.forRoot({ db, pool, mailer: resolvedMailer, env }),
+        AuthModule.forRoot({ auth }),
+        AccessModule,
+      ],
       controllers: [HealthController, MeController],
-      providers: [{ provide: PG_POOL, useValue: pool }, PoolCloser],
     };
   }
 }

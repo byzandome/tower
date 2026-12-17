@@ -1,0 +1,178 @@
+import { createHash, randomBytes } from "node:crypto";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { hashPassword } from "better-auth/crypto";
+import { and, eq, isNull } from "drizzle-orm";
+import type { Env } from "../config/env.js";
+import { DB, ENV, MAILER } from "../core/tokens.js";
+import type { Database } from "../db/client.js";
+import {
+  accounts,
+  invitations,
+  memberships,
+  organizations,
+  people,
+  roles,
+} from "../db/schema/index.js";
+import type { Mailer } from "../mail/mailer.js";
+
+const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+@Injectable()
+export class InvitationsService {
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    @Inject(MAILER) private readonly mailer: Mailer,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  /** Creates a single-use Invitation and emails the link. Returns no token: it only travels by email. */
+  async invite(input: {
+    organizationId: string;
+    email: string;
+    roleId: string;
+    invitedBy: string | null;
+  }) {
+    const email = normalizeEmail(input.email);
+    const [role] = await this.db
+      .select()
+      .from(roles)
+      .where(and(eq(roles.id, input.roleId), eq(roles.organizationId, input.organizationId)));
+    if (!role) throw new NotFoundException("Role not found in this organization");
+
+    const [organization] = await this.db
+      .select()
+      .from(organizations)
+      .where(eq(organizations.id, input.organizationId));
+    if (!organization) throw new NotFoundException("Organization not found");
+
+    const [existing] = await this.db
+      .select({ id: memberships.id })
+      .from(memberships)
+      .innerJoin(people, eq(people.id, memberships.personId))
+      .where(and(eq(memberships.organizationId, input.organizationId), eq(people.email, email)));
+    if (existing) throw new ConflictException("This person already belongs to the organization");
+
+    // A newer Invitation replaces any pending one for the same email and organization.
+    await this.db
+      .update(invitations)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(invitations.organizationId, input.organizationId),
+          eq(invitations.email, email),
+          isNull(invitations.acceptedAt),
+          isNull(invitations.revokedAt),
+        ),
+      );
+
+    const token = randomBytes(32).toString("base64url");
+    const [invitation] = await this.db
+      .insert(invitations)
+      .values({
+        organizationId: input.organizationId,
+        email,
+        roleId: role.id,
+        tokenHash: hashToken(token),
+        invitedBy: input.invitedBy,
+        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+      })
+      .returning();
+
+    const link = `${this.env.appUrl}/invitations/accept?token=${token}`;
+    await this.mailer.send({
+      to: email,
+      subject: `You are invited to ${organization.name} on Tower`,
+      text: `Join ${organization.name} as ${role.name}: ${link}\n\nThe link works once and expires in 7 days.`,
+    });
+    return { id: invitation!.id, email, expiresAt: invitation!.expiresAt };
+  }
+
+  /** Accepts for someone with no account yet: creates the Person, verified because the email received the link. */
+  async acceptAsNewPerson(input: { token: string; name: string; password: string }) {
+    return this.db.transaction(async (tx) => {
+      const invitation = await this.findOpen(tx, input.token);
+      const [taken] = await tx
+        .select({ id: people.id })
+        .from(people)
+        .where(eq(people.email, invitation.email));
+      if (taken)
+        throw new ConflictException("An account with this email already exists; sign in to accept");
+
+      const [person] = await tx
+        .insert(people)
+        .values({ name: input.name.trim(), email: invitation.email, emailVerified: true })
+        .returning();
+      await tx.insert(accounts).values({
+        accountId: person!.id,
+        providerId: "credential",
+        userId: person!.id,
+        password: await hashPassword(input.password),
+      });
+      await this.consume(tx, invitation, person!.id);
+      return { personId: person!.id, organizationId: invitation.organizationId };
+    });
+  }
+
+  /** Accepts for a signed-in Person; the session email must be the invited email. */
+  async acceptAsSignedIn(input: { token: string; personId: string; personEmail: string }) {
+    return this.db.transaction(async (tx) => {
+      const invitation = await this.findOpen(tx, input.token);
+      if (normalizeEmail(input.personEmail) !== invitation.email) {
+        throw new ForbiddenException("This invitation was sent to a different email");
+      }
+      await this.consume(tx, invitation, input.personId);
+      return { personId: input.personId, organizationId: invitation.organizationId };
+    });
+  }
+
+  private async findOpen(tx: Pick<Database, "select">, token: string) {
+    const [invitation] = await tx
+      .select()
+      .from(invitations)
+      .where(eq(invitations.tokenHash, hashToken(token)));
+    if (
+      !invitation ||
+      invitation.acceptedAt ||
+      invitation.revokedAt ||
+      invitation.expiresAt < new Date()
+    ) {
+      throw new BadRequestException("This invitation is invalid, used or expired");
+    }
+    return invitation;
+  }
+
+  private async consume(
+    tx: Pick<Database, "update" | "insert">,
+    invitation: typeof invitations.$inferSelect,
+    personId: string,
+  ) {
+    // The conditional update makes acceptance single-use even under concurrent requests.
+    const claimed = await tx
+      .update(invitations)
+      .set({ acceptedAt: new Date() })
+      .where(
+        and(
+          eq(invitations.id, invitation.id),
+          isNull(invitations.acceptedAt),
+          isNull(invitations.revokedAt),
+        ),
+      )
+      .returning({ id: invitations.id });
+    if (claimed.length === 0)
+      throw new BadRequestException("This invitation is invalid, used or expired");
+    await tx
+      .insert(memberships)
+      .values({ organizationId: invitation.organizationId, personId, roleId: invitation.roleId })
+      .onConflictDoNothing();
+  }
+}
