@@ -24,7 +24,7 @@ Local development: Docker Compose (postgres, mailpit, S3-compatible storage via 
 - Pipelines for OpenAPI client generation, design tokens and i18n catalog, with drift checks.
 - Commit and release workflow (squash-merge only, so the pull request title becomes the commit on `main`):
   - Validate pull request titles, and local commits, as Conventional Commits with the app as scope (`feat(api): ...`, `fix(ios): ...`).
-  - Version and tag each app independently from its commits. Release Please in manifest mode is the leading candidate because it works per path and per component, and can bump non-npm files such as the Xcode and Gradle version settings. Changesets is the alternative; decide before the first app is created.
+  - Version and tag each app independently from its commits. Release Please in manifest mode is chosen because it works per path and per component, and can bump non-npm files such as the Xcode and Gradle version settings. Changesets was the alternative.
 - Repository security through `gh secure` (branch protection, vulnerability reporting, secret scanning, Dependabot, code scanning). Re-run it when the first TypeScript, Swift and Kotlin code exists, so CodeQL covers the languages.
 - Validate oxlint type-aware rules against NestJS decorators, and Tailwind class sorting under oxfmt.
 

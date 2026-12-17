@@ -44,7 +44,7 @@ type(scope): summary
 
 Examples: `feat(api): add reservation overlap constraint`, `fix(ios): keep the access pass visible when offline`, `docs: clarify credit refund policy`.
 
-Each app is versioned on its own from these commits, so a wrong type or scope produces a wrong release.
+Each app is versioned on its own from these commits by Release Please (`release-please-config.json`), so a wrong type or scope produces a wrong release. Register each new app in that config and in `.release-please-manifest.json`.
 
 ## Before opening a pull request
 
