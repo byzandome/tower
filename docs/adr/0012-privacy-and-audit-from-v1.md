@@ -6,3 +6,4 @@ Tower holds personal data, balances and access records, so v1 includes versioned
 
 - Deleting a **Person** anonymises them instead of removing rows the ledger depends on.
 - Support access by the platform super-admin is itself audited.
+- **Audit Records** are append-only in the database itself: a trigger rejects update, delete and truncate, so no code path or direct SQL can rewrite them. They store references and codes, never personal data, and are written in the same transaction as the action they describe. Retention purges will need an explicit, audited exception to this rule.
