@@ -16,6 +16,8 @@ export const PERMISSIONS = [
   "access_requests.review",
   "privacy.manage",
   "privacy.requests",
+  "catalog.view",
+  "catalog.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

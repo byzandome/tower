@@ -5,3 +5,4 @@ export * from "./access.ts";
 export * from "./audit.ts";
 export * from "./structure.ts";
 export * from "./compliance.ts";
+export * from "./catalog.ts";

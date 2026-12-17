@@ -64,6 +64,13 @@
       "when": 1797543926020,
       "tag": "0008_goofy_sage",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797544094415,
+      "tag": "0009_neat_vengeance",
+      "breakpoints": true
     }
   ]
 }
