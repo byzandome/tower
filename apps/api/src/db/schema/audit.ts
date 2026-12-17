@@ -2,7 +2,7 @@ import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-cor
 import { people } from "./auth.ts";
 import { organizations } from "./organizations.ts";
 
-export const AUDIT_ACTOR_KINDS = ["person", "platform", "system"] as const;
+export const AUDIT_ACTOR_KINDS = ["person", "platform", "system", "anonymous"] as const;
 export type AuditActorKind = (typeof AUDIT_ACTOR_KINDS)[number];
 
 /**

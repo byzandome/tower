@@ -4,15 +4,17 @@ import {
   check,
   foreignKey,
   index,
+  pgEnum,
   pgTable,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { people } from "./auth.ts";
 import { organizations } from "./organizations.ts";
-import { clientAccounts } from "./structure.ts";
+import { buildings, clientAccounts } from "./structure.ts";
 
 /** A named set of permissions inside one Organization. Keys come from the code catalog. */
 export const roles = pgTable(
@@ -77,5 +79,40 @@ export const invitations = pgTable(
       foreignColumns: [clientAccounts.id, clientAccounts.organizationId],
     }),
     check("invitations_one_target", sql`(${t.roleId} is null) <> (${t.clientAccountId} is null)`),
+  ],
+);
+
+export const ACCESS_REQUEST_STATUSES = ["pending", "approved", "rejected"] as const;
+export type AccessRequestStatus = (typeof ACCESS_REQUEST_STATUSES)[number];
+export const accessRequestStatus = pgEnum("access_request_status", ACCESS_REQUEST_STATUSES);
+
+/** Someone without a login asking to join a Building's Client Account. An administrator decides. */
+export const accessRequests = pgTable(
+  "access_requests",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    buildingId: uuid().notNull(),
+    name: text().notNull(),
+    email: text().notNull(),
+    message: text(),
+    status: accessRequestStatus().notNull().default("pending"),
+    decidedBy: uuid().references(() => people.id, { onDelete: "set null" }),
+    decidedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "access_requests_building_fk",
+      columns: [t.buildingId, t.organizationId],
+      foreignColumns: [buildings.id, buildings.organizationId],
+    }),
+    // One open request per person and Building keeps repeated submissions from piling up.
+    uniqueIndex("access_requests_one_pending")
+      .on(t.buildingId, t.email)
+      .where(sql`${t.status} = 'pending'`),
+    index().on(t.organizationId, t.status),
   ],
 );
