@@ -1,5 +1,7 @@
 import "reflect-metadata";
 import { createApp } from "./app.js";
+import { loadEnv } from "./config/env.js";
 
-const app = await createApp();
-await app.listen(Number(process.env.PORT ?? 3000), "0.0.0.0");
+const env = loadEnv();
+const app = await createApp({ env });
+await app.listen(env.port, "0.0.0.0");
