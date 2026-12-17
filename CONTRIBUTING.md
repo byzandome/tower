@@ -57,3 +57,14 @@ Each app is versioned on its own from these commits by Release Please (`release-
 ## License of contributions
 
 By contributing, you agree that your contribution is licensed under the same terms as the project.
+
+## Releases
+
+Release Please opens one release pull request per app and GitHub merges it by itself once the required checks pass. That needs a GitHub App, because pull requests opened with the default `GITHUB_TOKEN` do not run the checks.
+
+One-time setup for maintainers:
+
+1. Create a GitHub App (Settings, Developer settings) with repository permissions **Contents: read and write** and **Pull requests: read and write**, and install it on this repository.
+2. Add the repository variable `RELEASE_APP_ID` (the App ID) and the secret `RELEASE_APP_PRIVATE_KEY` (a generated private key, the whole PEM).
+
+Until both exist the workflow falls back to `GITHUB_TOKEN` and release pull requests must be merged by an administrator.
