@@ -13,7 +13,7 @@ apps/android    Jetpack Compose + MVI, API 29+
 packages/       contracts (OpenAPI + generated TS client), design-tokens, i18n catalog, config
 ```
 
-Local development: Docker Compose (postgres, mailpit, minio) driven by mise tasks. Production deployment is undecided (possibly AWS Amplify for the Next.js apps); it must not leak into the code.
+Local development: Docker Compose (postgres, mailpit, S3-compatible storage via RustFS, since MinIO no longer publishes images) driven by mise tasks. Production deployment is undecided (possibly AWS Amplify for the Next.js apps); it must not leak into the code.
 
 ## Phases
 
