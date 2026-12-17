@@ -55,8 +55,14 @@ export function toXcstrings(catalog) {
   return `${JSON.stringify({ sourceLanguage: SOURCE_LOCALE, strings, version: "1.0" }, null, 2)}\n`;
 }
 
+// Backslash first, so the escapes added after it are not escaped again.
 const xml = (s) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/'/g, "\\'").replace(/"/g, '\\"');
+  s
+    .replace(/\\/g, "\\\\")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '\\"');
 
 export function toAndroidXml(catalog, locale) {
   const lines = Object.entries(catalog).map(([key, entry]) => {

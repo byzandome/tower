@@ -25,6 +25,11 @@ it("numbers positional specifiers by source order, even when the translation reo
   expect(toXcstrings(reordered)).toContain("%2$@ de %1$@");
 });
 
+it("escapes backslashes before the other characters for Android", () => {
+  const xml = toAndroidXml({ "a.b": { en: String.raw`a\b 'c'`, es: "x" } }, "en");
+  expect(xml).toContain(String.raw`a\\b \'c\'`);
+});
+
 it("escapes apostrophes for Android", () => {
   expect(toAndroidXml({ "a.b": { en: "Don't", es: "No" } }, "en")).toContain("Don\\'t");
 });
