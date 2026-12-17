@@ -12,8 +12,31 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
+      # Pull requests opened with the default GITHUB_TOKEN never trigger other workflows, so the required
+      # checks would stay pending forever. A GitHub App token fixes that; see CONTRIBUTING.md.
+      # Until the App is configured (repository variable RELEASE_APP_ID), this falls back to GITHUB_TOKEN.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
       # One release PR and one tag per app, derived from Conventional Commits scoped to its path.
       - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        id: release
         with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # GitHub merges the release PR itself once the required checks pass.
+      - name: Enable auto-merge on release PRs
+        if: ${{ steps.app-token.outputs.token != '' && steps.release.outputs.prs_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PRS: ${{ steps.release.outputs.prs }}
+        run: |
+          echo "$PRS" | jq -r '.[].number' | while read -r number; do
+            gh pr merge "$number" --auto --squash --repo "$GITHUB_REPOSITORY"
+          done
