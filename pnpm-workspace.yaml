@@ -1,0 +1,18 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  "@scarf/scarf": false
+  "@swc/core": true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - "@turbo/darwin-64@2.11.17"
+  - "@turbo/darwin-arm64@2.11.17"
+  - "@turbo/linux-64@2.11.17"
+  - "@turbo/linux-arm64@2.11.17"
+  - "@turbo/windows-64@2.11.17"
+  - "@turbo/windows-arm64@2.11.17"
+  - turbo@2.11.17
+  - "@nestjs/common@12.7.2"
+  - "@nestjs/core@12.7.2"
+  - "@nestjs/platform-fastify@12.7.2"

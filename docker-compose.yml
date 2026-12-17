@@ -1,0 +1,39 @@
+# Local development services only. Production deployment is undecided (see docs/PLAN.md).
+name: tower
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tower
+      POSTGRES_PASSWORD: tower
+      POSTGRES_DB: tower
+    ports: ["5432:5432"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tower -d tower"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["1025:1025", "8025:8025"]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # S3-compatible object storage. MinIO no longer publishes images, so RustFS stands in locally.
+  s3:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: tower
+      RUSTFS_SECRET_KEY: towerdevpass
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [s3-data:/data]
+
+volumes:
+  postgres-data:
+  s3-data:
