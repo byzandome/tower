@@ -8,6 +8,8 @@ export const PERMISSIONS = [
   "people.invite",
   "roles.manage",
   "audit.view",
+  "buildings.view",
+  "buildings.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
