@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/byzandome/tower/compare/api-v0.2.0...api-v0.3.0) (2026-12-17)
+
+
+### Features
+
+* **api:** add audit records for organization and invitation actions ([#19](https://github.com/byzandome/tower/issues/19)) ([96ebaab](https://github.com/byzandome/tower/commit/96ebaabd306384aced458165b17701853298bed7))
+* **api:** add organization invitations and permission checks ([#15](https://github.com/byzandome/tower/issues/15)) ([56e6fa2](https://github.com/byzandome/tower/commit/56e6fa2271f8af8e4d81c6b005e7834a6bd9b976))
+
 ## [0.2.0](https://github.com/byzandome/tower/compare/api-v0.1.0...api-v0.2.0) (2026-12-17)
 
 
