@@ -18,12 +18,12 @@ export function validate(catalog) {
         errors.push(`${key}: missing ${locale}`);
     }
     const expected = placeholders(entry[SOURCE_LOCALE] ?? "")
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .join();
     for (const locale of LOCALES) {
       if (
         placeholders(entry[locale] ?? "")
-          .sort()
+          .sort((a, b) => a.localeCompare(b))
           .join() !== expected
       )
         errors.push(`${key}: ${locale} placeholders differ from ${SOURCE_LOCALE}`);

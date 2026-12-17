@@ -9,6 +9,7 @@
     "packages/contracts/openapi.json",
     "packages/contracts/src/schema.d.ts",
     "packages/design-tokens/generated",
-    "packages/i18n/generated"
+    "packages/i18n/generated",
+    "**/CHANGELOG.md"
   ]
 }
