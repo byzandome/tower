@@ -18,4 +18,5 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm contracts:check
+      - run: pnpm tokens:check
       - run: pnpm test
