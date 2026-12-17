@@ -1101,6 +1101,200 @@
           "Privacy"
         ]
       }
+    },
+    "/organizations/{organizationId}/data-subject-requests": {
+      "post": {
+        "operationId": "DataSubjectRequestsController_file",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "DataSubjectRequests"
+        ]
+      },
+      "get": {
+        "operationId": "DataSubjectRequestsController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "completed",
+                "rejected"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "DataSubjectRequests"
+        ]
+      }
+    },
+    "/me/data-subject-requests": {
+      "get": {
+        "operationId": "DataSubjectRequestsController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "DataSubjectRequests"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/data-subject-requests/{requestId}/export": {
+      "get": {
+        "operationId": "DataSubjectRequestsController_export",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "DataSubjectRequests"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/data-subject-requests/{requestId}/complete": {
+      "post": {
+        "operationId": "DataSubjectRequestsController_complete",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "DataSubjectRequests"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/data-subject-requests/{requestId}/reject": {
+      "post": {
+        "operationId": "DataSubjectRequestsController_reject",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "DataSubjectRequests"
+        ]
+      }
     }
   },
   "info": {
@@ -1402,6 +1596,48 @@
         },
         "required": [
           "version"
+        ]
+      },
+      "FileRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "access",
+              "export",
+              "correction",
+              "deletion",
+              "objection"
+            ]
+          },
+          "details": {
+            "type": "string",
+            "description": "Required for correction and objection."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "CompleteDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "RejectDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Why the request is refused; shown to the person."
+          }
+        },
+        "required": [
+          "note"
         ]
       }
     }

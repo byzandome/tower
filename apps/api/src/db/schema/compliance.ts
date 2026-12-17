@@ -2,6 +2,7 @@ import {
   foreignKey,
   index,
   integer,
+  pgEnum,
   pgTable,
   text,
   timestamp,
@@ -51,4 +52,48 @@ export const consents = pgTable(
     unique().on(t.privacyNoticeId, t.personId),
     index().on(t.personId),
   ],
+);
+
+export const DATA_SUBJECT_REQUEST_TYPES = [
+  "access",
+  "export",
+  "correction",
+  "deletion",
+  "objection",
+] as const;
+export type DataSubjectRequestType = (typeof DATA_SUBJECT_REQUEST_TYPES)[number];
+export const dataSubjectRequestType = pgEnum(
+  "data_subject_request_type",
+  DATA_SUBJECT_REQUEST_TYPES,
+);
+
+export const DATA_SUBJECT_REQUEST_STATUSES = ["pending", "completed", "rejected"] as const;
+export type DataSubjectRequestStatus = (typeof DATA_SUBJECT_REQUEST_STATUSES)[number];
+export const dataSubjectRequestStatus = pgEnum(
+  "data_subject_request_status",
+  DATA_SUBJECT_REQUEST_STATUSES,
+);
+
+/** A Person's demand about their personal data held by one Organization (ARCO, GDPR rights). */
+export const dataSubjectRequests = pgTable(
+  "data_subject_requests",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id),
+    personId: uuid()
+      .notNull()
+      .references(() => people.id),
+    type: dataSubjectRequestType().notNull(),
+    status: dataSubjectRequestStatus().notNull().default("pending"),
+    /** What the Person wants corrected or objects to. Free text written by them. */
+    details: text(),
+    /** The administrator's explanation, shown to the Person. */
+    resolutionNote: text(),
+    resolvedBy: uuid().references(() => people.id),
+    resolvedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.organizationId, t.status), index().on(t.personId)],
 );
