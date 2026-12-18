@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MeController_setLocale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organizations/{organizationId}/invitations": {
         parameters: {
             query?: never;
@@ -237,6 +253,22 @@ export interface paths {
         };
         get?: never;
         put: operations["RolesController_assign"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["OrganizationsController_setLocale"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1400,6 +1432,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LocaleDto: {
+            /** @enum {string} */
+            locale: "en" | "es";
+        };
         InviteDto: {
             /** Format: email */
             email: string;
@@ -1507,6 +1543,8 @@ export interface components {
             accessRequestsDays: number;
             /** @description Days an used or expired invitation is kept */
             invitationsDays: number;
+            /** @description Days the log of sent messages is kept (kind and data, never the text) */
+            messagesDays: number;
             /** @description Months before the plate, notes and other details of a reservation or request are erased */
             bookingDetailsMonths: number;
             /** @description Months an audit record is kept. Null keeps them forever; never less than 12 */
@@ -1654,6 +1692,11 @@ export interface components {
             /** @enum {string} */
             platform: "ios" | "android";
             token: string;
+            /**
+             * @description The language the app shows now. Defaults to the language of the account
+             * @enum {string}
+             */
+            locale?: "en" | "es";
         };
         PreferencesDto: {
             push: boolean;
@@ -1703,6 +1746,27 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MeController_setLocale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocaleDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -2025,6 +2089,29 @@ export interface operations {
         };
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrganizationsController_setLocale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocaleDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

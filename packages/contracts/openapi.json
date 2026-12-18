@@ -29,6 +29,30 @@
         ]
       }
     },
+    "/me/locale": {
+      "put": {
+        "operationId": "MeController_setLocale",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocaleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Me"
+        ]
+      }
+    },
     "/organizations/{organizationId}/invitations": {
       "post": {
         "operationId": "InvitationsController_invite",
@@ -481,6 +505,39 @@
         },
         "tags": [
           "Roles"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/locale": {
+      "put": {
+        "operationId": "OrganizationsController_setLocale",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocaleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Organizations"
         ]
       }
     },
@@ -3441,6 +3498,21 @@
   "servers": [],
   "components": {
     "schemas": {
+      "LocaleDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "es"
+            ]
+          }
+        },
+        "required": [
+          "locale"
+        ]
+      },
       "InviteDto": {
         "type": "object",
         "properties": {
@@ -3795,6 +3867,12 @@
             "maximum": 3650,
             "description": "Days an used or expired invitation is kept"
           },
+          "messagesDays": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 3650,
+            "description": "Days the log of sent messages is kept (kind and data, never the text)"
+          },
           "bookingDetailsMonths": {
             "type": "number",
             "minimum": 6,
@@ -3813,6 +3891,7 @@
           "notificationsDays",
           "accessRequestsDays",
           "invitationsDays",
+          "messagesDays",
           "bookingDetailsMonths",
           "auditMonths"
         ]
@@ -4260,6 +4339,14 @@
           },
           "token": {
             "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "es"
+            ],
+            "description": "The language the app shows now. Defaults to the language of the account"
           }
         },
         "required": [
