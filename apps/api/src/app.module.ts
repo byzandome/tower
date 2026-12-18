@@ -13,6 +13,7 @@ import { RequestsModule } from "./requests/requests.module.ts";
 import { ContentModule } from "./content/content.module.ts";
 import { JobsModule } from "./jobs/jobs.module.ts";
 import { NotificationsModule } from "./notifications/notifications.module.ts";
+import { ReportsModule } from "./reports/reports.module.ts";
 import { CatalogModule } from "./catalog/catalog.module.ts";
 import { ComplianceModule } from "./compliance/compliance.module.ts";
 import { StructureModule } from "./structure/structure.module.ts";
@@ -51,6 +52,7 @@ export class AppModule {
         RequestsModule,
         NotificationsModule,
         ContentModule,
+        ReportsModule,
         JobsModule,
       ],
       controllers: [HealthController, MeController],
