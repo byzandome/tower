@@ -7,6 +7,7 @@ import { CoreModule } from "./core/core.module.ts";
 import { createDb } from "./db/client.ts";
 import { HealthController } from "./health/health.controller.ts";
 import { createMailer, type Mailer } from "./mail/mailer.ts";
+import { BookingModule } from "./booking/booking.module.ts";
 import { CatalogModule } from "./catalog/catalog.module.ts";
 import { ComplianceModule } from "./compliance/compliance.module.ts";
 import { StructureModule } from "./structure/structure.module.ts";
@@ -40,6 +41,7 @@ export class AppModule {
         StructureModule,
         ComplianceModule,
         CatalogModule,
+        BookingModule,
       ],
       controllers: [HealthController, MeController],
     };
