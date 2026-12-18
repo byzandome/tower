@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.0](https://github.com/byzandome/tower/compare/api-v0.3.0...api-v0.4.0) (2026-12-18)
+
+
+### Features
+
+* **api:** add access requests ([#24](https://github.com/byzandome/tower/issues/24)) ([a743aea](https://github.com/byzandome/tower/commit/a743aeaf539c44e17abd28265e78fef52edadfb4))
+* **api:** add buildings, opening hours, closures and floors ([#21](https://github.com/byzandome/tower/issues/21)) ([f5dc67a](https://github.com/byzandome/tower/commit/f5dc67a83a719c1ba06d48ee18a51f4b2d01e292))
+* **api:** add client accounts, members and the account owner ([#23](https://github.com/byzandome/tower/issues/23)) ([a12e063](https://github.com/byzandome/tower/commit/a12e0633203a946416d9cc824c2bc34539fd1125))
+* **api:** add credits, wallets and allocations ([#30](https://github.com/byzandome/tower/issues/30)) ([624d9aa](https://github.com/byzandome/tower/commit/624d9aa8c88d574e53960a66da27e049d552f4f0))
+* **api:** add data subject requests ([#27](https://github.com/byzandome/tower/issues/27)) ([813ded5](https://github.com/byzandome/tower/commit/813ded508aa55b974d5ab29bb73ed552b4b3a7f0))
+* **api:** add privacy notices and consent ([#26](https://github.com/byzandome/tower/issues/26)) ([9f9158a](https://github.com/byzandome/tower/commit/9f9158ae073b6cd325d60d26f835ddf65172a7c5))
+* **api:** add reservations and access passes ([#29](https://github.com/byzandome/tower/issues/29)) ([0a9b786](https://github.com/byzandome/tower/commit/0a9b786bbb18c43f808dd5c9eede49e692728a61))
+* **api:** add the service catalog ([#28](https://github.com/byzandome/tower/issues/28)) ([25afda3](https://github.com/byzandome/tower/commit/25afda3cdf7e0485c8966269d964d52a7343b309))
+* **api:** edit roles and assign them to members ([#25](https://github.com/byzandome/tower/issues/25)) ([1756fc3](https://github.com/byzandome/tower/commit/1756fc3e0be70ba3da7379bf9762307e11222699))
+
 ## [0.3.0](https://github.com/byzandome/tower/compare/api-v0.2.0...api-v0.3.0) (2026-12-17)
 
 
