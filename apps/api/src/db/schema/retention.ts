@@ -16,6 +16,8 @@ export const retentionPolicies = pgTable(
     notificationsDays: integer().notNull().default(180),
     accessRequestsDays: integer().notNull().default(365),
     invitationsDays: integer().notNull().default(90),
+    /** Days the log of sent messages (kind and data, never text) is kept. */
+    messagesDays: integer().notNull().default(180),
     /** After this, the free-form details of a Reservation or Request (plates, notes) are erased. */
     bookingDetailsMonths: integer().notNull().default(24),
     auditMonths: integer(),
@@ -26,7 +28,7 @@ export const retentionPolicies = pgTable(
     check(
       "retention_policies_ranges",
       sql`${t.notificationsDays} between 30 and 3650 and ${t.accessRequestsDays} between 30 and 3650
-        and ${t.invitationsDays} between 7 and 3650 and ${t.bookingDetailsMonths} between 6 and 120
+        and ${t.invitationsDays} between 7 and 3650 and ${t.messagesDays} between 30 and 3650 and ${t.bookingDetailsMonths} between 6 and 120
         and (${t.auditMonths} is null or ${t.auditMonths} between 12 and 120)`,
     ),
   ],
