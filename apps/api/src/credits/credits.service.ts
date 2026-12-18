@@ -56,14 +56,16 @@ export class CreditsService {
 
   // ---- Used by Booking, inside its transaction -----------------------------------------
 
-  /** Takes the Credits of a Reservation. It fails, and so does the booking, if they are not there. */
+  /** Takes the Credits of a Reservation or Request. It fails, and so does the caller, if they are not there. */
   async charge(
     tx: Tx,
     input: {
       organizationId: string;
       clientAccountId: string;
       personId: string;
-      reservationId: string;
+      /** What the Credits are for: exactly one of a Reservation or a Request. */
+      reservationId?: string;
+      requestId?: string;
       amount: number;
     },
     now = new Date(),
@@ -85,20 +87,23 @@ export class CreditsService {
       organizationId: input.organizationId,
       walletId: wallet.id,
       amount: -input.amount,
-      kind: "reservation",
+      kind: input.requestId ? "request" : "reservation",
       personId: input.personId,
       reservationId: input.reservationId,
+      requestId: input.requestId,
     });
   }
 
-  /** Gives back Credits of a cancelled Reservation. At most once per Reservation. */
+  /** Gives back Credits of a cancelled Reservation or Request. At most once for each. */
   async refund(
     tx: Tx,
     input: {
       organizationId: string;
       clientAccountId: string;
       personId: string;
-      reservationId: string;
+      /** What the Credits are for: exactly one of a Reservation or a Request. */
+      reservationId?: string;
+      requestId?: string;
       amount: number;
     },
     now = new Date(),
@@ -109,9 +114,10 @@ export class CreditsService {
       organizationId: input.organizationId,
       walletId: wallet.id,
       amount: input.amount,
-      kind: "refund",
+      kind: input.requestId ? "request_refund" : "refund",
       personId: input.personId,
       reservationId: input.reservationId,
+      requestId: input.requestId,
     });
   }
 
@@ -550,7 +556,7 @@ export class CreditsService {
         and(
           eq(ledgerEntries.walletId, walletId),
           eq(ledgerEntries.personId, personId),
-          inArray(ledgerEntries.kind, ["reservation", "refund"]),
+          inArray(ledgerEntries.kind, ["reservation", "refund", "request", "request_refund"]),
           gte(ledgerEntries.createdAt, start),
           lt(ledgerEntries.createdAt, end),
         ),
