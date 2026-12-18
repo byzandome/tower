@@ -14,6 +14,7 @@ import { ContentModule } from "./content/content.module.ts";
 import { JobsModule } from "./jobs/jobs.module.ts";
 import { NotificationsModule } from "./notifications/notifications.module.ts";
 import { ReportsModule } from "./reports/reports.module.ts";
+import { RateLimitModule } from "./rate-limit/rate-limit.module.ts";
 import { CatalogModule } from "./catalog/catalog.module.ts";
 import { ComplianceModule } from "./compliance/compliance.module.ts";
 import { StructureModule } from "./structure/structure.module.ts";
@@ -43,6 +44,7 @@ export class AppModule {
       imports: [
         CoreModule.forRoot({ db, pool, mailer: resolvedMailer, env }),
         AuthModule.forRoot({ auth }),
+        RateLimitModule,
         AccessModule,
         StructureModule,
         ComplianceModule,
