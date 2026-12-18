@@ -8,3 +8,4 @@ export * from "./compliance.ts";
 export * from "./catalog.ts";
 export * from "./booking.ts";
 export * from "./credits.ts";
+export * from "./requests.ts";

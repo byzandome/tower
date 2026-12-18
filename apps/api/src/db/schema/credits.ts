@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { people } from "./auth.ts";
 import { reservations } from "./booking.ts";
+import { serviceRequests } from "./requests.ts";
 import { organizations } from "./organizations.ts";
 import { clientAccounts } from "./structure.ts";
 
@@ -45,7 +46,14 @@ export const wallets = pgTable(
   ],
 );
 
-export const LEDGER_KINDS = ["adjustment", "recharge", "reservation", "refund"] as const;
+export const LEDGER_KINDS = [
+  "adjustment",
+  "recharge",
+  "reservation",
+  "refund",
+  "request",
+  "request_refund",
+] as const;
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
 export const ledgerKind = pgEnum("ledger_kind", LEDGER_KINDS);
 
@@ -62,6 +70,7 @@ export const ledgerEntries = pgTable(
     /** The Member the movement counts against, for Allocations. */
     personId: uuid().references(() => people.id),
     reservationId: uuid().references(() => reservations.id),
+    requestId: uuid().references(() => serviceRequests.id),
     /** The month a recharge belongs to, YYYY-MM: a month is recharged only once. */
     period: text(),
     note: text(),
@@ -78,6 +87,9 @@ export const ledgerEntries = pgTable(
     uniqueIndex("ledger_entries_one_per_reservation")
       .on(t.reservationId, t.kind)
       .where(sql`${t.reservationId} is not null`),
+    uniqueIndex("ledger_entries_one_per_request")
+      .on(t.requestId, t.kind)
+      .where(sql`${t.requestId} is not null`),
     uniqueIndex("ledger_entries_one_recharge_per_period")
       .on(t.walletId, t.period)
       .where(sql`${t.kind} = 'recharge'`),

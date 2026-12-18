@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import { and, asc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
 import { AuditService } from "../audit/audit.service.ts";
+import { assertCustomFields } from "../catalog/custom-fields.ts";
 import { CreditsService } from "../credits/credits.service.ts";
 import type { Env } from "../config/env.ts";
 import { DB, ENV } from "../core/tokens.ts";
@@ -25,7 +26,6 @@ import {
   reservations,
   resources,
   roles,
-  serviceCustomFields,
   services,
 } from "../db/schema/index.ts";
 import { EARLY_ENTRY_MS, PASS_TTL_MS, signAccessPass, verifyAccessPass } from "./access-pass.ts";
@@ -103,7 +103,7 @@ export class BookingService {
       throw new BadRequestException(`Book at most ${service.advanceDays} days ahead`);
 
     await this.assertBuildingOpen(service.buildingId, timeZone, input.startsAt, input.endsAt);
-    await this.assertFields(service.id, input.fields);
+    await assertCustomFields(this.db, service.id, input.fields);
 
     const blockedUntil = new Date(input.endsAt.getTime() + service.bufferMinutes! * MINUTE);
     const exclusive = resource.capacity === 1;
@@ -371,29 +371,6 @@ export class BookingService {
     const endTime = to.time === "00:00" ? "24:00" : to.time;
     if (!hours || from.time < hours.opensAt.slice(0, 5) || endTime > closesAt!)
       throw new BadRequestException("The building is closed at that time");
-  }
-
-  private async assertFields(serviceId: string, values: Record<string, unknown>) {
-    const defined = await this.db
-      .select()
-      .from(serviceCustomFields)
-      .where(eq(serviceCustomFields.serviceId, serviceId));
-    const known = new Set(defined.map((f) => f.key));
-    const unknown = Object.keys(values).filter((k) => !known.has(k));
-    if (unknown.length > 0) throw new BadRequestException(`Unknown fields: ${unknown.join(", ")}`);
-    for (const field of defined) {
-      const value = values[field.key];
-      if (value === undefined || value === null || value === "") {
-        if (field.required) throw new BadRequestException(`${field.label} is required`);
-        continue;
-      }
-      const ok =
-        (field.type === "text" && typeof value === "string") ||
-        (field.type === "number" && typeof value === "number" && Number.isFinite(value)) ||
-        (field.type === "boolean" && typeof value === "boolean") ||
-        (field.type === "select" && typeof value === "string" && field.options?.includes(value));
-      if (!ok) throw new BadRequestException(`${field.label} is not valid`);
-    }
   }
 
   private async assertMember(organizationId: string, clientAccountId: string, personId: string) {
