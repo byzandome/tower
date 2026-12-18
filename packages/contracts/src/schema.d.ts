@@ -580,6 +580,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{organizationId}/retention/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RetentionController_policy"];
+        put: operations["RetentionController_setPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/retention/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RetentionController_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organizations/{organizationId}/services": {
         parameters: {
             query?: never;
@@ -1467,6 +1499,25 @@ export interface components {
         RejectDto: {
             /** @description Why the request is refused; shown to the person. */
             note: string;
+        };
+        PolicyDto: {
+            /** @description Days an inbox notification is kept */
+            notificationsDays: number;
+            /** @description Days a decided access request is kept */
+            accessRequestsDays: number;
+            /** @description Days an used or expired invitation is kept */
+            invitationsDays: number;
+            /** @description Months before the plate, notes and other details of a reservation or request are erased */
+            bookingDetailsMonths: number;
+            /** @description Months an audit record is kept. Null keeps them forever; never less than 12 */
+            auditMonths: number | null;
+        };
+        RunDto: {
+            /**
+             * @description Only count what would be erased
+             * @default true
+             */
+            dryRun: boolean;
         };
         BookingRulesDto: {
             /** @description Length of one slot */
@@ -2514,6 +2565,71 @@ export interface operations {
         };
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RetentionController_policy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RetentionController_setPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RetentionController_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
