@@ -127,6 +127,13 @@
       "when": 1797596350990,
       "tag": "0017_audit_retention_purge",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797596701293,
+      "tag": "0018_rate_limit",
+      "breakpoints": true
     }
   ]
 }
