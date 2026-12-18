@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import { and, asc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
 import { AuditService } from "../audit/audit.service.ts";
+import { CreditsService } from "../credits/credits.service.ts";
 import type { Env } from "../config/env.ts";
 import { DB, ENV } from "../core/tokens.ts";
 import type { Database } from "../db/client.ts";
@@ -53,6 +54,7 @@ export class BookingService {
     @Inject(DB) private readonly db: Database,
     @Inject(ENV) private readonly env: Env,
     private readonly audit: AuditService,
+    private readonly credits: CreditsService,
   ) {}
 
   async book(organizationId: string, personId: string, input: BookInput, now = new Date()) {
@@ -145,6 +147,17 @@ export class BookingService {
             fields: input.fields,
           })
           .returning();
+        await this.credits.charge(
+          tx,
+          {
+            organizationId,
+            clientAccountId: input.clientAccountId,
+            personId,
+            reservationId: created!.id,
+            amount: creditsCost,
+          },
+          now,
+        );
         await this.audit.record(tx, {
           organizationId,
           actor: { kind: "person", personId },
@@ -193,6 +206,17 @@ export class BookingService {
         .where(and(eq(reservations.id, reservationId), eq(reservations.status, "confirmed")))
         .returning();
       if (!cancelled) throw new ConflictException("Already cancelled");
+      await this.credits.refund(
+        tx,
+        {
+          organizationId,
+          clientAccountId: cancelled.clientAccountId,
+          personId: cancelled.personId,
+          reservationId,
+          amount: refund,
+        },
+        now,
+      );
       await this.audit.record(tx, {
         organizationId,
         actor: { kind: "person", personId: actorId },
