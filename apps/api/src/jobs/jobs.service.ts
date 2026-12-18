@@ -9,6 +9,7 @@ import { CatalogService } from "../catalog/catalog.service.ts";
 import type { Env } from "../config/env.ts";
 import { RetentionService } from "../compliance/retention.service.ts";
 import { ENV } from "../core/tokens.ts";
+import { RateLimiter } from "../rate-limit/rate-limiter.ts";
 import { RemindersService } from "../notifications/reminders.service.ts";
 
 const EVERY_MINUTE = 60_000;
@@ -29,6 +30,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly reminders: RemindersService,
     private readonly catalog: CatalogService,
     private readonly retention: RetentionService,
+    private readonly rateLimiter: RateLimiter,
   ) {}
 
   onApplicationBootstrap() {
@@ -47,6 +49,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
       ["reminders", () => this.reminders.sendDue(now)],
       ["stock reset", () => this.catalog.resetDueStock(now)],
       ["retention", () => this.retention.runDue(now)],
+      ["rate limit cleanup", () => this.rateLimiter.purge(now)],
     ];
     for (const [name, job] of jobs) {
       try {

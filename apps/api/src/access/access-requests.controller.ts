@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
 import { ApiProperty } from "@nestjs/swagger";
 import { AllowAnonymous, Session, type UserSession } from "@thallesp/nestjs-better-auth";
 import {
@@ -12,6 +22,7 @@ import {
 } from "class-validator";
 import { ACCESS_REQUEST_STATUSES, type AccessRequestStatus } from "../db/schema/index.ts";
 import { AccessRequestsService } from "./access-requests.service.ts";
+import { RateLimit, RateLimitGuard } from "../rate-limit/rate-limit.guard.ts";
 import { RequirePermission } from "./require-permission.ts";
 
 class SubmitAccessRequestDto {
@@ -57,6 +68,12 @@ export class AccessRequestsController {
   /** Open to anyone: the answer is the same whether or not the Building exists. */
   @Post("access-requests")
   @AllowAnonymous()
+  @UseGuards(RateLimitGuard)
+  // Per address, and per email so one inbox cannot be flooded from many addresses.
+  @RateLimit(
+    { name: "access-requests", limit: 10, windowSeconds: 3600 },
+    { name: "access-requests", limit: 3, windowSeconds: 86_400, bodyKey: "email" },
+  )
   @HttpCode(202)
   async submit(@Body() body: SubmitAccessRequestDto) {
     await this.requests.submit(body);

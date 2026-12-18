@@ -1,8 +1,9 @@
-import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/common";
+import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from "@nestjs/common";
 import { ApiProperty } from "@nestjs/swagger";
 import { AllowAnonymous, Session, type UserSession } from "@thallesp/nestjs-better-auth";
 import { IsEmail, IsString, IsUUID, MaxLength, MinLength } from "class-validator";
 import { InvitationsService } from "./invitations.service.ts";
+import { RateLimit, RateLimitGuard } from "../rate-limit/rate-limit.guard.ts";
 import { RequirePermission } from "./require-permission.ts";
 
 class InviteDto {
@@ -61,6 +62,8 @@ export class InvitationsController {
   /** For someone without an account: the invitation token proves control of the email. */
   @Post("invitations/accept")
   @AllowAnonymous()
+  @UseGuards(RateLimitGuard)
+  @RateLimit({ name: "invitations-accept", limit: 20, windowSeconds: 600 })
   @HttpCode(201)
   acceptAsNewPerson(@Body() body: AcceptNewPersonDto) {
     return this.invitations.acceptAsNewPerson(body);

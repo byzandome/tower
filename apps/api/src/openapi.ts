@@ -19,6 +19,7 @@ const app = await createApp({
     mailFrom: "Tower <no-reply@tower.localhost>",
     passkeyRpId: "localhost",
     jobsEnabled: false,
+    trustProxy: false,
   },
 });
 await writeFile(out, `${JSON.stringify(buildOpenApiDocument(app), null, 2)}\n`);
