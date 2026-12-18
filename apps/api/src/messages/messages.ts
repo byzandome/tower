@@ -1,0 +1,182 @@
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import type { Database } from "../db/client.ts";
+import {
+  type MessageChannel,
+  messageDeliveries,
+  messages,
+  organizations,
+  people,
+} from "../db/schema/index.ts";
+import { DEFAULT_LOCALE, isLocale, type Locale, renderNotification, t } from "../i18n/i18n.ts";
+import type { Mailer } from "../mail/mailer.ts";
+import type { PushDevice, PushProvider } from "../notifications/push-provider.ts";
+
+export interface NewMessage {
+  organizationId: string | null;
+  personId: string | null;
+  kind: string;
+  locale: Locale;
+  /** The critical data to act on the message: ids and short values. Never tokens or addresses. */
+  data: Record<string, string>;
+}
+
+export interface MessageRecord extends NewMessage {
+  id: string;
+}
+
+type Delivery = { status: "sent" | "failed" | "skipped"; error?: string };
+
+/**
+ * Sends and records every message Tower writes to a Person (ADR 0015). It is a plain class, not a
+ * Nest provider, because Better Auth needs it before Nest exists.
+ */
+export class Messages {
+  constructor(
+    private readonly db: Database,
+    private readonly mailer: Mailer,
+    private readonly push: PushProvider,
+  ) {}
+
+  /** The language for a Person, or for an address that may belong to one, or for an Organization. */
+  async localeFor(target: {
+    personId?: string;
+    email?: string;
+    organizationId?: string | null;
+  }): Promise<Locale> {
+    const lookup = target.personId
+      ? eq(people.id, target.personId)
+      : target.email
+        ? eq(people.email, target.email.trim().toLowerCase())
+        : undefined;
+    if (lookup) {
+      const [person] = await this.db.select({ locale: people.locale }).from(people).where(lookup);
+      if (person && isLocale(person.locale)) return person.locale;
+    }
+    if (target.organizationId) {
+      const [organization] = await this.db
+        .select({ locale: organizations.defaultLocale })
+        .from(organizations)
+        .where(eq(organizations.id, target.organizationId));
+      if (organization && isLocale(organization.locale)) return organization.locale;
+    }
+    return DEFAULT_LOCALE;
+  }
+
+  /** Writes the messages down and gives each its id. */
+  async record(items: NewMessage[]): Promise<MessageRecord[]> {
+    if (items.length === 0) return [];
+    const rows = items.map((item) => ({ ...item, id: randomUUID() }));
+    await this.db.insert(messages).values(rows);
+    return rows;
+  }
+
+  async delivered(messageId: string, channel: MessageChannel, delivery: Delivery) {
+    await this.db.insert(messageDeliveries).values({
+      messageId,
+      channel,
+      status: delivery.status,
+      error: delivery.error?.slice(0, 500) ?? null,
+    });
+  }
+
+  /**
+   * An email that must reach one address: a sign-in link, an invitation. `params` fill the text
+   * only (a link, a name) and are never stored. A failed send is recorded and thrown, because the
+   * person is waiting for it.
+   */
+  async sendEmail(input: {
+    kind: string;
+    to: { personId: string } | { email: string };
+    organizationId?: string | null;
+    data?: Record<string, string>;
+    params?: Record<string, string>;
+  }) {
+    const organizationId = input.organizationId ?? null;
+    const email =
+      "email" in input.to
+        ? input.to.email
+        : (
+            await this.db
+              .select({ email: people.email })
+              .from(people)
+              .where(eq(people.id, input.to.personId))
+          )[0]?.email;
+    if (!email) throw new Error("The recipient has no address");
+    const locale = await this.localeFor({ ...input.to, organizationId });
+    const [message] = await this.record([
+      {
+        organizationId,
+        personId: "personId" in input.to ? input.to.personId : await this.personIdOf(email),
+        kind: input.kind,
+        locale,
+        data: input.data ?? {},
+      },
+    ]);
+    await this.email(message!, email, { ...input.data, ...input.params }, true);
+    return message!;
+  }
+
+  /** Emails an already recorded message in its own language; records how it went. */
+  async email(
+    message: MessageRecord,
+    to: string,
+    params: Record<string, string>,
+    throwOnFailure = false,
+    text?: { subject: string; body: string },
+  ) {
+    const key = (part: string) => `mail.${message.kind}.${part}`;
+    const subject = text?.subject ?? t(message.locale, key("subject"), params);
+    const body = text?.body ?? t(message.locale, key("body"), params);
+    try {
+      await this.mailer.send({
+        to,
+        subject,
+        text: `${body}\n\n${t(message.locale, "mail.footer.ref", { id: message.id })}`,
+        headers: { "X-Tower-Message-Id": message.id, "X-Tower-Kind": message.kind },
+      });
+      await this.delivered(message.id, "email", { status: "sent" });
+    } catch (error) {
+      await this.delivered(message.id, "email", { status: "failed", error: String(error) });
+      if (throwOnFailure) throw error;
+    }
+  }
+
+  /** Pushes one message to a Person's devices, each in the language its app is showing. */
+  async pushTo(message: MessageRecord, devices: (PushDevice & { locale: string })[]) {
+    if (devices.length === 0) return this.delivered(message.id, "push", { status: "skipped" });
+    let sent = 0;
+    const dead: string[] = [];
+    let error: string | undefined;
+    await Promise.all(
+      devices.map(async (device) => {
+        const locale = isLocale(device.locale) ? device.locale : message.locale;
+        const { title, body } = renderNotification(locale, message.kind, message.data);
+        try {
+          const result = await this.push.send(device, {
+            title,
+            body,
+            data: { ...message.data, messageId: message.id, kind: message.kind },
+          });
+          if (result === "invalid") dead.push(device.token);
+          else sent++;
+        } catch (cause) {
+          error = String(cause);
+        }
+      }),
+    );
+    await this.delivered(message.id, "push", {
+      status: sent > 0 ? "sent" : "failed",
+      error: sent > 0 ? undefined : (error ?? "token no longer valid"),
+    });
+    return { dead };
+  }
+
+  private async personIdOf(email: string) {
+    const [person] = await this.db
+      .select({ id: people.id })
+      .from(people)
+      .where(eq(people.email, email.trim().toLowerCase()));
+    return person?.id ?? null;
+  }
+}

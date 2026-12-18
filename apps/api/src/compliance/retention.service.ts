@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
-import { and, eq, isNotNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { AuditService } from "../audit/audit.service.ts";
 import { DB } from "../core/tokens.ts";
@@ -8,6 +8,7 @@ import {
   accessRequests,
   auditRecords,
   invitations,
+  messages,
   notifications,
   organizations,
   reservations,
@@ -21,6 +22,7 @@ export interface PolicyInput {
   notificationsDays: number;
   accessRequestsDays: number;
   invitationsDays: number;
+  messagesDays: number;
   bookingDetailsMonths: number;
   /** Null keeps Audit Records forever. */
   auditMonths: number | null;
@@ -31,6 +33,7 @@ export interface PurgeResult {
   notifications: number;
   accessRequests: number;
   invitations: number;
+  messages: number;
   reservationDetails: number;
   requestDetails: number;
   auditRecords: number;
@@ -60,6 +63,7 @@ export class RetentionService {
         notificationsDays: 180,
         accessRequestsDays: 365,
         invitationsDays: 90,
+        messagesDays: 180,
         bookingDetailsMonths: 24,
         auditMonths: null,
         lastRunAt: null,
@@ -128,6 +132,10 @@ export class RetentionService {
           lt(invitations.revokedAt, invitationsCutoff),
         ),
       );
+      const messagesWhere = and(
+        eq(messages.organizationId, organizationId),
+        lt(messages.createdAt, new Date(now.getTime() - policy.messagesDays * DAY)),
+      );
       const detailsCutoff = monthsAgo(now, policy.bookingDetailsMonths);
       const reservationsWhere = and(
         eq(reservations.organizationId, organizationId),
@@ -171,6 +179,12 @@ export class RetentionService {
           async () =>
             (await tx.delete(invitations).where(invitationsWhere).returning({ id: invitations.id }))
               .length,
+        ),
+        messages: await count(
+          messages,
+          messagesWhere,
+          async () =>
+            (await tx.delete(messages).where(messagesWhere).returning({ id: messages.id })).length,
         ),
         reservationDetails: await count(
           reservations,
@@ -262,6 +276,15 @@ export class RetentionService {
       await this.run(id, { kind: "system" }, { dryRun: false, now });
       ran++;
     }
+    // Messages of no organization (sign-in links) follow the default period.
+    await this.db
+      .delete(messages)
+      .where(
+        and(
+          isNull(messages.organizationId),
+          lt(messages.createdAt, new Date(now.getTime() - 180 * DAY)),
+        ),
+      );
     return { ran };
   }
 }
