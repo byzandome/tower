@@ -133,6 +133,11 @@ beforeAll(async () => {
   ben = await newMember("ben@example.com", acme);
   cy = await newMember("cy@example.com", globex); // Globex is not linked to the building
   await c.put(`${base()}/client-accounts/${acme}/owner`, { personId: ben.personId }, admin);
+  await c.post(
+    `${base()}/client-accounts/${acme}/wallet/adjustments`,
+    { amount: 100_000, note: "Test credits" },
+    admin,
+  );
 }, 180_000);
 
 afterAll(async () => {
