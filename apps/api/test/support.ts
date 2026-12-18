@@ -34,6 +34,7 @@ export async function startTestApp(): Promise<TestApp> {
     smtpUrl: "smtp://unused",
     mailFrom: "Tower <no-reply@tower.test>",
     passkeyRpId: "localhost",
+    jobsEnabled: false,
   };
   const app = await createApp({ env, mailer: { send: async (m) => void mails.push(m) } });
   await app.init();
