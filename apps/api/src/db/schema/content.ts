@@ -44,7 +44,10 @@ export const newsPosts = pgTable(
   ],
 );
 
-/** What a Person finds in their inbox. It holds references and short text, no more. */
+/**
+ * What a Person finds in their inbox. Its id is the id of the Message it came from. It holds the
+ * kind and the critical data only; the text is written when it is read, in the reader's language.
+ */
 export const notifications = pgTable(
   "notifications",
   {
@@ -57,8 +60,6 @@ export const notifications = pgTable(
       .references(() => people.id, { onDelete: "cascade" }),
     /** A stable code the clients map to an icon and a screen: `request.advanced`, `news.published`. */
     kind: text().notNull(),
-    title: text().notNull(),
-    body: text().notNull(),
     data: jsonb().$type<Record<string, string>>().notNull().default({}),
     readAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -80,6 +81,8 @@ export const pushDevices = pgTable(
       .references(() => people.id, { onDelete: "cascade" }),
     platform: pushPlatform().notNull(),
     token: text().notNull(),
+    /** The language the app shows on that phone, so a push reads like the screen. */
+    locale: text().notNull().default("en"),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique().on(t.token), index().on(t.personId)],

@@ -11,7 +11,7 @@ import { hashPassword } from "better-auth/crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { AuditService } from "../audit/audit.service.ts";
 import type { Env } from "../config/env.ts";
-import { DB, ENV, MAILER } from "../core/tokens.ts";
+import { DB, ENV } from "../core/tokens.ts";
 import type { Database } from "../db/client.ts";
 import {
   accounts,
@@ -23,7 +23,7 @@ import {
   people,
   roles,
 } from "../db/schema/index.ts";
-import type { Mailer } from "../mail/mailer.ts";
+import { Messages } from "../messages/messages.ts";
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -34,7 +34,7 @@ const normalizeEmail = (email: string) => email.trim().toLowerCase();
 export class InvitationsService {
   constructor(
     @Inject(DB) private readonly db: Database,
-    @Inject(MAILER) private readonly mailer: Mailer,
+    private readonly messages: Messages,
     @Inject(ENV) private readonly env: Env,
     private readonly audit: AuditService,
   ) {}
@@ -105,10 +105,12 @@ export class InvitationsService {
     });
 
     const link = `${this.env.appUrl}/invitations/accept?token=${token}`;
-    await this.mailer.send({
-      to: email,
-      subject: `You are invited to ${organization.name} on Tower`,
-      text: `Join ${organization.name} as ${role.name}: ${link}\n\nThe link works once and expires in 7 days.`,
+    await this.messages.sendEmail({
+      kind: "invitation.organization",
+      to: { email },
+      organizationId: organization.id,
+      data: { invitationId: invitation.id, organizationId: organization.id },
+      params: { organization: organization.name, role: role.name, link, days: "7" },
     });
     return { id: invitation.id, email, expiresAt: invitation.expiresAt };
   }
@@ -177,10 +179,12 @@ export class InvitationsService {
     });
 
     const link = `${this.env.appUrl}/invitations/accept?token=${token}`;
-    await this.mailer.send({
-      to: email,
-      subject: `You are invited to ${account.name} on Tower`,
-      text: `Join ${account.name}: ${link}\n\nThe link works once and expires in 7 days.`,
+    await this.messages.sendEmail({
+      kind: "invitation.client_account",
+      to: { email },
+      organizationId: input.organizationId,
+      data: { invitationId: invitation.id, organizationId: input.organizationId },
+      params: { account: account.name, link, days: "7" },
     });
     return { id: invitation.id, email, expiresAt: invitation.expiresAt };
   }

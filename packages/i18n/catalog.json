@@ -4,14 +4,128 @@
     "es": "Buenas tardes, {name}",
     "comment": "Home greeting after 12:00"
   },
-  "home.next_booking": { "en": "Next booking", "es": "Próxima reserva" },
-  "booking.starts_in": { "en": "Starts in {minutes} min", "es": "Empieza en {minutes} min" },
-  "access_pass.show": { "en": "Show access pass", "es": "Mostrar pase de acceso" },
-  "credits.month_balance": { "en": "{month} credits", "es": "Créditos de {month}" },
-  "request.status.preparing": { "en": "Preparing", "es": "Preparando" },
-  "request.status.confirmed": { "en": "Confirmed", "es": "Confirmado" },
-  "nav.home": { "en": "Home", "es": "Inicio" },
-  "nav.book": { "en": "Book", "es": "Reservar" },
-  "nav.requests": { "en": "Requests", "es": "Pedidos" },
-  "nav.news": { "en": "News", "es": "Noticias" }
+  "home.next_booking": {
+    "en": "Next booking",
+    "es": "Próxima reserva"
+  },
+  "booking.starts_in": {
+    "en": "Starts in {minutes} min",
+    "es": "Empieza en {minutes} min"
+  },
+  "access_pass.show": {
+    "en": "Show access pass",
+    "es": "Mostrar pase de acceso"
+  },
+  "credits.month_balance": {
+    "en": "{month} credits",
+    "es": "Créditos de {month}"
+  },
+  "request.status.preparing": {
+    "en": "Preparing",
+    "es": "Preparando"
+  },
+  "request.status.confirmed": {
+    "en": "Confirmed",
+    "es": "Confirmado"
+  },
+  "nav.home": {
+    "en": "Home",
+    "es": "Inicio"
+  },
+  "nav.book": {
+    "en": "Book",
+    "es": "Reservar"
+  },
+  "nav.requests": {
+    "en": "Requests",
+    "es": "Pedidos"
+  },
+  "nav.news": {
+    "en": "News",
+    "es": "Noticias"
+  },
+  "mail.auth.reset_password.subject": {
+    "en": "Reset your Tower password",
+    "es": "Restablece tu contraseña de Tower"
+  },
+  "mail.auth.reset_password.body": {
+    "en": "Open this link to choose a new password: {link}",
+    "es": "Abre este enlace para elegir una nueva contraseña: {link}"
+  },
+  "mail.auth.verify_email.subject": {
+    "en": "Verify your Tower email",
+    "es": "Verifica tu correo de Tower"
+  },
+  "mail.auth.verify_email.body": {
+    "en": "Open this link to verify your email: {link}",
+    "es": "Abre este enlace para verificar tu correo: {link}"
+  },
+  "mail.auth.magic_link.subject": {
+    "en": "Your Tower sign-in link",
+    "es": "Tu enlace de acceso a Tower"
+  },
+  "mail.auth.magic_link.body": {
+    "en": "Open this link to sign in: {link}",
+    "es": "Abre este enlace para entrar: {link}"
+  },
+  "mail.invitation.organization.subject": {
+    "en": "You are invited to {organization} on Tower",
+    "es": "Te han invitado a {organization} en Tower"
+  },
+  "mail.invitation.organization.body": {
+    "en": "Join {organization} as {role}: {link}\n\nThe link works once and expires in {days} days.",
+    "es": "Únete a {organization} como {role}: {link}\n\nEl enlace funciona una sola vez y caduca en {days} días."
+  },
+  "mail.invitation.client_account.subject": {
+    "en": "You are invited to {account} on Tower",
+    "es": "Te han invitado a {account} en Tower"
+  },
+  "mail.invitation.client_account.body": {
+    "en": "Join {account}: {link}\n\nThe link works once and expires in {days} days.",
+    "es": "Únete a {account}: {link}\n\nEl enlace funciona una sola vez y caduca en {days} días."
+  },
+  "mail.footer.ref": {
+    "en": "Ref: {id}",
+    "es": "Ref: {id}"
+  },
+  "notification.request.advanced.title": {
+    "en": "Your request has an update",
+    "es": "Tu pedido tiene novedades"
+  },
+  "notification.request.advanced.body": {
+    "en": "It is now: {state}",
+    "es": "Ahora está: {state}"
+  },
+  "notification.request.delivered.title": {
+    "en": "Your request is done",
+    "es": "Tu pedido está listo"
+  },
+  "notification.request.delivered.body": {
+    "en": "It is now: {state}",
+    "es": "Ahora está: {state}"
+  },
+  "notification.reservation.starting.title": {
+    "en": "Your reservation starts soon",
+    "es": "Tu reserva empieza pronto"
+  },
+  "notification.reservation.starting.body": {
+    "en": "It starts at {time}",
+    "es": "Empieza a las {time}"
+  },
+  "notification.reservation.ending.title": {
+    "en": "Your reservation ends soon",
+    "es": "Tu reserva termina pronto"
+  },
+  "notification.reservation.ending.body": {
+    "en": "It ends at {time}",
+    "es": "Termina a las {time}"
+  },
+  "notification.news.published.title": {
+    "en": "{title}",
+    "es": "{title}"
+  },
+  "notification.news.published.body": {
+    "en": "{excerpt}",
+    "es": "{excerpt}"
+  }
 }

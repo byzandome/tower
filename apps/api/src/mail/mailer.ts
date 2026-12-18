@@ -2,7 +2,13 @@ import nodemailer from "nodemailer";
 import type { Env } from "../config/env.ts";
 
 export interface Mailer {
-  send(message: { to: string; subject: string; text: string }): Promise<void>;
+  send(message: {
+    to: string;
+    subject: string;
+    text: string;
+    /** Extra headers, such as `X-Tower-Message-Id`. */
+    headers?: Record<string, string>;
+  }): Promise<void>;
 }
 
 /** SMTP mailer; Mailpit locally. */
@@ -31,6 +37,7 @@ export function createResendMailer(
           to: [message.to],
           subject: message.subject,
           text: message.text,
+          headers: message.headers,
         }),
       });
       if (!res.ok) throw new Error(`Resend rejected the email (${res.status})`);

@@ -177,9 +177,17 @@ it("pushes to registered devices, honours preferences and drops dead tokens", as
       token: "ios-token-ana-1",
       id: expect.any(String),
       personId: ana.personId,
+      locale: "en",
       createdAt: expect.any(Date),
     },
-    expect.objectContaining({ title: "Roof party", data: { newsPostId: id } }),
+    expect.objectContaining({
+      title: "Roof party",
+      data: expect.objectContaining({
+        newsPostId: id,
+        kind: "news.published",
+        messageId: expect.any(String),
+      }),
+    }),
   );
   await vi.waitFor(() =>
     expect(t.mails.some((m) => m.to === "ben@example.com" && m.subject === "Roof party")).toBe(

@@ -166,6 +166,7 @@ it("starts with the defaults and validates a new policy", async () => {
     notificationsDays: 90,
     accessRequestsDays: 180,
     invitationsDays: 30,
+    messagesDays: 60,
     bookingDetailsMonths: 12,
     auditMonths: null,
   };
@@ -190,8 +191,6 @@ it("reports what it would erase without erasing anything", async () => {
     organizationId: orgA.id,
     personId: ana.personId,
     kind: "test",
-    title: "t",
-    body: "b",
   });
   const res = await c.post(`${base()}/retention/run`, {}, admin);
   expect(res.statusCode).toBe(200);
@@ -308,6 +307,7 @@ it("purges old audit records only when the policy says so, and never the newer o
       notificationsDays: 90,
       accessRequestsDays: 180,
       invitationsDays: 30,
+      messagesDays: 60,
       bookingDetailsMonths: 12,
       auditMonths: 12,
     },
