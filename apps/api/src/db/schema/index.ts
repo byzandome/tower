@@ -7,3 +7,4 @@ export * from "./structure.ts";
 export * from "./compliance.ts";
 export * from "./catalog.ts";
 export * from "./booking.ts";
+export * from "./credits.ts";

@@ -85,6 +85,20 @@
       "when": 1797545035885,
       "tag": "0011_reservation_overlap_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797591853214,
+      "tag": "0012_credits",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797591858299,
+      "tag": "0013_ledger_immutable",
+      "breakpoints": true
     }
   ]
 }
