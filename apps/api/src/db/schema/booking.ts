@@ -50,6 +50,8 @@ export const reservations = pgTable(
     creditsCost: integer().notNull(),
     creditsRefunded: integer(),
     fields: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    startReminderSentAt: timestamp({ withTimezone: true }),
+    endReminderSentAt: timestamp({ withTimezone: true }),
     checkedInAt: timestamp({ withTimezone: true }),
     cancelledAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

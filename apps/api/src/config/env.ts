@@ -13,6 +13,8 @@ export interface Env {
   resendApiKey?: string;
   mailFrom: string;
   passkeyRpId: string;
+  /** Runs the periodic jobs (reminders, stock reset, retention). Turn off on instances that only serve requests. */
+  jobsEnabled: boolean;
 }
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
@@ -36,5 +38,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     resendApiKey: source.RESEND_API_KEY,
     mailFrom: source.MAIL_FROM ?? "Tower <no-reply@tower.localhost>",
     passkeyRpId: source.PASSKEY_RP_ID ?? "localhost",
+    jobsEnabled: source.JOBS_ENABLED !== "false",
   };
 }

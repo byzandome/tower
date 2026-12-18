@@ -10,6 +10,9 @@ import { createMailer, type Mailer } from "./mail/mailer.ts";
 import { BookingModule } from "./booking/booking.module.ts";
 import { CreditsModule } from "./credits/credits.module.ts";
 import { RequestsModule } from "./requests/requests.module.ts";
+import { ContentModule } from "./content/content.module.ts";
+import { JobsModule } from "./jobs/jobs.module.ts";
+import { NotificationsModule } from "./notifications/notifications.module.ts";
 import { CatalogModule } from "./catalog/catalog.module.ts";
 import { ComplianceModule } from "./compliance/compliance.module.ts";
 import { StructureModule } from "./structure/structure.module.ts";
@@ -46,6 +49,9 @@ export class AppModule {
         BookingModule,
         CreditsModule,
         RequestsModule,
+        NotificationsModule,
+        ContentModule,
+        JobsModule,
       ],
       controllers: [HealthController, MeController],
     };
