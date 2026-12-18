@@ -53,8 +53,6 @@ export class RemindersService {
         organizationId: r.organizationId,
         personIds: [r.personId],
         kind: "reservation.starting",
-        title: "Your reservation starts soon",
-        body: `It starts at ${r.startsAt.toISOString()}`,
         data: { reservationId: r.id, startsAt: r.startsAt.toISOString() },
       });
     for (const r of ending)
@@ -62,8 +60,6 @@ export class RemindersService {
         organizationId: r.organizationId,
         personIds: [r.personId],
         kind: "reservation.ending",
-        title: "Your reservation ends soon",
-        body: `It ends at ${r.endsAt.toISOString()}`,
         data: { reservationId: r.id, endsAt: r.endsAt.toISOString() },
       });
     return { starting: starting.length, ending: ending.length };
