@@ -12,4 +12,29 @@
     <string name="nav_book">Book</string>
     <string name="nav_requests">Requests</string>
     <string name="nav_news">News</string>
+    <string name="mail_auth_reset_password_subject">Reset your Tower password</string>
+    <string name="mail_auth_reset_password_body">Open this link to choose a new password: %1$s</string>
+    <string name="mail_auth_verify_email_subject">Verify your Tower email</string>
+    <string name="mail_auth_verify_email_body">Open this link to verify your email: %1$s</string>
+    <string name="mail_auth_magic_link_subject">Your Tower sign-in link</string>
+    <string name="mail_auth_magic_link_body">Open this link to sign in: %1$s</string>
+    <string name="mail_invitation_organization_subject">You are invited to %1$s on Tower</string>
+    <string name="mail_invitation_organization_body">Join %1$s as %2$s: %3$s
+
+The link works once and expires in %4$s days.</string>
+    <string name="mail_invitation_client_account_subject">You are invited to %1$s on Tower</string>
+    <string name="mail_invitation_client_account_body">Join %1$s: %2$s
+
+The link works once and expires in %3$s days.</string>
+    <string name="mail_footer_ref">Ref: %1$s</string>
+    <string name="notification_request_advanced_title">Your request has an update</string>
+    <string name="notification_request_advanced_body">It is now: %1$s</string>
+    <string name="notification_request_delivered_title">Your request is done</string>
+    <string name="notification_request_delivered_body">It is now: %1$s</string>
+    <string name="notification_reservation_starting_title">Your reservation starts soon</string>
+    <string name="notification_reservation_starting_body">It starts at %1$s</string>
+    <string name="notification_reservation_ending_title">Your reservation ends soon</string>
+    <string name="notification_reservation_ending_body">It ends at %1$s</string>
+    <string name="notification_news_published_title">%1$s</string>
+    <string name="notification_news_published_body">%1$s</string>
 </resources>
