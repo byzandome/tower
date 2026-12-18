@@ -23,6 +23,9 @@ export const PERMISSIONS = [
   "reservations.validate",
   "credits.view",
   "credits.manage",
+  "requests.view",
+  "requests.manage",
+  "requests.fulfil",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
