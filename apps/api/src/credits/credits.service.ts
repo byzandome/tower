@@ -56,6 +56,14 @@ export class CreditsService {
 
   // ---- Used by Booking, inside its transaction -----------------------------------------
 
+  /**
+   * Locks the Wallet. Callers that also take other locks (a Resource, a time slot) call this
+   * first, so every transaction takes them in the same order and none can deadlock.
+   */
+  async lock(tx: Tx, organizationId: string, clientAccountId: string, now = new Date()) {
+    await this.lockedWallet(tx, organizationId, clientAccountId, now);
+  }
+
   /** Takes the Credits of a Reservation or Request. It fails, and so does the caller, if they are not there. */
   async charge(
     tx: Tx,

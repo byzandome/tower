@@ -111,6 +111,8 @@ export class BookingService {
 
     try {
       return await this.db.transaction(async (tx) => {
+        // Wallet first, then the Resource and the time slot: one order for every booking.
+        if (creditsCost > 0) await this.credits.lock(tx, organizationId, input.clientAccountId, now);
         if (!exclusive) {
           // Serialise bookings of one shared Resource so the seat count cannot race.
           await tx.execute(
