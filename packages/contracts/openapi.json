@@ -1296,6 +1296,93 @@
         ]
       }
     },
+    "/organizations/{organizationId}/retention/policy": {
+      "get": {
+        "operationId": "RetentionController_policy",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Retention"
+        ]
+      },
+      "put": {
+        "operationId": "RetentionController_setPolicy",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Retention"
+        ]
+      }
+    },
+    "/organizations/{organizationId}/retention/run": {
+      "post": {
+        "operationId": "RetentionController_run",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Retention"
+        ]
+      }
+    },
     "/organizations/{organizationId}/services": {
       "post": {
         "operationId": "CatalogController_create",
@@ -3686,6 +3773,59 @@
         "required": [
           "note"
         ]
+      },
+      "PolicyDto": {
+        "type": "object",
+        "properties": {
+          "notificationsDays": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 3650,
+            "description": "Days an inbox notification is kept"
+          },
+          "accessRequestsDays": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 3650,
+            "description": "Days a decided access request is kept"
+          },
+          "invitationsDays": {
+            "type": "number",
+            "minimum": 7,
+            "maximum": 3650,
+            "description": "Days an used or expired invitation is kept"
+          },
+          "bookingDetailsMonths": {
+            "type": "number",
+            "minimum": 6,
+            "maximum": 120,
+            "description": "Months before the plate, notes and other details of a reservation or request are erased"
+          },
+          "auditMonths": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 12,
+            "maximum": 120,
+            "description": "Months an audit record is kept. Null keeps them forever; never less than 12"
+          }
+        },
+        "required": [
+          "notificationsDays",
+          "accessRequestsDays",
+          "invitationsDays",
+          "bookingDetailsMonths",
+          "auditMonths"
+        ]
+      },
+      "RunDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": true,
+            "description": "Only count what would be erased"
+          }
+        }
       },
       "BookingRulesDto": {
         "type": "object",

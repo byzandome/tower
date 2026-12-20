@@ -7,13 +7,14 @@ import {
 } from "@nestjs/common";
 import { CatalogService } from "../catalog/catalog.service.ts";
 import type { Env } from "../config/env.ts";
+import { RetentionService } from "../compliance/retention.service.ts";
 import { ENV } from "../core/tokens.ts";
 import { RemindersService } from "../notifications/reminders.service.ts";
 
 const EVERY_MINUTE = 60_000;
 
 /**
- * The periodic work: reminders and the daily stock reset. Each job is idempotent (it claims what
+ * The periodic work: reminders, the daily stock reset and the retention purge. Each job is idempotent (it claims what
  * it does with a conditional update), so any number of instances can run it. This is a plain
  * timer on purpose: it moves to pg-boss, which ADR 0005 names, if jobs ever need retries or
  * schedules of their own.
@@ -27,6 +28,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
     @Inject(ENV) private readonly env: Env,
     private readonly reminders: RemindersService,
     private readonly catalog: CatalogService,
+    private readonly retention: RetentionService,
   ) {}
 
   onApplicationBootstrap() {
@@ -44,6 +46,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
     const jobs: [string, () => Promise<unknown>][] = [
       ["reminders", () => this.reminders.sendDue(now)],
       ["stock reset", () => this.catalog.resetDueStock(now)],
+      ["retention", () => this.retention.runDue(now)],
     ];
     for (const [name, job] of jobs) {
       try {
