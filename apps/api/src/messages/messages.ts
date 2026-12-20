@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB, MAILER, PUSH_PROVIDER } from "../di.ts";
 import { randomUUID } from "node:crypto";
 import type { Database } from "../db/client.ts";
 import type { MessageChannel } from "../db/enums.ts";
@@ -26,9 +28,9 @@ type Delivery = { status: "sent" | "failed" | "skipped"; error?: string };
  */
 export class Messages {
   constructor(
-    private readonly db: Database,
-    private readonly mailer: Mailer,
-    private readonly push: PushProvider,
+    private readonly db: Database = inject(DB),
+    private readonly mailer: Mailer = inject(MAILER),
+    private readonly push: PushProvider = inject(PUSH_PROVIDER),
   ) {}
 
   /** The language for a Person, or for an address that may belong to one, or for an Organization. */

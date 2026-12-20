@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import { BadRequestException, ConflictException, NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import type { Database } from "../db/client.ts";
@@ -14,8 +16,8 @@ function checkPermissions(permissions: string[]) {
 
 export class RolesService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   list(organizationId: string) {

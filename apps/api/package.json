@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.30",
+    "@needle-di/core": "^1.2.1",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@tower/i18n": "workspace:*",

@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import { BadRequestException, ConflictException, NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import { clockToDate, dateToClock, dateToDay, dayToDate } from "../db/calendar.ts";
@@ -10,8 +12,8 @@ type Scope = { organizationId: string; actorId: string };
 
 export class BuildingsService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   async create(scope: Scope, input: { name: string; type: BuildingType; timeZone: string }) {

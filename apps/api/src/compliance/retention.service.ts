@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import { BadRequestException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import type { Database } from "../db/client.ts";
@@ -33,8 +35,8 @@ const monthsAgo = (now: Date, months: number) => {
 
 export class RetentionService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   async policy(organizationId: string) {

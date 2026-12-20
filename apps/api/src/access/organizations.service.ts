@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import type { Locale } from "../i18n/i18n.ts";
 import type { Database } from "../db/client.ts";
 import { AuditService } from "../audit/audit.service.ts";
@@ -5,8 +7,8 @@ import { BASE_ROLES } from "./permissions.ts";
 
 export class OrganizationsService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   /** Creates an Organization together with its base Roles, atomically. Only the platform does this. */

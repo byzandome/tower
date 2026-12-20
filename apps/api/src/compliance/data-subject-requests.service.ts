@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import {
   BadRequestException,
   ConflictException,
@@ -10,8 +12,8 @@ import type { DataSubjectRequestStatus, DataSubjectRequestType } from "../db/enu
 
 export class DataSubjectRequestsService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   /** Staff or a Member of the Organization may file; anyone else has no data there. */

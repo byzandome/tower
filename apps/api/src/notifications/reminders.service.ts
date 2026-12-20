@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import type { Database } from "../db/client.ts";
 import { NotificationsService } from "./notifications.service.ts";
 
@@ -8,8 +10,8 @@ const MINUTE = 60_000;
 /** Reminds a Member before their Reservation starts and before it ends. */
 export class RemindersService {
   constructor(
-    private readonly db: Database,
-    private readonly notifications: NotificationsService,
+    private readonly db: Database = inject(DB),
+    private readonly notifications: NotificationsService = inject(NotificationsService),
   ) {}
 
   /**

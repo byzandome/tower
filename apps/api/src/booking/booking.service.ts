@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB, ENV } from "../di.ts";
 import {
   BadRequestException,
   ConflictException,
@@ -27,10 +29,10 @@ export interface BookInput {
 
 export class BookingService {
   constructor(
-    private readonly db: Database,
-    private readonly env: Env,
-    private readonly audit: AuditService,
-    private readonly credits: CreditsService,
+    private readonly db: Database = inject(DB),
+    private readonly env: Env = inject(ENV),
+    private readonly audit: AuditService = inject(AuditService),
+    private readonly credits: CreditsService = inject(CreditsService),
   ) {}
 
   async book(organizationId: string, personId: string, input: BookInput, now = new Date()) {

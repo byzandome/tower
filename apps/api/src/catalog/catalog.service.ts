@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import { BadRequestException, ConflictException, NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import { dateToDay, dayToDate } from "../db/calendar.ts";
@@ -47,8 +49,8 @@ const withDay = <T extends { lastResetOn: Date | null }>(item: T) => ({
 
 export class CatalogService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   // ---- Services -------------------------------------------------------------------------

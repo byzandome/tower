@@ -1,3 +1,4 @@
+import { Container, inject } from "@needle-di/core";
 import { accessRequestsRoutes } from "./access/access-requests.routes.ts";
 import { AccessRequestsService } from "./access/access-requests.service.ts";
 import { BaseRolesSync } from "./access/base-roles-sync.ts";
@@ -26,6 +27,7 @@ import { NewsService } from "./content/news.service.ts";
 import { creditsRoutes } from "./credits/credits.routes.ts";
 import { CreditsService } from "./credits/credits.service.ts";
 import { createDb } from "./db/client.ts";
+import { AUTH, DB, ENV, MAILER, PUSH_PROVIDER } from "./di.ts";
 import { healthRoutes } from "./health/health.routes.ts";
 import { buildOpenApiDocument } from "./http/openapi.ts";
 import { createFetch, type Route } from "./http/router.ts";
@@ -93,98 +95,88 @@ export interface App {
 }
 
 /**
- * The composition root: every service is built here, once, from the ones it needs. There is no
- * container; reading this function is reading the dependency graph.
+ * The composition root: it registers what the container cannot build by itself (the database,
+ * the environment, the adapters) and every service; services take what they need with `inject`.
  */
 export function createApp({ env, mailer }: AppOptions): App {
   const { db, close: closeDb } = createDb(env.databaseUrl);
-  const push = new LoggingPushProvider();
-  const resolvedMailer = mailer ?? createMailer(env);
-  const messages = new Messages(db, resolvedMailer, push);
-  const auth = createAuth({
-    db,
-    messages,
-    baseURL: env.publicUrl,
-    secret: env.authSecret,
-    trustedOrigins: env.webOrigins,
-    passkeyRpId: env.passkeyRpId,
+  const container = new Container();
+  container.bind({ provide: DB, useValue: db });
+  container.bind({ provide: ENV, useValue: env });
+  container.bind({ provide: MAILER, useValue: mailer ?? createMailer(env) });
+  container.bind({ provide: PUSH_PROVIDER, useValue: new LoggingPushProvider() });
+  container.bind({
+    provide: AUTH,
+    useFactory: () =>
+      createAuth({
+        db: inject(DB),
+        messages: inject(Messages),
+        baseURL: env.publicUrl,
+        secret: env.authSecret,
+        trustedOrigins: env.webOrigins,
+        passkeyRpId: env.passkeyRpId,
+      }),
   });
+  const services: (new () => unknown)[] = [
+    AuditService,
+    RateLimiter,
+    RequestEvents,
+    Messages,
+    InvitationsService,
+    AccessRequestsService,
+    RolesService,
+    OrganizationsService,
+    BaseRolesSync,
+    BuildingsService,
+    ClientAccountsService,
+    CatalogService,
+    CreditsService,
+    BookingService,
+    RequestsService,
+    NotificationsService,
+    RemindersService,
+    RequestNotifier,
+    NewsService,
+    PrivacyService,
+    DataSubjectRequestsService,
+    RetentionService,
+    ReportsService,
+    PeopleService,
+    JobsService,
+  ];
+  for (const service of services) container.bind(service);
+  const get = <T>(service: Constructor<T>) => container.get(service as new (...args: never[]) => T);
 
-  const audit = new AuditService(db);
-  const limiter = new RateLimiter(db);
-  const events = new RequestEvents();
-  const invitations = new InvitationsService(db, messages, env, audit);
-  const accessRequests = new AccessRequestsService(db, audit, invitations);
-  const roles = new RolesService(db, audit);
-  const organizations = new OrganizationsService(db, audit);
-  const baseRoles = new BaseRolesSync(db);
-  const buildings = new BuildingsService(db, audit);
-  const clientAccounts = new ClientAccountsService(db, audit, invitations);
-  const catalog = new CatalogService(db, audit);
-  const credits = new CreditsService(db, audit);
-  const booking = new BookingService(db, env, audit, credits);
-  const requests = new RequestsService(db, audit, credits, catalog, events);
-  const notifications = new NotificationsService(db, messages);
-  const reminders = new RemindersService(db, notifications);
-  const notifier = new RequestNotifier(events, notifications);
-  const news = new NewsService(db, audit, notifications);
-  const privacy = new PrivacyService(db, audit);
-  const dataSubjectRequests = new DataSubjectRequestsService(db, audit);
-  const retention = new RetentionService(db, audit);
-  const reports = new ReportsService(db);
-  const people = new PeopleService(db, audit);
-  const jobs = new JobsService(env, reminders, catalog, retention, limiter);
-
-  const services = new Map<unknown, unknown>(
-    [
-      audit,
-      limiter,
-      events,
-      invitations,
-      accessRequests,
-      roles,
-      organizations,
-      buildings,
-      clientAccounts,
-      catalog,
-      credits,
-      booking,
-      requests,
-      notifications,
-      reminders,
-      news,
-      privacy,
-      dataSubjectRequests,
-      retention,
-      reports,
-      people,
-      jobs,
-      messages,
-      baseRoles,
-      notifier,
-    ].map((service) => [service.constructor, service]),
-  );
+  const resolvedMailer = container.get(MAILER);
+  const push = container.get(PUSH_PROVIDER);
+  const auth = container.get(AUTH);
+  const limiter = get(RateLimiter);
+  const events = get(RequestEvents);
+  const baseRoles = get(BaseRolesSync);
+  const notifier = get(RequestNotifier);
+  const jobs = get(JobsService);
+  const audit = get(AuditService);
 
   const routes: Route[] = [
     ...healthRoutes(),
-    ...meRoutes(people),
-    ...rolesRoutes(roles),
-    ...invitationsRoutes(invitations),
-    ...accessRequestsRoutes(accessRequests),
-    ...organizationsRoutes(organizations),
+    ...meRoutes(get(PeopleService)),
+    ...rolesRoutes(get(RolesService)),
+    ...invitationsRoutes(get(InvitationsService)),
+    ...accessRequestsRoutes(get(AccessRequestsService)),
+    ...organizationsRoutes(get(OrganizationsService)),
     ...auditRoutes(audit),
-    ...buildingsRoutes(buildings),
-    ...clientAccountsRoutes(clientAccounts),
-    ...catalogRoutes(catalog),
-    ...bookingRoutes(booking),
-    ...creditsRoutes(credits),
-    ...requestsRoutes(requests, events),
-    ...notificationsRoutes(notifications),
-    ...newsRoutes(news),
-    ...privacyRoutes(privacy),
-    ...dataSubjectRequestsRoutes(dataSubjectRequests),
-    ...retentionRoutes(retention),
-    ...reportsRoutes(reports),
+    ...buildingsRoutes(get(BuildingsService)),
+    ...clientAccountsRoutes(get(ClientAccountsService)),
+    ...catalogRoutes(get(CatalogService)),
+    ...bookingRoutes(get(BookingService)),
+    ...creditsRoutes(get(CreditsService)),
+    ...requestsRoutes(get(RequestsService), events),
+    ...notificationsRoutes(get(NotificationsService)),
+    ...newsRoutes(get(NewsService)),
+    ...privacyRoutes(get(PrivacyService)),
+    ...dataSubjectRequestsRoutes(get(DataSubjectRequestsService)),
+    ...retentionRoutes(get(RetentionService)),
+    ...reportsRoutes(get(ReportsService)),
   ];
   const handle = createFetch(routes, { auth, db, limiter, trustProxy: env.trustProxy });
   let server: ReturnType<typeof Bun.serve> | undefined;
@@ -214,11 +206,7 @@ export function createApp({ env, mailer }: AppOptions): App {
         json: () => JSON.parse(body) as unknown,
       };
     },
-    get<T>(service: Constructor<T>) {
-      const found = services.get(service);
-      if (!found) throw new Error(`${service.name} is not a service of this app`);
-      return found as T;
-    },
+    get,
     openApi: () => buildOpenApiDocument(routes),
     async init() {
       await baseRoles.onApplicationBootstrap();

@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import type { Database, Executor } from "../db/client.ts";
 import type { AuditActorKind } from "../db/enums.ts";
 
@@ -11,7 +13,7 @@ export interface AuditEntry {
 }
 
 export class AuditService {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: Database = inject(DB)) {}
 
   /** Pass the transaction of the audited action so the entry commits or rolls back with it. */
   async record(executor: Pick<Executor, "auditRecords">, entry: AuditEntry) {

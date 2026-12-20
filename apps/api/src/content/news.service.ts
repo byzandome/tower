@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import { ConflictException, NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import type { Database } from "../db/client.ts";
@@ -14,9 +16,9 @@ export interface NewsInput {
 
 export class NewsService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
-    private readonly notifications: NotificationsService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
+    private readonly notifications: NotificationsService = inject(NotificationsService),
   ) {}
 
   async create(scope: Scope, input: NewsInput) {

@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import {
   BadRequestException,
   ConflictException,
@@ -24,11 +26,11 @@ export interface CreateRequestInput {
 
 export class RequestsService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
-    private readonly credits: CreditsService,
-    private readonly catalog: CatalogService,
-    private readonly events: RequestEvents,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
+    private readonly credits: CreditsService = inject(CreditsService),
+    private readonly catalog: CatalogService = inject(CatalogService),
+    private readonly events: RequestEvents = inject(RequestEvents),
   ) {}
 
   // ---- States and teams -----------------------------------------------------------------

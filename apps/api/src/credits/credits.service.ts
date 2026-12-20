@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import {
   BadRequestException,
   ConflictException,
@@ -33,8 +35,8 @@ interface Access {
 
 export class CreditsService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   // ---- Used by Booking, inside its transaction -----------------------------------------

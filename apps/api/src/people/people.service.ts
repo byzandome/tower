@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import { NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import type { Database } from "../db/client.ts";
@@ -5,8 +7,8 @@ import type { Locale } from "../i18n/i18n.ts";
 
 export class PeopleService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   async me(personId: string) {

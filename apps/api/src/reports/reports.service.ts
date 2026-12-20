@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import { BadRequestException } from "../http/errors.ts";
 import type { Database } from "../db/client.ts";
 import { dateToClock, dateToDay } from "../db/calendar.ts";
@@ -17,7 +19,7 @@ const minutes = (time: string) => {
 };
 
 export class ReportsService {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: Database = inject(DB)) {}
 
   /** `from` is included and `to` is not. Reports cover at most a year, the dashboard a quarter. */
   checkRange(range: Range, maxDays: number) {

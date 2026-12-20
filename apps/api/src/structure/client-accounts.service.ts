@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import {
   BadRequestException,
   ConflictException,
@@ -15,9 +17,9 @@ type Scope = { organizationId: string; actorId: string };
 
 export class ClientAccountsService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
-    private readonly invitations: InvitationsService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
+    private readonly invitations: InvitationsService = inject(InvitationsService),
   ) {}
 
   async create(scope: Scope, input: { name: string; kind: ClientAccountKind }) {

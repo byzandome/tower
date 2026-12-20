@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import { ConflictException, ForbiddenException, NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import type { Database } from "../db/client.ts";
@@ -5,8 +7,8 @@ import { isUniqueViolation } from "../db/errors.ts";
 
 export class PrivacyService {
   constructor(
-    private readonly db: Database,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   /** Publishes the next version. Earlier versions stay readable: Consents point at them. */

@@ -1,3 +1,4 @@
+import { inject } from "@needle-di/core";
 import { Logger } from "../http/logger.ts";
 import type { Subscription } from "rxjs";
 import { RequestEvents } from "../requests/request-events.ts";
@@ -9,8 +10,8 @@ export class RequestNotifier {
   private subscription?: Subscription;
 
   constructor(
-    private readonly events: RequestEvents,
-    private readonly notifications: NotificationsService,
+    private readonly events: RequestEvents = inject(RequestEvents),
+    private readonly notifications: NotificationsService = inject(NotificationsService),
   ) {}
 
   onModuleInit() {

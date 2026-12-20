@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { ENV } from "../di.ts";
 import { Logger } from "../http/logger.ts";
 import { CatalogService } from "../catalog/catalog.service.ts";
 import type { Env } from "../config/env.ts";
@@ -18,11 +20,11 @@ export class JobsService {
   private timer?: NodeJS.Timeout;
 
   constructor(
-    private readonly env: Env,
-    private readonly reminders: RemindersService,
-    private readonly catalog: CatalogService,
-    private readonly retention: RetentionService,
-    private readonly rateLimiter: RateLimiter,
+    private readonly env: Env = inject(ENV),
+    private readonly reminders: RemindersService = inject(RemindersService),
+    private readonly catalog: CatalogService = inject(CatalogService),
+    private readonly retention: RetentionService = inject(RetentionService),
+    private readonly rateLimiter: RateLimiter = inject(RateLimiter),
   ) {}
 
   onApplicationBootstrap() {

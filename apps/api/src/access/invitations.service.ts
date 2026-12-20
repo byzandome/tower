@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB, ENV } from "../di.ts";
 import { createHash, randomBytes } from "node:crypto";
 import {
   BadRequestException,
@@ -19,10 +21,10 @@ const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 export class InvitationsService {
   constructor(
-    private readonly db: Database,
-    private readonly messages: Messages,
-    private readonly env: Env,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly messages: Messages = inject(Messages),
+    private readonly env: Env = inject(ENV),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   /** Creates a single-use Invitation and emails the link. Returns no token: it only travels by email. */

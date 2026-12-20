@@ -1,3 +1,5 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import { NotFoundException } from "../http/errors.ts";
 import { Logger } from "../http/logger.ts";
 import type { Database } from "../db/client.ts";
@@ -19,8 +21,8 @@ export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
 
   constructor(
-    private readonly db: Database,
-    private readonly messages: Messages,
+    private readonly db: Database = inject(DB),
+    private readonly messages: Messages = inject(Messages),
   ) {}
 
   /**
