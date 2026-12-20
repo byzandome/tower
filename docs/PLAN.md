@@ -5,7 +5,7 @@ Planning only. No code is carried over from the system Tower recreates; its beha
 ## Target layout
 
 ```
-apps/api        NestJS + Fastify, REST/OpenAPI, Better Auth, pg-boss
+apps/api        Bun, REST/OpenAPI, Better Auth, pg-boss
 apps/web        Next.js, client-facing
 apps/admin      Next.js, administrators and staff (responsive)
 apps/ios        SwiftUI + TCA, iOS 18+
@@ -18,15 +18,15 @@ Local development: Docker Compose (postgres, mailpit, S3-compatible storage via 
 ## Phases
 
 ### Phase 0: foundations
-- Monorepo skeleton: mise, pnpm, Turborepo, oxlint, oxfmt, Vitest (Testcontainers), CI.
+- Monorepo skeleton: mise, Bun (packages, runtime, tests, lint, format, types), Turborepo, CI; Testcontainers for the API tests (ADR 0016).
 - `LICENSE` (PolyForm Noncommercial 1.0.0) and a README that states it is source-available.
-- Drizzle schema baseline, migrations, seeds with demo data.
+- Prisma schema baseline, SQL migrations, seeds with demo data (ADR 0017).
 - Pipelines for OpenAPI client generation, design tokens and i18n catalog, with drift checks.
 - Commit and release workflow (squash-merge only, so the pull request title becomes the commit on `main`):
   - Validate pull request titles, and local commits, as Conventional Commits with the app as scope (`feat(api): ...`, `fix(ios): ...`).
   - Version and tag each app independently from its commits. Release Please in manifest mode is chosen because it works per path and per component, and can bump non-npm files such as the Xcode and Gradle version settings. Changesets was the alternative.
 - Repository security through `gh secure` (branch protection, vulnerability reporting, secret scanning, Dependabot, code scanning). Re-run it when the first TypeScript, Swift and Kotlin code exists, so CodeQL covers the languages.
-- Validate oxlint type-aware rules against NestJS decorators, and Tailwind class sorting under oxfmt.
+- Validate Tailwind class sorting under `bun fmt` once the Next.js apps exist.
 
 ### Phase 1: core (v1)
 1. **Identity and organizations**: Better Auth, **Invitations**, **Access Requests**, **Roles** with editable permissions, **Consent** and **Privacy Notices**, **Audit Records**.
