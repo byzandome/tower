@@ -26,6 +26,7 @@ export const PERMISSIONS = [
   "requests.view",
   "requests.manage",
   "requests.fulfil",
+  "content.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

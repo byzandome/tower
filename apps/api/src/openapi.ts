@@ -18,6 +18,7 @@ const app = await createApp({
     smtpUrl: "smtp://localhost:1025",
     mailFrom: "Tower <no-reply@tower.localhost>",
     passkeyRpId: "localhost",
+    jobsEnabled: false,
   },
 });
 await writeFile(out, `${JSON.stringify(buildOpenApiDocument(app), null, 2)}\n`);
