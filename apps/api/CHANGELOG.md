@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0](https://github.com/byzandome/tower/compare/api-v0.4.0...api-v0.5.0) (2026-12-20)
+
+
+### Features
+
+* **api:** add data retention and scheduled purges ([#34](https://github.com/byzandome/tower/issues/34)) ([c523f60](https://github.com/byzandome/tower/commit/c523f60d0542dd656bf6f5b50a8364b9c8880bb9))
+* **api:** add news and notifications ([#32](https://github.com/byzandome/tower/issues/32)) ([eeea1c9](https://github.com/byzandome/tower/commit/eeea1c9a8b00920e4062c7f2a40928c8010b234f))
+* **api:** add requests and live fulfillment queues ([#31](https://github.com/byzandome/tower/issues/31)) ([7612179](https://github.com/byzandome/tower/commit/7612179b5064d0c353a1b1588f5070b5f76b1d86))
+* **api:** add the dashboard and CSV reports ([#33](https://github.com/byzandome/tower/issues/33)) ([56ff647](https://github.com/byzandome/tower/commit/56ff64750b71e9bf3c88e9bcb012d63199c59433))
+* **api:** identified messages in the reader's language ([#36](https://github.com/byzandome/tower/issues/36)) ([625cd47](https://github.com/byzandome/tower/commit/625cd47072f3452e26978ba3e34d035c95dcb3bc))
+* **api:** rate limit the public endpoints ([#35](https://github.com/byzandome/tower/issues/35)) ([0057888](https://github.com/byzandome/tower/commit/0057888d1fd25116318d6e5431f2fc45bdd7f2b6))
+
+
+### Bug Fixes
+
+* **api:** lock the wallet before the time slot when booking ([#38](https://github.com/byzandome/tower/issues/38)) ([e8ebba8](https://github.com/byzandome/tower/commit/e8ebba8e4320ab50e9a67f26bd6c46d65aa26101))
+
 ## [0.4.0](https://github.com/byzandome/tower/compare/api-v0.3.0...api-v0.4.0) (2026-12-18)
 
 
