@@ -177,6 +177,342 @@
           }
         }
       }
+    },
+    "mail.auth.reset_password.subject": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset your Tower password"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablece tu contraseña de Tower"
+          }
+        }
+      }
+    },
+    "mail.auth.reset_password.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open this link to choose a new password: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre este enlace para elegir una nueva contraseña: %1$@"
+          }
+        }
+      }
+    },
+    "mail.auth.verify_email.subject": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify your Tower email"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica tu correo de Tower"
+          }
+        }
+      }
+    },
+    "mail.auth.verify_email.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open this link to verify your email: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre este enlace para verificar tu correo: %1$@"
+          }
+        }
+      }
+    },
+    "mail.auth.magic_link.subject": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Tower sign-in link"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu enlace de acceso a Tower"
+          }
+        }
+      }
+    },
+    "mail.auth.magic_link.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open this link to sign in: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre este enlace para entrar: %1$@"
+          }
+        }
+      }
+    },
+    "mail.invitation.organization.subject": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are invited to %1$@ on Tower"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te han invitado a %1$@ en Tower"
+          }
+        }
+      }
+    },
+    "mail.invitation.organization.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join %1$@ as %2$@: %3$@\n\nThe link works once and expires in %4$@ days."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Únete a %1$@ como %2$@: %3$@\n\nEl enlace funciona una sola vez y caduca en %4$@ días."
+          }
+        }
+      }
+    },
+    "mail.invitation.client_account.subject": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are invited to %1$@ on Tower"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te han invitado a %1$@ en Tower"
+          }
+        }
+      }
+    },
+    "mail.invitation.client_account.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join %1$@: %2$@\n\nThe link works once and expires in %3$@ days."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Únete a %1$@: %2$@\n\nEl enlace funciona una sola vez y caduca en %3$@ días."
+          }
+        }
+      }
+    },
+    "mail.footer.ref": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ref: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ref: %1$@"
+          }
+        }
+      }
+    },
+    "notification.request.advanced.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your request has an update"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu pedido tiene novedades"
+          }
+        }
+      }
+    },
+    "notification.request.advanced.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is now: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora está: %1$@"
+          }
+        }
+      }
+    },
+    "notification.request.delivered.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your request is done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu pedido está listo"
+          }
+        }
+      }
+    },
+    "notification.request.delivered.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is now: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora está: %1$@"
+          }
+        }
+      }
+    },
+    "notification.reservation.starting.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your reservation starts soon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu reserva empieza pronto"
+          }
+        }
+      }
+    },
+    "notification.reservation.starting.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It starts at %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza a las %1$@"
+          }
+        }
+      }
+    },
+    "notification.reservation.ending.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your reservation ends soon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu reserva termina pronto"
+          }
+        }
+      }
+    },
+    "notification.reservation.ending.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It ends at %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina a las %1$@"
+          }
+        }
+      }
+    },
+    "notification.news.published.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@"
+          }
+        }
+      }
+    },
+    "notification.news.published.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

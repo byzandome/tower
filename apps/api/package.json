@@ -23,6 +23,7 @@
     "@nestjs/platform-fastify": "^12.7.2",
     "@nestjs/swagger": "^12.1.3",
     "@thallesp/nestjs-better-auth": "^2.8.1",
+    "@tower/i18n": "workspace:*",
     "better-auth": "^1.7.30",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",

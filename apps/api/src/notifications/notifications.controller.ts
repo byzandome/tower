@@ -16,6 +16,7 @@ import { Transform, Type } from "class-transformer";
 import {
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsISO8601,
   IsOptional,
@@ -25,6 +26,7 @@ import {
   Min,
   MinLength,
 } from "class-validator";
+import { LOCALES, type Locale } from "../i18n/i18n.ts";
 import { PUSH_PLATFORMS, type PushPlatform } from "../db/schema/index.ts";
 import { NotificationsService } from "./notifications.service.ts";
 
@@ -59,6 +61,15 @@ class DeviceDto {
   @MinLength(8)
   @MaxLength(512)
   token!: string;
+
+  @ApiProperty({
+    enum: LOCALES,
+    required: false,
+    description: "The language the app shows now. Defaults to the language of the account",
+  })
+  @IsOptional()
+  @IsIn(LOCALES)
+  locale?: Locale;
 }
 
 class PreferencesDto {
@@ -103,7 +114,12 @@ export class NotificationsController {
 
   @Put("devices")
   registerDevice(@Body() body: DeviceDto, @Session() session: UserSession) {
-    return this.notifications.registerDevice(session.user.id, body.platform, body.token);
+    return this.notifications.registerDevice(
+      session.user.id,
+      body.platform,
+      body.token,
+      body.locale,
+    );
   }
 
   @Delete("devices/:token")

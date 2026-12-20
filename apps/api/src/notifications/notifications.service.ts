@@ -1,24 +1,24 @@
 import { Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
-import { DB, MAILER } from "../core/tokens.ts";
+import { DB } from "../core/tokens.ts";
 import type { Database } from "../db/client.ts";
 import {
+  messageDeliveries,
   notificationPreferences,
   notifications,
   people,
   type PushPlatform,
   pushDevices,
 } from "../db/schema/index.ts";
-import type { Mailer } from "../mail/mailer.ts";
-import { PUSH_PROVIDER, type PushProvider } from "./push-provider.ts";
+import { DEFAULT_LOCALE, isLocale, type Locale, renderNotification } from "../i18n/i18n.ts";
+import { type MessageRecord, Messages } from "../messages/messages.ts";
 
 export interface NotifyInput {
   organizationId: string;
   personIds: string[];
-  /** A stable code the clients turn into text, an icon and a screen. */
+  /** What happened, as a stable code: `request.advanced`. The text comes from the catalog. */
   kind: string;
-  title: string;
-  body: string;
+  /** The critical data to act on it: ids and short values, as strings. */
   data?: Record<string, string>;
 }
 
@@ -28,79 +28,99 @@ export class NotificationsService {
 
   constructor(
     @Inject(DB) private readonly db: Database,
-    @Inject(MAILER) private readonly mailer: Mailer,
-    @Inject(PUSH_PROVIDER) private readonly push: PushProvider,
+    private readonly messages: Messages,
   ) {}
 
   /**
-   * Puts the notification in each inbox, then pushes and emails those who want it. The inbox is
-   * written before this returns; `delivery` resolves when the push and email attempts are over, and
-   * callers on a request path need not wait for it. A failing channel never fails the caller.
+   * Records one message per person, puts it in their inbox, then pushes and emails those who want
+   * it, each in their own language. The inbox is written before this returns; `delivery` resolves
+   * when the push and email attempts are over, and callers on a request path need not wait for it.
+   * A failing channel never fails the caller.
    */
   async notify(input: NotifyInput) {
     const personIds = [...new Set(input.personIds)];
-    if (personIds.length === 0) return { delivery: Promise.resolve() };
-    await this.db.insert(notifications).values(
-      personIds.map((personId) => ({
+    if (personIds.length === 0) return { delivery: Promise.resolve(), messageIds: [] };
+    const recipients = await this.db
+      .select({ id: people.id, email: people.email, locale: people.locale })
+      .from(people)
+      .where(inArray(people.id, personIds));
+    const data = input.data ?? {};
+    const records = await this.messages.record(
+      recipients.map((r) => ({
         organizationId: input.organizationId,
-        personId,
+        personId: r.id,
         kind: input.kind,
-        title: input.title,
-        body: input.body,
-        data: input.data ?? {},
+        locale: isLocale(r.locale) ? r.locale : DEFAULT_LOCALE,
+        data,
       })),
     );
-    const delivery = this.deliver(personIds, input).catch((error: unknown) =>
+    if (records.length === 0) return { delivery: Promise.resolve(), messageIds: [] };
+    // The inbox item shares the id of its message, so the push and the email point at it.
+    await this.db.insert(notifications).values(
+      records.map((m) => ({
+        id: m.id,
+        organizationId: input.organizationId,
+        personId: m.personId!,
+        kind: m.kind,
+        data: m.data,
+      })),
+    );
+    await this.db.insert(messageDeliveries).values(
+      records.map((m) => ({
+        messageId: m.id,
+        channel: "inbox" as const,
+        status: "sent" as const,
+      })),
+    );
+    const delivery = this.deliver(records, recipients).catch((error: unknown) =>
       this.logger.error(`delivery failed: ${String(error)}`),
     );
-    return { delivery };
+    return { delivery, messageIds: records.map((m) => m.id) };
   }
 
-  private async deliver(personIds: string[], input: NotifyInput) {
+  private async deliver(
+    records: MessageRecord[],
+    recipients: { id: string; email: string; locale: string }[],
+  ) {
+    const personIds = records.map((m) => m.personId!);
     const prefs = await this.db
       .select()
       .from(notificationPreferences)
       .where(inArray(notificationPreferences.personId, personIds));
-    const pref = (id: string) => prefs.find((p) => p.personId === id);
-    const pushIds = personIds.filter((id) => pref(id)?.push ?? true);
-    const emailIds = personIds.filter((id) => pref(id)?.email ?? false);
-
-    if (pushIds.length > 0) {
-      const devices = await this.db
-        .select()
-        .from(pushDevices)
-        .where(inArray(pushDevices.personId, pushIds));
-      const message = { title: input.title, body: input.body, data: input.data ?? {} };
-      const dead: string[] = [];
-      await Promise.allSettled(
-        devices.map(async (device) => {
-          try {
-            if ((await this.push.send(device, message)) === "invalid") dead.push(device.token);
-          } catch (error) {
-            this.logger.warn(`push failed for ${device.platform}: ${String(error)}`);
-          }
-        }),
-      );
-      if (dead.length > 0)
-        await this.db.delete(pushDevices).where(inArray(pushDevices.token, dead));
-    }
-    if (emailIds.length > 0) {
-      const recipients = await this.db
-        .select({ email: people.email })
-        .from(people)
-        .where(inArray(people.id, emailIds));
-      await Promise.allSettled(
-        recipients.map((r) =>
-          this.mailer.send({ to: r.email, subject: input.title, text: input.body }),
-        ),
-      );
-    }
+    const devices = await this.db
+      .select()
+      .from(pushDevices)
+      .where(inArray(pushDevices.personId, personIds));
+    const dead: string[] = [];
+    await Promise.all(
+      records.map(async (message) => {
+        const pref = prefs.find((p) => p.personId === message.personId);
+        const recipient = recipients.find((r) => r.id === message.personId)!;
+        if (pref?.push ?? true) {
+          const result = await this.messages.pushTo(
+            message,
+            devices.filter((d) => d.personId === message.personId),
+          );
+          if (result) dead.push(...result.dead);
+        } else {
+          await this.messages.delivered(message.id, "push", { status: "skipped" });
+        }
+        if (pref?.email ?? false) {
+          const { title, body } = renderNotification(message.locale, message.kind, message.data);
+          await this.messages.email(message, recipient.email, {}, false, { subject: title, body });
+        } else {
+          await this.messages.delivered(message.id, "email", { status: "skipped" });
+        }
+      }),
+    );
+    if (dead.length > 0) await this.db.delete(pushDevices).where(inArray(pushDevices.token, dead));
   }
 
   // ---- Inbox ---------------------------------------------------------------------------
 
-  inbox(personId: string, options: { unreadOnly: boolean; limit: number; before?: Date }) {
-    return this.db
+  /** The inbox, with each item's text written in the reader's language as it is today. */
+  async inbox(personId: string, options: { unreadOnly: boolean; limit: number; before?: Date }) {
+    const rows = await this.db
       .select()
       .from(notifications)
       .where(
@@ -112,6 +132,12 @@ export class NotificationsService {
       )
       .orderBy(desc(notifications.createdAt), desc(notifications.id))
       .limit(options.limit);
+    const locale = await this.messages.localeFor({ personId });
+    return rows.map((row) => this.present(row, locale));
+  }
+
+  private present(row: typeof notifications.$inferSelect, locale: Locale) {
+    return { ...row, ...renderNotification(locale, row.kind, row.data) };
   }
 
   async unreadCount(personId: string) {
@@ -129,7 +155,7 @@ export class NotificationsService {
       .where(and(eq(notifications.id, id), eq(notifications.personId, personId)))
       .returning();
     if (!row) throw new NotFoundException("Notification not found");
-    return row;
+    return this.present(row, await this.messages.localeFor({ personId }));
   }
 
   async markAllRead(personId: string, now = new Date()) {
@@ -144,12 +170,16 @@ export class NotificationsService {
   // ---- Devices and preferences ------------------------------------------------------------
 
   /** A token belongs to one Person: registering it again moves it to whoever signed in last. */
-  async registerDevice(personId: string, platform: PushPlatform, token: string) {
+  async registerDevice(personId: string, platform: PushPlatform, token: string, locale?: Locale) {
+    const language = locale ?? (await this.messages.localeFor({ personId }));
     await this.db
       .insert(pushDevices)
-      .values({ personId, platform, token })
-      .onConflictDoUpdate({ target: pushDevices.token, set: { personId, platform } });
-    return { platform, token };
+      .values({ personId, platform, token, locale: language })
+      .onConflictDoUpdate({
+        target: pushDevices.token,
+        set: { personId, platform, locale: language },
+      });
+    return { platform, token, locale: language };
   }
 
   async removeDevice(personId: string, token: string) {

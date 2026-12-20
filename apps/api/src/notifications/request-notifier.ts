@@ -22,8 +22,6 @@ export class RequestNotifier implements OnModuleInit, OnModuleDestroy {
           organizationId: event.organizationId,
           personIds: [event.personId],
           kind: event.status === "delivered" ? "request.delivered" : "request.advanced",
-          title: "Your request has an update",
-          body: `It is now: ${event.state}`,
           data: { requestId: event.requestId, state: event.state },
         })
         .catch((error: unknown) => this.logger.error(`notify failed: ${String(error)}`));

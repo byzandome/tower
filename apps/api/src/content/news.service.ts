@@ -112,9 +112,11 @@ export class NewsService {
       organizationId: scope.organizationId,
       personIds: audience,
       kind: "news.published",
-      title: published.title,
-      body: published.body.slice(0, 200),
-      data: { newsPostId: published.id },
+      data: {
+        newsPostId: published.id,
+        title: published.title,
+        excerpt: published.body.slice(0, 200),
+      },
     });
     void delivery;
     return { ...published, notified: audience.length };

@@ -29,6 +29,16 @@ class PolicyDto {
   invitationsDays!: number;
 
   @ApiProperty({
+    minimum: 30,
+    maximum: 3650,
+    description: "Days the log of sent messages is kept (kind and data, never the text)",
+  })
+  @IsInt()
+  @Min(30)
+  @Max(3650)
+  messagesDays!: number;
+
+  @ApiProperty({
     minimum: 6,
     maximum: 120,
     description:

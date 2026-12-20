@@ -10,6 +10,8 @@ import type pg from "pg";
 import type { Env } from "../config/env.ts";
 import type { Database } from "../db/client.ts";
 import type { Mailer } from "../mail/mailer.ts";
+import { Messages } from "../messages/messages.ts";
+import { PUSH_PROVIDER, type PushProvider } from "../notifications/push-provider.ts";
 import { DB, ENV, MAILER } from "./tokens.ts";
 
 const POOL = Symbol("POOL");
@@ -23,21 +25,30 @@ class PoolCloser implements OnModuleDestroy {
   }
 }
 
-/** Shared infrastructure every feature module injects: database, mailer and validated environment. */
+/** Shared infrastructure every feature module injects: database, mailer, messages and validated environment. */
 @Global()
 @Module({})
 export class CoreModule {
-  static forRoot(parts: { db: Database; pool: pg.Pool; mailer: Mailer; env: Env }): DynamicModule {
+  static forRoot(parts: {
+    db: Database;
+    pool: pg.Pool;
+    mailer: Mailer;
+    messages: Messages;
+    push: PushProvider;
+    env: Env;
+  }): DynamicModule {
     return {
       module: CoreModule,
       providers: [
         { provide: DB, useValue: parts.db },
         { provide: MAILER, useValue: parts.mailer },
         { provide: ENV, useValue: parts.env },
+        { provide: Messages, useValue: parts.messages },
+        { provide: PUSH_PROVIDER, useValue: parts.push },
         { provide: POOL, useValue: parts.pool },
         PoolCloser,
       ],
-      exports: [DB, MAILER, ENV],
+      exports: [DB, MAILER, ENV, Messages, PUSH_PROVIDER],
     };
   }
 }
