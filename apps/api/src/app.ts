@@ -14,7 +14,7 @@ export function buildOpenApiDocument(app: NestFastifyApplication) {
 export async function createApp(options: AppOptions): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.forRoot(options),
-    new FastifyAdapter(),
+    new FastifyAdapter({ trustProxy: options.env.trustProxy }),
     { bodyParser: false }, // Better Auth reads the raw body; its module restores parsers for other routes
   );
   app.useGlobalPipes(
