@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { BaseRolesSync } from "../access/base-roles-sync.ts";
@@ -6,7 +5,6 @@ import { InvitationsService } from "../access/invitations.service.ts";
 import { OrganizationsService } from "../access/organizations.service.ts";
 import { PERMISSIONS } from "../access/permissions.ts";
 import { createDb } from "../db/client.ts";
-import { auditRecords, roles } from "../db/schema/index.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;
@@ -55,7 +53,7 @@ async function onboard(target: { id: string; adminRoleId: string }, email: strin
 }
 
 const forOrg = (organizationId: string) =>
-  handle.db.select().from(auditRecords).where(eq(auditRecords.organizationId, organizationId));
+  handle.db.auditRecords.findMany({ where: { organizationId: organizationId } });
 
 beforeAll(async () => {
   t = await startTestApp();
@@ -69,7 +67,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -113,11 +111,15 @@ it("leaves no entry behind when the audited action is refused", async () => {
 });
 
 it("cannot be changed or erased, even with direct SQL", async () => {
-  await expect(handle.pool.query("UPDATE audit_records SET action = 'x'")).rejects.toThrow(
+  await expect(
+    handle.db.$executeRawUnsafe("UPDATE audit_records SET action = 'x'"),
+  ).rejects.toThrow("append-only");
+  await expect(handle.db.$executeRawUnsafe("DELETE FROM audit_records")).rejects.toThrow(
     "append-only",
   );
-  await expect(handle.pool.query("DELETE FROM audit_records")).rejects.toThrow("append-only");
-  await expect(handle.pool.query("TRUNCATE audit_records")).rejects.toThrow("append-only");
+  await expect(handle.db.$executeRawUnsafe("TRUNCATE audit_records")).rejects.toThrow(
+    "append-only",
+  );
 });
 
 it("is readable by those holding audit.view, newest first and paged", async () => {
@@ -160,11 +162,11 @@ it("is not readable without a session or from another Organization", async () =>
 });
 
 it("brings base roles up to the current permission catalog at start-up", async () => {
-  await handle.db
-    .update(roles)
-    .set({ permissions: ["people.view"] })
-    .where(eq(roles.id, org.adminRoleId));
+  await handle.db.roles.updateMany({
+    where: { id: org.adminRoleId },
+    data: { permissions: ["people.view"] },
+  });
   await t.app.get(BaseRolesSync).sync();
-  const [role] = await handle.db.select().from(roles).where(eq(roles.id, org.adminRoleId));
+  const role = await handle.db.roles.findFirst({ where: { id: org.adminRoleId } });
   expect(role!.permissions).toEqual([...PERMISSIONS]);
 });

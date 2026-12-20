@@ -1,9 +1,7 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { accounts, auditRecords, clientAccountMembers, people, roles } from "../db/schema/index.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;
@@ -47,7 +45,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -115,19 +113,14 @@ it("erases a Member: detaches and anonymises, keeping the rows other data depend
   const done = await c.post(`${dsr()}/${filed.id}/complete`, {}, admin);
   expect(done.json()).toEqual({ anonymised: true });
 
-  const [row] = await handle.db.select().from(people).where(eq(people.id, member.personId));
+  const row = await handle.db.people.findFirst({ where: { id: member.personId } });
   expect(row).toMatchObject({
     name: "Anonymised",
     email: `anonymised-${member.personId}@anonymised.invalid`,
   });
+  expect(await handle.db.accounts.findMany({ where: { userId: member.personId } })).toEqual([]);
   expect(
-    await handle.db.select().from(accounts).where(eq(accounts.userId, member.personId)),
-  ).toEqual([]);
-  expect(
-    await handle.db
-      .select()
-      .from(clientAccountMembers)
-      .where(eq(clientAccountMembers.personId, member.personId)),
+    await handle.db.clientAccountMembers.findMany({ where: { personId: member.personId } }),
   ).toEqual([]);
   // They can no longer sign in.
   expect(
@@ -167,7 +160,7 @@ it("keeps the identity when the Person still belongs to another Organization", a
   expect((await c.post(`${dsr()}/${filed.id}/complete`, {}, admin)).json()).toEqual({
     anonymised: false,
   });
-  const [row] = await handle.db.select().from(people).where(eq(people.id, member.personId));
+  const row = await handle.db.people.findFirst({ where: { id: member.personId } });
   expect(row?.email).toBe("flo@example.com");
 });
 
@@ -177,7 +170,7 @@ it("refuses to erase an Account Owner or the last Administrator", async () => {
   const filed = (await c.post(dsr(), { type: "deletion" }, owner.cookie)).json() as { id: string };
   expect((await c.post(`${dsr()}/${filed.id}/complete`, {}, admin)).statusCode).toBe(409);
 
-  const [role] = await handle.db.select().from(roles).where(eq(roles.organizationId, orgA.id));
+  const role = await handle.db.roles.findFirst({ where: { organizationId: orgA.id } });
   expect(role?.isBase).toBe(true);
   const own = (await c.post(dsr(), { type: "deletion" }, admin)).json() as { id: string };
   expect((await c.post(`${dsr()}/${own.id}/complete`, {}, admin)).statusCode).toBe(409);
@@ -185,10 +178,7 @@ it("refuses to erase an Account Owner or the last Administrator", async () => {
 });
 
 it("audits every step without personal data", async () => {
-  const records = await handle.db
-    .select()
-    .from(auditRecords)
-    .where(eq(auditRecords.organizationId, orgA.id));
+  const records = await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } });
   const actions = records.map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([

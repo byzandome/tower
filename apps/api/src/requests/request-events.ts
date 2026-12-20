@@ -1,4 +1,3 @@
-import { Injectable } from "@nestjs/common";
 import { Observable, Subject } from "rxjs";
 
 export interface RequestEvent {
@@ -17,7 +16,6 @@ export interface RequestEvent {
  * the notifications to the Member. It lives in this process; running several API instances needs
  * a shared bus (PostgreSQL LISTEN/NOTIFY is the planned one), and nothing else changes.
  */
-@Injectable()
 export class RequestEvents {
   private readonly subject = new Subject<RequestEvent>();
 

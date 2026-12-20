@@ -1,7 +1,13 @@
-import "reflect-metadata";
 import { createApp } from "./app.ts";
 import { loadEnv } from "./config/env.ts";
 
 const env = loadEnv();
-const app = await createApp({ env });
-await app.listen(env.port, "0.0.0.0");
+const app = createApp({ env });
+await app.init();
+const server = app.listen(env.port);
+console.log(`Tower API listening on ${server.url}`);
+
+// Stop taking requests, then close the database pool, when the platform asks the process to stop.
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => void app.close().then(() => process.exit(0)));
+}

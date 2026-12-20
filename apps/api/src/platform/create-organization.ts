@@ -1,4 +1,3 @@
-import "reflect-metadata";
 import { parseArgs } from "node:util";
 import { loadEnv } from "../config/env.ts";
 import { createDb } from "../db/client.ts";
@@ -9,11 +8,9 @@ import { isLocale } from "../i18n/i18n.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import { InvitationsService } from "../access/invitations.service.ts";
 import { OrganizationsService } from "../access/organizations.service.ts";
-import { roles } from "../db/schema/index.ts";
-import { and, eq } from "drizzle-orm";
 
 // Platform super-admin command (ADR 0013): the only way an Organization comes to exist.
-//   pnpm --filter @tower/api platform:create-organization --name "Mirador Realty" --slug mirador --admin-email ana@example.com --locale es
+//   bun run --filter @tower/api platform:create-organization --name "Mirador Realty" --slug mirador --admin-email ana@example.com --locale es
 const { values } = parseArgs({
   options: {
     name: { type: "string" },
@@ -37,7 +34,7 @@ if (!isLocale(values.locale)) {
 }
 
 const env = loadEnv();
-const { db, pool } = createDb(env.databaseUrl);
+const { db, close } = createDb(env.databaseUrl);
 const mailer = createMailer(env);
 const audit = new AuditService(db);
 
@@ -46,10 +43,9 @@ const { organization } = await new OrganizationsService(db, audit).create({
   slug: values.slug,
   defaultLocale: values.locale,
 });
-const [administrator] = await db
-  .select()
-  .from(roles)
-  .where(and(eq(roles.organizationId, organization.id), eq(roles.name, "Administrator")));
+const administrator = await db.roles.findFirstOrThrow({
+  where: { organizationId: organization.id, name: "Administrator" },
+});
 await new InvitationsService(
   db,
   new Messages(db, mailer, new LoggingPushProvider()),
@@ -58,10 +54,10 @@ await new InvitationsService(
 ).invite({
   organizationId: organization.id,
   email: values["admin-email"],
-  roleId: administrator!.id,
+  roleId: administrator.id,
   invitedBy: null,
 });
 console.log(
   `Created ${organization.name} (${organization.slug}); invitation sent to ${values["admin-email"]}`,
 );
-await pool.end();
+await close();

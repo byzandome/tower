@@ -1,27 +1,11 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { BadRequestException, ConflictException, NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
-import { DB } from "../core/tokens.ts";
-import type { Database } from "../db/client.ts";
-import {
-  type CustomFieldType,
-  buildings,
-  cancellationTiers,
-  catalogItems,
-  resources,
-  serviceCustomFields,
-  services,
-} from "../db/schema/index.ts";
+import { dateToDay, dayToDate } from "../db/calendar.ts";
+import type { Database, Tx } from "../db/client.ts";
+import type { CustomFieldType } from "../db/enums.ts";
 import { isUniqueViolation } from "../db/errors.ts";
 
 type Scope = { organizationId: string; actorId: string };
-type Executor = Pick<Database, "select" | "insert" | "update" | "delete">;
 
 export interface BookingRules {
   slotMinutes: number;
@@ -55,10 +39,15 @@ export interface ItemInput {
 export const localDay = (timeZone: string, now: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
 
-@Injectable()
+/** A catalog item as the API shows it: the reset day as `YYYY-MM-DD`. */
+const withDay = <T extends { lastResetOn: Date | null }>(item: T) => ({
+  ...item,
+  lastResetOn: item.lastResetOn ? dateToDay(item.lastResetOn) : null,
+});
+
 export class CatalogService {
   constructor(
-    @Inject(DB) private readonly db: Database,
+    private readonly db: Database,
     private readonly audit: AuditService,
   ) {}
 
@@ -66,17 +55,16 @@ export class CatalogService {
 
   async createService(scope: Scope, buildingId: string, input: ServiceInput) {
     this.checkService(input);
-    const [building] = await this.db
-      .select({ id: buildings.id })
-      .from(buildings)
-      .where(and(eq(buildings.id, buildingId), eq(buildings.organizationId, scope.organizationId)));
+    const building = await this.db.buildings.findFirst({
+      where: { id: buildingId, organizationId: scope.organizationId },
+      select: { id: true },
+    });
     if (!building) throw new NotFoundException("Building not found");
     return this.write(scope, "service.created", async (tx) => {
-      const [service] = await tx
-        .insert(services)
-        .values({ organizationId: scope.organizationId, buildingId, ...this.serviceColumns(input) })
-        .returning();
-      return { subject: service!.id, result: service! };
+      const service = await tx.services.create({
+        data: { organizationId: scope.organizationId, buildingId, ...this.serviceColumns(input) },
+      });
+      return { subject: service.id, result: service };
     });
   }
 
@@ -84,26 +72,19 @@ export class CatalogService {
     this.checkService(input);
     await this.findService(scope.organizationId, serviceId);
     return this.write(scope, "service.updated", async (tx) => {
-      const [service] = await tx
-        .update(services)
-        .set(this.serviceColumns(input))
-        .where(and(eq(services.id, serviceId), eq(services.organizationId, scope.organizationId)))
-        .returning();
-      return { subject: serviceId, result: service! };
+      const service = await tx.services.update({
+        where: { id: serviceId },
+        data: this.serviceColumns(input),
+      });
+      return { subject: serviceId, result: service };
     });
   }
 
   listServices(organizationId: string, buildingId?: string) {
-    return this.db
-      .select()
-      .from(services)
-      .where(
-        and(
-          eq(services.organizationId, organizationId),
-          buildingId ? eq(services.buildingId, buildingId) : undefined,
-        ),
-      )
-      .orderBy(asc(services.name));
+    return this.db.services.findMany({
+      where: { organizationId, ...(buildingId ? { buildingId } : {}) },
+      orderBy: { name: "asc" },
+    });
   }
 
   /** One Service with everything configured on it. Applies any due daily stock reset first. */
@@ -111,31 +92,15 @@ export class CatalogService {
     const service = await this.findService(organizationId, serviceId);
     await this.resetDueStock(now, serviceId);
     const [serviceResources, items, tiers, fields] = await Promise.all([
-      this.db
-        .select()
-        .from(resources)
-        .where(eq(resources.serviceId, serviceId))
-        .orderBy(asc(resources.name)),
-      this.db
-        .select()
-        .from(catalogItems)
-        .where(eq(catalogItems.serviceId, serviceId))
-        .orderBy(asc(catalogItems.name)),
-      this.db
-        .select()
-        .from(cancellationTiers)
-        .where(eq(cancellationTiers.serviceId, serviceId))
-        .orderBy(asc(cancellationTiers.hoursBefore)),
-      this.db
-        .select()
-        .from(serviceCustomFields)
-        .where(eq(serviceCustomFields.serviceId, serviceId))
-        .orderBy(asc(serviceCustomFields.position)),
+      this.db.resources.findMany({ where: { serviceId }, orderBy: { name: "asc" } }),
+      this.db.catalogItems.findMany({ where: { serviceId }, orderBy: { name: "asc" } }),
+      this.db.cancellationTiers.findMany({ where: { serviceId }, orderBy: { hoursBefore: "asc" } }),
+      this.db.serviceCustomFields.findMany({ where: { serviceId }, orderBy: { position: "asc" } }),
     ]);
     return {
       ...service,
       resources: serviceResources,
-      items,
+      items: items.map(withDay),
       cancellationPolicy: tiers,
       customFields: fields,
     };
@@ -151,11 +116,10 @@ export class CatalogService {
       scope,
       "resource.created",
       async (tx) => {
-        const [resource] = await tx
-          .insert(resources)
-          .values({ organizationId: scope.organizationId, serviceId, ...input })
-          .returning();
-        return { subject: resource!.id, result: resource!, metadata: { serviceId } };
+        const resource = await tx.resources.create({
+          data: { organizationId: scope.organizationId, serviceId, ...input },
+        });
+        return { subject: resource.id, result: resource, metadata: { serviceId } };
       },
       "A resource with this name already exists",
     );
@@ -172,12 +136,9 @@ export class CatalogService {
       scope,
       "resource.updated",
       async (tx) => {
-        const [resource] = await tx
-          .update(resources)
-          .set(input)
-          .where(and(eq(resources.id, resourceId), eq(resources.serviceId, serviceId)))
-          .returning();
-        if (!resource) throw new NotFoundException("Resource not found");
+        const current = await tx.resources.findFirst({ where: { id: resourceId, serviceId } });
+        if (!current) throw new NotFoundException("Resource not found");
+        const resource = await tx.resources.update({ where: { id: resourceId }, data: input });
         return { subject: resourceId, result: resource, metadata: { serviceId } };
       },
       "A resource with this name already exists",
@@ -194,9 +155,8 @@ export class CatalogService {
       scope,
       "catalog_item.created",
       async (tx) => {
-        const [item] = await tx
-          .insert(catalogItems)
-          .values({
+        const item = await tx.catalogItems.create({
+          data: {
             organizationId: scope.organizationId,
             serviceId,
             name: input.name,
@@ -204,11 +164,11 @@ export class CatalogService {
             priceCredits: input.priceCredits,
             dailyStock,
             stockRemaining: dailyStock,
-            lastResetOn: dailyStock === null ? null : localDay(timeZone, now),
+            lastResetOn: dailyStock === null ? null : dayToDate(localDay(timeZone, now)),
             active: input.active ?? true,
-          })
-          .returning();
-        return { subject: item!.id, result: item!, metadata: { serviceId } };
+          },
+        });
+        return { subject: item.id, result: withDay(item), metadata: { serviceId } };
       },
       "An item with this name already exists",
     );
@@ -226,29 +186,29 @@ export class CatalogService {
       scope,
       "catalog_item.updated",
       async (tx) => {
-        const [current] = await tx
-          .select()
-          .from(catalogItems)
-          .where(and(eq(catalogItems.id, itemId), eq(catalogItems.serviceId, serviceId)));
+        const current = await tx.catalogItems.findFirst({ where: { id: itemId, serviceId } });
         if (!current) throw new NotFoundException("Item not found");
         const dailyStock = input.dailyStock ?? null;
         // Changing the daily amount refills the item; leaving it alone keeps what is left today.
         const refill = dailyStock !== current.dailyStock;
-        const [item] = await tx
-          .update(catalogItems)
-          .set({
+        const item = await tx.catalogItems.update({
+          where: { id: itemId },
+          data: {
             name: input.name,
             description: input.description ?? null,
             priceCredits: input.priceCredits,
             dailyStock,
             stockRemaining: refill ? dailyStock : current.stockRemaining,
             lastResetOn:
-              dailyStock === null ? null : refill ? localDay(timeZone, now) : current.lastResetOn,
+              dailyStock === null
+                ? null
+                : refill
+                  ? dayToDate(localDay(timeZone, now))
+                  : current.lastResetOn,
             active: input.active ?? current.active,
-          })
-          .where(eq(catalogItems.id, itemId))
-          .returning();
-        return { subject: itemId, result: item!, metadata: { serviceId } };
+          },
+        });
+        return { subject: itemId, result: withDay(item), metadata: { serviceId } };
       },
       "An item with this name already exists",
     );
@@ -259,30 +219,23 @@ export class CatalogService {
    * Safe to call at any time and by several processes: the update only touches stale rows.
    */
   async resetDueStock(now = new Date(), serviceId?: string) {
-    const rows = await this.db
-      .select({
-        id: catalogItems.id,
-        dailyStock: catalogItems.dailyStock,
-        lastResetOn: catalogItems.lastResetOn,
-        timeZone: buildings.timeZone,
-      })
-      .from(catalogItems)
-      .innerJoin(services, eq(services.id, catalogItems.serviceId))
-      .innerJoin(buildings, eq(buildings.id, services.buildingId))
-      .where(
-        and(
-          isNotNull(catalogItems.dailyStock),
-          serviceId ? eq(catalogItems.serviceId, serviceId) : undefined,
-        ),
-      );
+    const rows = await this.db.catalogItems.findMany({
+      where: { dailyStock: { not: null }, ...(serviceId ? { serviceId } : {}) },
+      select: {
+        id: true,
+        dailyStock: true,
+        lastResetOn: true,
+        service: { select: { building: { select: { timeZone: true } } } },
+      },
+    });
     let refilled = 0;
     for (const row of rows) {
-      const today = localDay(row.timeZone, now);
-      if (row.lastResetOn !== null && row.lastResetOn >= today) continue;
-      await this.db
-        .update(catalogItems)
-        .set({ stockRemaining: row.dailyStock, lastResetOn: today })
-        .where(eq(catalogItems.id, row.id));
+      const today = localDay(row.service.building.timeZone, now);
+      if (row.lastResetOn !== null && dateToDay(row.lastResetOn) >= today) continue;
+      await this.db.catalogItems.update({
+        where: { id: row.id },
+        data: { stockRemaining: row.dailyStock, lastResetOn: dayToDate(today) },
+      });
       refilled++;
     }
     return refilled;
@@ -304,11 +257,11 @@ export class CatalogService {
     if (sorted.some((t, i) => i > 0 && t.refundPercent > sorted[i - 1]!.refundPercent))
       throw new BadRequestException("Earlier cancellations cannot refund less than later ones");
     await this.write(scope, "service.cancellation_policy_changed", async (tx) => {
-      await tx.delete(cancellationTiers).where(eq(cancellationTiers.serviceId, serviceId));
+      await tx.cancellationTiers.deleteMany({ where: { serviceId } });
       if (tiers.length > 0)
-        await tx
-          .insert(cancellationTiers)
-          .values(tiers.map((t) => ({ organizationId: scope.organizationId, serviceId, ...t })));
+        await tx.cancellationTiers.createMany({
+          data: tiers.map((t) => ({ organizationId: scope.organizationId, serviceId, ...t })),
+        });
       return { subject: serviceId, result: null, metadata: { tiers: tiers.length } };
     });
     return this.getService(scope.organizationId, serviceId);
@@ -331,20 +284,20 @@ export class CatalogService {
     if (fields.some((f) => f.type === "select" && !f.options?.length))
       throw new BadRequestException("Select fields need options");
     await this.write(scope, "service.custom_fields_changed", async (tx) => {
-      await tx.delete(serviceCustomFields).where(eq(serviceCustomFields.serviceId, serviceId));
+      await tx.serviceCustomFields.deleteMany({ where: { serviceId } });
       if (fields.length > 0)
-        await tx.insert(serviceCustomFields).values(
-          fields.map((f, position) => ({
+        await tx.serviceCustomFields.createMany({
+          data: fields.map((f, position) => ({
             organizationId: scope.organizationId,
             serviceId,
             key: f.key,
             label: f.label,
             type: f.type,
             required: f.required ?? false,
-            options: f.type === "select" ? f.options! : null,
+            options: f.type === "select" ? f.options! : undefined,
             position,
           })),
-        );
+        });
       return { subject: serviceId, result: null, metadata: { fields: fields.length } };
     });
     return this.getService(scope.organizationId, serviceId);
@@ -383,13 +336,11 @@ export class CatalogService {
   private async write<T>(
     scope: Scope,
     action: string,
-    run: (
-      tx: Executor,
-    ) => Promise<{ subject: string; result: T; metadata?: Record<string, unknown> }>,
+    run: (tx: Tx) => Promise<{ subject: string; result: T; metadata?: Record<string, unknown> }>,
     duplicateMessage = "A service with this name already exists in the building",
   ): Promise<T> {
     try {
-      return await this.db.transaction(async (tx) => {
+      return await this.db.$transaction(async (tx) => {
         const { subject, result, metadata } = await run(tx);
         await this.audit.record(tx, {
           organizationId: scope.organizationId,
@@ -407,20 +358,17 @@ export class CatalogService {
   }
 
   private async findService(organizationId: string, serviceId: string) {
-    const [service] = await this.db
-      .select()
-      .from(services)
-      .where(and(eq(services.id, serviceId), eq(services.organizationId, organizationId)));
+    const service = await this.db.services.findFirst({ where: { id: serviceId, organizationId } });
     if (!service) throw new NotFoundException("Service not found");
     return service;
   }
 
   private async findWithZone(organizationId: string, serviceId: string) {
     const service = await this.findService(organizationId, serviceId);
-    const [building] = await this.db
-      .select({ timeZone: buildings.timeZone })
-      .from(buildings)
-      .where(eq(buildings.id, service.buildingId));
-    return { service, timeZone: building!.timeZone };
+    const building = await this.db.buildings.findUniqueOrThrow({
+      where: { id: service.buildingId },
+      select: { timeZone: true },
+    });
+    return { service, timeZone: building.timeZone };
   }
 }

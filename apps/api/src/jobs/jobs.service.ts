@@ -1,14 +1,7 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  type OnApplicationBootstrap,
-  type OnModuleDestroy,
-} from "@nestjs/common";
+import { Logger } from "../http/logger.ts";
 import { CatalogService } from "../catalog/catalog.service.ts";
 import type { Env } from "../config/env.ts";
 import { RetentionService } from "../compliance/retention.service.ts";
-import { ENV } from "../core/tokens.ts";
 import { RateLimiter } from "../rate-limit/rate-limiter.ts";
 import { RemindersService } from "../notifications/reminders.service.ts";
 
@@ -20,13 +13,12 @@ const EVERY_MINUTE = 60_000;
  * timer on purpose: it moves to pg-boss, which ADR 0005 names, if jobs ever need retries or
  * schedules of their own.
  */
-@Injectable()
-export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
+export class JobsService {
   private readonly logger = new Logger(JobsService.name);
   private timer?: NodeJS.Timeout;
 
   constructor(
-    @Inject(ENV) private readonly env: Env,
+    private readonly env: Env,
     private readonly reminders: RemindersService,
     private readonly catalog: CatalogService,
     private readonly retention: RetentionService,

@@ -1,9 +1,7 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { auditRecords } from "../db/schema/index.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;
@@ -29,7 +27,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -136,7 +134,7 @@ it("never leaves the Organization without an Administrator", async () => {
 
 it("audits role changes", async () => {
   const actions = (
-    await handle.db.select().from(auditRecords).where(eq(auditRecords.organizationId, orgA.id))
+    await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } })
   ).map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([

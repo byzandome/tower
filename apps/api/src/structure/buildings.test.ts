@@ -1,9 +1,7 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { auditRecords, roles } from "../db/schema/index.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;
@@ -26,10 +24,9 @@ beforeAll(async () => {
   orgB = await c.newOrganization("beta");
   admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
-  const [viewerRole] = await handle.db
-    .insert(roles)
-    .values({ organizationId: orgA.id, name: "Viewer", permissions: ["buildings.view"] })
-    .returning();
+  const viewerRole = await handle.db.roles.create({
+    data: { organizationId: orgA.id, name: "Viewer", permissions: ["buildings.view"] },
+  });
   viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).cookie;
   const created = await c.post(base(), newBuilding, admin);
   expect(created.statusCode).toBe(201);
@@ -37,7 +34,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -131,16 +128,17 @@ it("requires a session", async () => {
 
 it("stops a child row from pointing at a building of another Organization, even with direct SQL", async () => {
   await expect(
-    handle.pool.query(
-      "INSERT INTO floors (organization_id, building_id, name, level) VALUES ($1, $2, 'Sneaky', 9)",
-      [orgB.id, buildingId],
+    handle.db.$executeRawUnsafe(
+      "INSERT INTO floors (organization_id, building_id, name, level) VALUES ($1::uuid, $2::uuid, 'Sneaky', 9)",
+      orgB.id,
+      buildingId,
     ),
   ).rejects.toThrow("floors_building_fk");
 });
 
 it("audits structural changes without personal data", async () => {
   const actions = (
-    await handle.db.select().from(auditRecords).where(eq(auditRecords.organizationId, orgA.id))
+    await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } })
   ).map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([

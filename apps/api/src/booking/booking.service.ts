@@ -2,42 +2,19 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
-  Inject,
-  Injectable,
   NotFoundException,
-} from "@nestjs/common";
-import { and, asc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
+} from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import { assertCustomFields } from "../catalog/custom-fields.ts";
 import { CreditsService } from "../credits/credits.service.ts";
 import type { Env } from "../config/env.ts";
-import { DB, ENV } from "../core/tokens.ts";
+import { dateToClock, dayToDate } from "../db/calendar.ts";
 import type { Database } from "../db/client.ts";
-import { isUniqueViolation } from "../db/errors.ts";
-import {
-  buildingClosures,
-  buildingOpeningHours,
-  buildings,
-  cancellationTiers,
-  clientAccountBuildings,
-  clientAccountMembers,
-  memberships,
-  people,
-  reservations,
-  resources,
-  roles,
-  services,
-} from "../db/schema/index.ts";
+import { isExclusionViolation, isUniqueViolation } from "../db/errors.ts";
 import { EARLY_ENTRY_MS, PASS_TTL_MS, signAccessPass, verifyAccessPass } from "./access-pass.ts";
 import { localParts } from "./local-time.ts";
 
 const MINUTE = 60_000;
-/** PostgreSQL's code for a violated EXCLUDE constraint. */
-const EXCLUSION_VIOLATION = "23P01";
-const isExclusionViolation = (error: unknown) => {
-  const cause = (error as { cause?: { code?: string }; code?: string }) ?? {};
-  return (cause.cause?.code ?? cause.code) === EXCLUSION_VIOLATION;
-};
 
 export interface BookInput {
   resourceId: string;
@@ -48,37 +25,30 @@ export interface BookInput {
   fields: Record<string, unknown>;
 }
 
-@Injectable()
 export class BookingService {
   constructor(
-    @Inject(DB) private readonly db: Database,
-    @Inject(ENV) private readonly env: Env,
+    private readonly db: Database,
+    private readonly env: Env,
     private readonly audit: AuditService,
     private readonly credits: CreditsService,
   ) {}
 
   async book(organizationId: string, personId: string, input: BookInput, now = new Date()) {
-    const [row] = await this.db
-      .select({ resource: resources, service: services, timeZone: buildings.timeZone })
-      .from(resources)
-      .innerJoin(services, eq(services.id, resources.serviceId))
-      .innerJoin(buildings, eq(buildings.id, services.buildingId))
-      .where(and(eq(resources.id, input.resourceId), eq(resources.organizationId, organizationId)));
-    if (!row) throw new NotFoundException("Resource not found");
-    const { resource, service, timeZone } = row;
+    const resource = await this.db.resources.findFirst({
+      where: { id: input.resourceId, organizationId },
+      include: { service: { include: { building: { select: { timeZone: true } } } } },
+    });
+    if (!resource) throw new NotFoundException("Resource not found");
+    const { service } = resource;
+    const timeZone = service.building.timeZone;
     if (!service.reservable || !service.active || !resource.active)
       throw new BadRequestException("This resource cannot be booked");
 
     await this.assertMember(organizationId, input.clientAccountId, personId);
-    const [serves] = await this.db
-      .select({ id: clientAccountBuildings.buildingId })
-      .from(clientAccountBuildings)
-      .where(
-        and(
-          eq(clientAccountBuildings.clientAccountId, input.clientAccountId),
-          eq(clientAccountBuildings.buildingId, service.buildingId),
-        ),
-      );
+    const serves = await this.db.clientAccountBuildings.findFirst({
+      where: { clientAccountId: input.clientAccountId, buildingId: service.buildingId },
+      select: { buildingId: true },
+    });
     if (!serves)
       throw new ForbiddenException("This account does not consume services in that building");
 
@@ -110,32 +80,27 @@ export class BookingService {
     const creditsCost = slots * service.creditsPerSlot!;
 
     try {
-      return await this.db.transaction(async (tx) => {
+      return await this.db.$transaction(async (tx) => {
         // Wallet first, then the Resource and the time slot: one order for every booking.
         if (creditsCost > 0)
           await this.credits.lock(tx, organizationId, input.clientAccountId, now);
         if (!exclusive) {
           // Serialise bookings of one shared Resource so the seat count cannot race.
-          await tx.execute(
-            sql`select 1 from ${resources} where ${resources.id} = ${resource.id} for update`,
-          );
-          const [{ taken } = { taken: 0 }] = await tx
-            .select({ taken: sql<number>`coalesce(sum(${reservations.seats}), 0)::int` })
-            .from(reservations)
-            .where(
-              and(
-                eq(reservations.resourceId, resource.id),
-                eq(reservations.status, "confirmed"),
-                lt(reservations.startsAt, blockedUntil),
-                gt(reservations.blockedUntil, input.startsAt),
-              ),
-            );
-          if (taken + input.seats > resource.capacity)
+          await tx.$queryRaw`select 1 from resources where id = ${resource.id}::uuid for update`;
+          const { _sum } = await tx.reservations.aggregate({
+            where: {
+              resourceId: resource.id,
+              status: "confirmed",
+              startsAt: { lt: blockedUntil },
+              blockedUntil: { gt: input.startsAt },
+            },
+            _sum: { seats: true },
+          });
+          if ((_sum.seats ?? 0) + input.seats > resource.capacity)
             throw new ConflictException("Not enough seats left in that time slot");
         }
-        const [created] = await tx
-          .insert(reservations)
-          .values({
+        const created = await tx.reservations.create({
+          data: {
             organizationId,
             serviceId: service.id,
             resourceId: resource.id,
@@ -147,16 +112,16 @@ export class BookingService {
             seats: input.seats,
             exclusive,
             creditsCost,
-            fields: input.fields,
-          })
-          .returning();
+            fields: input.fields as object,
+          },
+        });
         await this.credits.charge(
           tx,
           {
             organizationId,
             clientAccountId: input.clientAccountId,
             personId,
-            reservationId: created!.id,
+            reservationId: created.id,
             amount: creditsCost,
           },
           now,
@@ -165,10 +130,10 @@ export class BookingService {
           organizationId,
           actor: { kind: "person", personId },
           action: "reservation.created",
-          subject: { type: "reservation", id: created!.id },
+          subject: { type: "reservation", id: created.id },
           metadata: { resourceId: resource.id, creditsCost },
         });
-        return created!;
+        return created;
       });
     } catch (error) {
       if (isExclusionViolation(error))
@@ -192,23 +157,22 @@ export class BookingService {
     if (reservation.startsAt <= now) throw new ConflictException("The reservation already started");
 
     const hoursAhead = (reservation.startsAt.getTime() - now.getTime()) / 3_600_000;
-    const tiers = await this.db
-      .select()
-      .from(cancellationTiers)
-      .where(eq(cancellationTiers.serviceId, reservation.serviceId));
+    const tiers = await this.db.cancellationTiers.findMany({
+      where: { serviceId: reservation.serviceId },
+    });
     const tier = tiers
       .filter((t) => t.hoursBefore <= hoursAhead)
       .sort((a, b) => b.hoursBefore - a.hoursBefore)[0];
     const refund = Math.floor((reservation.creditsCost * (tier?.refundPercent ?? 0)) / 100);
 
-    return this.db.transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       // The conditional update makes a double cancel impossible under concurrency.
-      const [cancelled] = await tx
-        .update(reservations)
-        .set({ status: "cancelled", cancelledAt: now, creditsRefunded: refund })
-        .where(and(eq(reservations.id, reservationId), eq(reservations.status, "confirmed")))
-        .returning();
-      if (!cancelled) throw new ConflictException("Already cancelled");
+      const claimed = await tx.reservations.updateMany({
+        where: { id: reservationId, status: "confirmed" },
+        data: { status: "cancelled", cancelledAt: now, creditsRefunded: refund },
+      });
+      if (claimed.count === 0) throw new ConflictException("Already cancelled");
+      const cancelled = await tx.reservations.findUniqueOrThrow({ where: { id: reservationId } });
       await this.credits.refund(
         tx,
         {
@@ -232,49 +196,35 @@ export class BookingService {
   }
 
   mine(personId: string) {
-    return this.db
-      .select()
-      .from(reservations)
-      .where(eq(reservations.personId, personId))
-      .orderBy(asc(reservations.startsAt));
+    return this.db.reservations.findMany({ where: { personId }, orderBy: { startsAt: "asc" } });
   }
 
   list(organizationId: string, range: { from?: Date; to?: Date; serviceId?: string }) {
-    return this.db
-      .select()
-      .from(reservations)
-      .where(
-        and(
-          eq(reservations.organizationId, organizationId),
-          range.from ? gte(reservations.endsAt, range.from) : undefined,
-          range.to ? lte(reservations.startsAt, range.to) : undefined,
-          range.serviceId ? eq(reservations.serviceId, range.serviceId) : undefined,
-        ),
-      )
-      .orderBy(asc(reservations.startsAt));
+    return this.db.reservations.findMany({
+      where: {
+        organizationId,
+        ...(range.from ? { endsAt: { gte: range.from } } : {}),
+        ...(range.to ? { startsAt: { lte: range.to } } : {}),
+        ...(range.serviceId ? { serviceId: range.serviceId } : {}),
+      },
+      orderBy: { startsAt: "asc" },
+    });
   }
 
   /** Busy intervals only, with no names: what a Member needs to pick a free slot. */
   async busy(organizationId: string, personId: string, resourceId: string, from: Date, to: Date) {
     if (!(await this.isRelated(organizationId, personId))) throw new ForbiddenException();
-    return this.db
-      .select({
-        startsAt: reservations.startsAt,
-        endsAt: reservations.endsAt,
-        blockedUntil: reservations.blockedUntil,
-        seats: reservations.seats,
-      })
-      .from(reservations)
-      .where(
-        and(
-          eq(reservations.organizationId, organizationId),
-          eq(reservations.resourceId, resourceId),
-          eq(reservations.status, "confirmed"),
-          lt(reservations.startsAt, to),
-          gt(reservations.blockedUntil, from),
-        ),
-      )
-      .orderBy(asc(reservations.startsAt));
+    return this.db.reservations.findMany({
+      where: {
+        organizationId,
+        resourceId,
+        status: "confirmed",
+        startsAt: { lt: to },
+        blockedUntil: { gt: from },
+      },
+      select: { startsAt: true, endsAt: true, blockedUntil: true, seats: true },
+      orderBy: { startsAt: "asc" },
+    });
   }
 
   // ---- Access Pass ----------------------------------------------------------------------
@@ -310,23 +260,23 @@ export class BookingService {
       throw new ConflictException("Too early for this reservation");
     if (now >= reservation.endsAt) throw new ConflictException("The reservation already ended");
 
-    const [detail] = await this.db
-      .select({ name: people.name, resource: resources.name, service: services.name })
-      .from(reservations)
-      .innerJoin(people, eq(people.id, reservations.personId))
-      .innerJoin(resources, eq(resources.id, reservations.resourceId))
-      .innerJoin(services, eq(services.id, reservations.serviceId))
-      .where(eq(reservations.id, reservation.id));
+    const detail = await this.db.reservations.findUniqueOrThrow({
+      where: { id: reservation.id },
+      select: {
+        person: { select: { name: true } },
+        resource: { select: { name: true } },
+        service: { select: { name: true } },
+      },
+    });
 
     const alreadyCheckedIn = reservation.checkedInAt !== null;
     if (!alreadyCheckedIn) {
-      await this.db.transaction(async (tx) => {
-        const [marked] = await tx
-          .update(reservations)
-          .set({ checkedInAt: now })
-          .where(and(eq(reservations.id, reservation.id), sql`${reservations.checkedInAt} is null`))
-          .returning({ id: reservations.id });
-        if (!marked) return;
+      await this.db.$transaction(async (tx) => {
+        const marked = await tx.reservations.updateMany({
+          where: { id: reservation.id, checkedInAt: null },
+          data: { checkedInAt: now },
+        });
+        if (marked.count === 0) return;
         await this.audit.record(tx, {
           organizationId,
           actor: { kind: "person", personId: actorId },
@@ -337,9 +287,9 @@ export class BookingService {
     }
     return {
       reservationId: reservation.id,
-      member: detail!.name,
-      service: detail!.service,
-      resource: detail!.resource,
+      member: detail.person.name,
+      service: detail.service.name,
+      resource: detail.resource.name,
       startsAt: reservation.startsAt,
       endsAt: reservation.endsAt,
       seats: reservation.seats,
@@ -356,92 +306,64 @@ export class BookingService {
     const endDay =
       to.time === "00:00" ? localParts(timeZone, new Date(end.getTime() - MINUTE)).day : to.day;
     if (from.day !== endDay) throw new BadRequestException("A reservation must fit within one day");
-    const [closure] = await this.db
-      .select({ id: buildingClosures.id })
-      .from(buildingClosures)
-      .where(and(eq(buildingClosures.buildingId, buildingId), eq(buildingClosures.day, from.day)));
+    const closure = await this.db.buildingClosures.findFirst({
+      where: { buildingId, day: dayToDate(from.day) },
+      select: { id: true },
+    });
     if (closure) throw new BadRequestException("The building is closed that day");
-    const [hours] = await this.db
-      .select()
-      .from(buildingOpeningHours)
-      .where(
-        and(
-          eq(buildingOpeningHours.buildingId, buildingId),
-          eq(buildingOpeningHours.weekday, from.weekday),
-        ),
-      );
-    const closesAt = hours?.closesAt.slice(0, 5);
+    const hours = await this.db.buildingOpeningHours.findFirst({
+      where: { buildingId, weekday: from.weekday },
+    });
     const endTime = to.time === "00:00" ? "24:00" : to.time;
-    if (!hours || from.time < hours.opensAt.slice(0, 5) || endTime > closesAt!)
+    if (
+      !hours ||
+      from.time < dateToClock(hours.opensAt).slice(0, 5) ||
+      endTime > dateToClock(hours.closesAt).slice(0, 5)
+    )
       throw new BadRequestException("The building is closed at that time");
   }
 
   private async assertMember(organizationId: string, clientAccountId: string, personId: string) {
-    const [member] = await this.db
-      .select({ id: clientAccountMembers.id })
-      .from(clientAccountMembers)
-      .where(
-        and(
-          eq(clientAccountMembers.organizationId, organizationId),
-          eq(clientAccountMembers.clientAccountId, clientAccountId),
-          eq(clientAccountMembers.personId, personId),
-        ),
-      );
+    const member = await this.db.clientAccountMembers.findFirst({
+      where: { organizationId, clientAccountId, personId },
+      select: { id: true },
+    });
     if (!member) throw new ForbiddenException("You are not a member of that account");
   }
 
   private async isOwner(clientAccountId: string, personId: string) {
-    const [owner] = await this.db
-      .select({ id: clientAccountMembers.id })
-      .from(clientAccountMembers)
-      .where(
-        and(
-          eq(clientAccountMembers.clientAccountId, clientAccountId),
-          eq(clientAccountMembers.personId, personId),
-          eq(clientAccountMembers.role, "owner"),
-        ),
-      );
+    const owner = await this.db.clientAccountMembers.findFirst({
+      where: { clientAccountId, personId, role: "owner" },
+      select: { id: true },
+    });
     return Boolean(owner);
   }
 
   private async hasPermission(organizationId: string, personId: string, permission: string) {
-    const [row] = await this.db
-      .select({ permissions: roles.permissions })
-      .from(memberships)
-      .innerJoin(roles, eq(roles.id, memberships.roleId))
-      .where(
-        and(eq(memberships.organizationId, organizationId), eq(memberships.personId, personId)),
-      );
-    return Boolean(row?.permissions.includes(permission));
+    const row = await this.db.memberships.findFirst({
+      where: { organizationId, personId },
+      select: { role: { select: { permissions: true } } },
+    });
+    return Boolean(row?.role.permissions.includes(permission));
   }
 
   private async isRelated(organizationId: string, personId: string) {
-    const [staff] = await this.db
-      .select({ id: memberships.id })
-      .from(memberships)
-      .where(
-        and(eq(memberships.organizationId, organizationId), eq(memberships.personId, personId)),
-      );
+    const staff = await this.db.memberships.findFirst({
+      where: { organizationId, personId },
+      select: { id: true },
+    });
     if (staff) return true;
-    const [member] = await this.db
-      .select({ id: clientAccountMembers.id })
-      .from(clientAccountMembers)
-      .where(
-        and(
-          eq(clientAccountMembers.organizationId, organizationId),
-          eq(clientAccountMembers.personId, personId),
-        ),
-      );
+    const member = await this.db.clientAccountMembers.findFirst({
+      where: { organizationId, personId },
+      select: { id: true },
+    });
     return Boolean(member);
   }
 
   private async find(organizationId: string, reservationId: string) {
-    const [reservation] = await this.db
-      .select()
-      .from(reservations)
-      .where(
-        and(eq(reservations.id, reservationId), eq(reservations.organizationId, organizationId)),
-      );
+    const reservation = await this.db.reservations.findFirst({
+      where: { id: reservationId, organizationId },
+    });
     if (!reservation) throw new NotFoundException("Reservation not found");
     return reservation;
   }

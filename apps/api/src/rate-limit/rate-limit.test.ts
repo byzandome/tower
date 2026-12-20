@@ -2,7 +2,6 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { rateLimitBuckets } from "../db/schema/index.ts";
 import { RateLimiter } from "./rate-limiter.ts";
 
 let t: TestApp;
@@ -36,7 +35,7 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -88,7 +87,7 @@ it("limits the public invitation endpoint and spares routes without a rule", asy
 
 it("purges windows that are over", async () => {
   expect(await limiter.purge(new Date("2031-01-01T00:00:00Z"))).toBeGreaterThan(0);
-  expect(await handle.db.select().from(rateLimitBuckets)).toEqual(
+  expect(await handle.db.rateLimitBuckets.findMany()).toEqual(
     expect.not.arrayContaining([expect.objectContaining({ key: "k" })]),
   );
 });

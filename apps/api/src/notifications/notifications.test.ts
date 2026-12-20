@@ -1,11 +1,9 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, type MockInstance, vi } from "vitest";
 import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { auditRecords, pushDevices, reservations } from "../db/schema/index.ts";
 import { JobsService } from "../jobs/jobs.service.ts";
-import { PUSH_PROVIDER, type PushProvider } from "./push-provider.ts";
+import type { PushProvider } from "./push-provider.ts";
 import { RemindersService } from "./reminders.service.ts";
 
 let t: TestApp;
@@ -49,7 +47,7 @@ beforeAll(async () => {
   t = await startTestApp();
   handle = createDb(t.databaseUrl);
   c = createClient(t);
-  push = t.app.get<PushProvider>(PUSH_PROVIDER);
+  push = t.app.push;
   send = vi.spyOn(push, "send");
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
@@ -69,7 +67,7 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -201,10 +199,7 @@ it("pushes to registered devices, honours preferences and drops dead tokens", as
   await publish({ title: "Second", body: "again", buildingId: towerId });
   await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
   await vi.waitFor(async () => {
-    const left = await handle.db
-      .select()
-      .from(pushDevices)
-      .where(eq(pushDevices.token, "ios-token-ana-1"));
+    const left = await handle.db.pushDevices.findMany({ where: { token: "ios-token-ana-1" } });
     expect(left).toEqual([]);
   });
 });
@@ -286,15 +281,14 @@ it("reminds once before a reservation starts and once before it ends", async () 
     creditsCost: 0,
     exclusive: false,
   });
-  const [soon, later, running, cancelled] = await handle.db
-    .insert(reservations)
-    .values([
+  const [soon, later, running, cancelled] = await handle.db.reservations.createManyAndReturn({
+    data: [
       row(10, 40), // starts within 15 minutes
       row(120, 150), // not yet
       row(-20, 5), // running, ends within 10 minutes
       { ...row(5, 35), status: "cancelled" as const },
-    ])
-    .returning();
+    ],
+  });
 
   const reminders = t.app.get(RemindersService);
   expect(await reminders.sendDue(now)).toEqual({ starting: 1, ending: 1 });
@@ -319,9 +313,7 @@ it("runs every job in a round without letting one failure stop the others", asyn
 });
 
 it("audits publishing and archiving", async () => {
-  const actions = (await handle.db.select({ action: auditRecords.action }).from(auditRecords)).map(
-    (r) => r.action,
-  );
+  const actions = (await handle.db.auditRecords.findMany()).map((r) => r.action);
   for (const action of ["news.created", "news.updated", "news.published", "news.archived"])
     expect(actions).toContain(action);
 });

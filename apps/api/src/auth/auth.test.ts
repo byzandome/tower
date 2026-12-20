@@ -1,9 +1,7 @@
 import { hashPassword } from "better-auth/crypto";
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { accounts, people } from "../db/schema/index.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;
@@ -11,15 +9,16 @@ let handle: ReturnType<typeof createDb>;
 const PASSWORD = "correct horse battery staple";
 
 async function addPerson(email: string, verified: boolean) {
-  const [person] = await handle.db
-    .insert(people)
-    .values({ name: "Ana", email, emailVerified: verified })
-    .returning();
-  await handle.db.insert(accounts).values({
-    accountId: person!.id,
-    providerId: "credential",
-    userId: person!.id,
-    password: await hashPassword(PASSWORD),
+  const person = await handle.db.people.create({
+    data: { name: "Ana", email, emailVerified: verified },
+  });
+  await handle.db.accounts.create({
+    data: {
+      accountId: person!.id,
+      providerId: "credential",
+      userId: person!.id,
+      password: await hashPassword(PASSWORD),
+    },
   });
   return person!;
 }
@@ -44,7 +43,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -55,7 +54,7 @@ it("has no open sign-up", async () => {
     password: PASSWORD,
   });
   expect(res.statusCode).toBeGreaterThanOrEqual(400);
-  const rows = await handle.db.select().from(people).where(eq(people.email, "eve@example.com"));
+  const rows = await handle.db.people.findMany({ where: { email: "eve@example.com" } });
   expect(rows).toHaveLength(0);
 });
 
@@ -103,9 +102,6 @@ it("sends a magic link only to existing Persons and never creates one", async ()
   expect(
     t.mails.some((m) => m.to === "verified@example.com" && m.subject.includes("sign-in link")),
   ).toBe(true);
-  const rows = await handle.db
-    .select()
-    .from(people)
-    .where(eq(people.email, "stranger@example.com"));
+  const rows = await handle.db.people.findMany({ where: { email: "stranger@example.com" } });
   expect(rows).toHaveLength(0);
 });

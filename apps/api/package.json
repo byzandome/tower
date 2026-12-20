@@ -4,44 +4,37 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "dev": "tsc -p tsconfig.build.json && (tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --watch dist/main.js)",
-    "start": "node dist/main.js",
-    "test": "vitest run",
-    "openapi:export": "tsc -p tsconfig.build.json && node dist/openapi.js",
-    "db:seed": "node src/db/seed.ts",
-    "auth:schema": "better-auth generate --config src/auth/auth.cli.ts --output src/db/schema/auth.ts -y",
-    "platform:create-organization": "tsc -p tsconfig.build.json && node dist/platform/create-organization.js",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "node src/db/migrate.ts"
+    "build": "prisma generate && bun build --compile --aot --trim src/main.ts --outfile dist/tower-api && bun build --compile --aot --trim src/db/migrate.ts --outfile dist/tower-migrate",
+    "dev": "bun --watch src/main.ts",
+    "start": "./dist/tower-api",
+    "test": "prisma generate && bun test",
+    "openapi:export": "bun src/openapi.ts",
+    "db:seed": "bun src/db/seed.ts",
+    "platform:create-organization": "bun src/platform/create-organization.ts",
+    "db:migrate": "bun src/db/migrate.ts",
+    "typecheck": "prisma generate && tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:diff": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script",
+    "db:migrate:built": "MIGRATIONS_DIR=prisma/migrations ./dist/tower-migrate"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.30",
-    "@fastify/static": "^11.0.0",
-    "@nestjs/common": "^12.7.2",
-    "@nestjs/core": "^12.7.2",
-    "@nestjs/platform-fastify": "^12.7.2",
-    "@nestjs/swagger": "^12.1.3",
-    "@thallesp/nestjs-better-auth": "^2.8.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@tower/i18n": "workspace:*",
     "better-auth": "^1.7.30",
-    "class-transformer": "^0.5.1",
-    "class-validator": "^0.15.1",
-    "drizzle-orm": "^0.45.4",
     "nodemailer": "^10.6.7",
     "pg": "^8.23.1",
-    "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@better-auth/cli": "^1.4.21",
-    "@swc/core": "^1.16.31",
     "@testcontainers/postgresql": "^12.2.3",
+    "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
-    "drizzle-kit": "^0.31.11",
-    "testcontainers": "^12.2.3",
-    "unplugin-swc": "^2.0.0"
+    "prisma": "7.10.1",
+    "testcontainers": "^12.2.3"
   }
 }

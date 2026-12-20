@@ -1,11 +1,10 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import { Logger } from "../http/logger.ts";
 import type { Subscription } from "rxjs";
 import { RequestEvents } from "../requests/request-events.ts";
 import { NotificationsService } from "./notifications.service.ts";
 
 /** Tells a Member when the Fulfillment Team moves their Request. */
-@Injectable()
-export class RequestNotifier implements OnModuleInit, OnModuleDestroy {
+export class RequestNotifier {
   private readonly logger = new Logger(RequestNotifier.name);
   private subscription?: Subscription;
 

@@ -1,18 +1,13 @@
-import { BadRequestException } from "@nestjs/common";
-import { eq } from "drizzle-orm";
-import type { Database } from "../db/client.ts";
-import { serviceCustomFields } from "../db/schema/index.ts";
+import { BadRequestException } from "../http/errors.ts";
+import type { Executor } from "../db/client.ts";
 
 /** Checks the values someone gave for a Service's custom fields: known keys, required, right type. */
 export async function assertCustomFields(
-  db: Pick<Database, "select">,
+  db: Executor,
   serviceId: string,
   values: Record<string, unknown>,
 ) {
-  const defined = await db
-    .select()
-    .from(serviceCustomFields)
-    .where(eq(serviceCustomFields.serviceId, serviceId));
+  const defined = await db.serviceCustomFields.findMany({ where: { serviceId } });
   const known = new Set(defined.map((f) => f.key));
   const unknown = Object.keys(values).filter((k) => !known.has(k));
   if (unknown.length > 0) throw new BadRequestException(`Unknown fields: ${unknown.join(", ")}`);

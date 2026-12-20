@@ -1,20 +1,6 @@
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
-import { and, eq, isNotNull, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import { BadRequestException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
-import { DB } from "../core/tokens.ts";
 import type { Database } from "../db/client.ts";
-import {
-  accessRequests,
-  auditRecords,
-  invitations,
-  messages,
-  notifications,
-  organizations,
-  reservations,
-  retentionPolicies,
-  serviceRequests,
-} from "../db/schema/index.ts";
 
 const DAY = 86_400_000;
 
@@ -45,18 +31,14 @@ const monthsAgo = (now: Date, months: number) => {
   return date;
 };
 
-@Injectable()
 export class RetentionService {
   constructor(
-    @Inject(DB) private readonly db: Database,
+    private readonly db: Database,
     private readonly audit: AuditService,
   ) {}
 
   async policy(organizationId: string) {
-    const [row] = await this.db
-      .select()
-      .from(retentionPolicies)
-      .where(eq(retentionPolicies.organizationId, organizationId));
+    const row = await this.db.retentionPolicies.findUnique({ where: { organizationId } });
     return (
       row ?? {
         organizationId,
@@ -73,15 +55,12 @@ export class RetentionService {
   }
 
   async setPolicy(organizationId: string, actorId: string, input: PolicyInput) {
-    return this.db.transaction(async (tx) => {
-      const [policy] = await tx
-        .insert(retentionPolicies)
-        .values({ organizationId, ...input })
-        .onConflictDoUpdate({
-          target: retentionPolicies.organizationId,
-          set: { ...input, updatedAt: new Date() },
-        })
-        .returning();
+    return this.db.$transaction(async (tx) => {
+      const policy = await tx.retentionPolicies.upsert({
+        where: { organizationId },
+        create: { organizationId, ...input },
+        update: { ...input, updatedAt: new Date() },
+      });
       await this.audit.record(tx, {
         organizationId,
         actor: { kind: "person", personId: actorId },
@@ -89,7 +68,7 @@ export class RetentionService {
         subject: { type: "organization", id: organizationId },
         metadata: { ...input },
       });
-      return policy!;
+      return policy;
     });
   }
 
@@ -103,141 +82,101 @@ export class RetentionService {
     const policy = await this.policy(organizationId);
     if (policy.auditMonths !== null && policy.auditMonths < 12)
       throw new BadRequestException("Audit records are kept for at least a year");
-    return this.db.transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       // Counts when it is a dry run, otherwise does the work and counts the rows it touched.
-      const count = async (table: PgTable, where: SQL | undefined, act: () => Promise<number>) => {
-        if (!options.dryRun) return act();
-        const [row] = await tx
-          .select({ n: sql<number>`count(*)::int` })
-          .from(table)
-          .where(where);
-        return row!.n;
-      };
+      const tally = async (
+        counted: () => Promise<number>,
+        act: () => Promise<{ count: number }>,
+      ) => (options.dryRun ? counted() : (await act()).count);
+      const ago = (days: number) => new Date(now.getTime() - days * DAY);
 
-      const notificationsWhere = and(
-        eq(notifications.organizationId, organizationId),
-        lt(notifications.createdAt, new Date(now.getTime() - policy.notificationsDays * DAY)),
-      );
-      const accessWhere = and(
-        eq(accessRequests.organizationId, organizationId),
-        ne(accessRequests.status, "pending"),
-        lt(accessRequests.decidedAt, new Date(now.getTime() - policy.accessRequestsDays * DAY)),
-      );
-      const invitationsCutoff = new Date(now.getTime() - policy.invitationsDays * DAY);
-      const invitationsWhere = and(
-        eq(invitations.organizationId, organizationId),
-        or(
-          lt(invitations.expiresAt, invitationsCutoff),
-          lt(invitations.acceptedAt, invitationsCutoff),
-          lt(invitations.revokedAt, invitationsCutoff),
-        ),
-      );
-      const messagesWhere = and(
-        eq(messages.organizationId, organizationId),
-        lt(messages.createdAt, new Date(now.getTime() - policy.messagesDays * DAY)),
-      );
+      const notificationsWhere = {
+        organizationId,
+        createdAt: { lt: ago(policy.notificationsDays) },
+      };
+      const accessWhere = {
+        organizationId,
+        status: { not: "pending" as const },
+        decidedAt: { lt: ago(policy.accessRequestsDays) },
+      };
+      const invitationsCutoff = ago(policy.invitationsDays);
+      const invitationsWhere = {
+        organizationId,
+        OR: [
+          { expiresAt: { lt: invitationsCutoff } },
+          { acceptedAt: { lt: invitationsCutoff } },
+          { revokedAt: { lt: invitationsCutoff } },
+        ],
+      };
+      const messagesWhere = { organizationId, createdAt: { lt: ago(policy.messagesDays) } };
       const detailsCutoff = monthsAgo(now, policy.bookingDetailsMonths);
-      const reservationsWhere = and(
-        eq(reservations.organizationId, organizationId),
-        lt(reservations.endsAt, detailsCutoff),
-        sql`${reservations.fields} <> '{}'::jsonb`,
-      );
-      const requestsWhere = and(
-        eq(serviceRequests.organizationId, organizationId),
-        isNotNull(serviceRequests.closedAt),
-        lt(serviceRequests.closedAt, detailsCutoff),
-        or(sql`${serviceRequests.fields} <> '{}'::jsonb`, isNotNull(serviceRequests.note)),
-      );
+      const reservationsWhere = {
+        organizationId,
+        endsAt: { lt: detailsCutoff },
+        fields: { not: {} },
+      };
+      const requestsWhere = {
+        organizationId,
+        closedAt: { lt: detailsCutoff },
+        OR: [{ fields: { not: {} } }, { note: { not: null } }],
+      };
 
       const result: PurgeResult = {
         dryRun: options.dryRun,
-        notifications: await count(
-          notifications,
-          notificationsWhere,
-          async () =>
-            (
-              await tx
-                .delete(notifications)
-                .where(notificationsWhere)
-                .returning({ id: notifications.id })
-            ).length,
+        notifications: await tally(
+          () => tx.notifications.count({ where: notificationsWhere }),
+          () => tx.notifications.deleteMany({ where: notificationsWhere }),
         ),
-        accessRequests: await count(
-          accessRequests,
-          accessWhere,
-          async () =>
-            (
-              await tx
-                .delete(accessRequests)
-                .where(accessWhere)
-                .returning({ id: accessRequests.id })
-            ).length,
+        accessRequests: await tally(
+          () => tx.accessRequests.count({ where: accessWhere }),
+          () => tx.accessRequests.deleteMany({ where: accessWhere }),
         ),
-        invitations: await count(
-          invitations,
-          invitationsWhere,
-          async () =>
-            (await tx.delete(invitations).where(invitationsWhere).returning({ id: invitations.id }))
-              .length,
+        invitations: await tally(
+          () => tx.invitations.count({ where: invitationsWhere }),
+          () => tx.invitations.deleteMany({ where: invitationsWhere }),
         ),
-        messages: await count(
-          messages,
-          messagesWhere,
-          async () =>
-            (await tx.delete(messages).where(messagesWhere).returning({ id: messages.id })).length,
+        messages: await tally(
+          () => tx.messages.count({ where: messagesWhere }),
+          () => tx.messages.deleteMany({ where: messagesWhere }),
         ),
-        reservationDetails: await count(
-          reservations,
-          reservationsWhere,
-          async () =>
-            (
-              await tx
-                .update(reservations)
-                .set({ fields: {} })
-                .where(reservationsWhere)
-                .returning({ id: reservations.id })
-            ).length,
+        reservationDetails: await tally(
+          () => tx.reservations.count({ where: reservationsWhere }),
+          () => tx.reservations.updateMany({ where: reservationsWhere, data: { fields: {} } }),
         ),
-        requestDetails: await count(
-          serviceRequests,
-          requestsWhere,
-          async () =>
-            (
-              await tx
-                .update(serviceRequests)
-                .set({ fields: {}, note: null })
-                .where(requestsWhere)
-                .returning({ id: serviceRequests.id })
-            ).length,
+        requestDetails: await tally(
+          () => tx.serviceRequests.count({ where: requestsWhere }),
+          () =>
+            tx.serviceRequests.updateMany({
+              where: requestsWhere,
+              data: { fields: {}, note: null },
+            }),
         ),
         auditRecords: 0,
       };
 
       if (policy.auditMonths !== null) {
-        const auditWhere = and(
-          eq(auditRecords.organizationId, organizationId),
-          lt(auditRecords.occurredAt, monthsAgo(now, policy.auditMonths)),
+        const auditWhere = {
+          organizationId,
+          occurredAt: { lt: monthsAgo(now, policy.auditMonths) },
+        };
+        result.auditRecords = await tally(
+          () => tx.auditRecords.count({ where: auditWhere }),
+          async () => {
+            // The only place that opens the exception the database allows for Audit Records.
+            await tx.$queryRaw`select set_config('tower.audit_purge', 'on', true)`;
+            const gone = await tx.auditRecords.deleteMany({ where: auditWhere });
+            await tx.$queryRaw`select set_config('tower.audit_purge', 'off', true)`;
+            return gone;
+          },
         );
-        result.auditRecords = await count(auditRecords, auditWhere, async () => {
-          // The only place that opens the exception the database allows for Audit Records.
-          await tx.execute(sql`select set_config('tower.audit_purge', 'on', true)`);
-          const gone = await tx
-            .delete(auditRecords)
-            .where(auditWhere)
-            .returning({ id: auditRecords.id });
-          await tx.execute(sql`select set_config('tower.audit_purge', 'off', true)`);
-          return gone.length;
-        });
       }
 
       if (!options.dryRun) {
-        await tx
-          .insert(retentionPolicies)
-          .values({ organizationId, lastRunAt: now })
-          .onConflictDoUpdate({
-            target: retentionPolicies.organizationId,
-            set: { lastRunAt: now },
-          });
+        await tx.retentionPolicies.upsert({
+          where: { organizationId },
+          create: { organizationId, lastRunAt: now },
+          update: { lastRunAt: now },
+        });
         await this.audit.record(tx, {
           organizationId,
           actor,
@@ -255,36 +194,28 @@ export class RetentionService {
    * with a conditional update first, so instances never purge the same Organization twice.
    */
   async runDue(now = new Date()) {
-    const orgs = await this.db.select({ id: organizations.id }).from(organizations);
+    const orgs = await this.db.organizations.findMany({ select: { id: true } });
     let ran = 0;
     for (const { id } of orgs) {
-      await this.db.insert(retentionPolicies).values({ organizationId: id }).onConflictDoNothing();
-      const [claimed] = await this.db
-        .update(retentionPolicies)
-        .set({ lastRunAt: now })
-        .where(
-          and(
-            eq(retentionPolicies.organizationId, id),
-            or(
-              sql`${retentionPolicies.lastRunAt} is null`,
-              lt(retentionPolicies.lastRunAt, new Date(now.getTime() - DAY)),
-            ),
-          ),
-        )
-        .returning({ id: retentionPolicies.organizationId });
-      if (!claimed) continue;
+      await this.db.retentionPolicies.createMany({
+        data: [{ organizationId: id }],
+        skipDuplicates: true,
+      });
+      const claimed = await this.db.retentionPolicies.updateMany({
+        where: {
+          organizationId: id,
+          OR: [{ lastRunAt: null }, { lastRunAt: { lt: new Date(now.getTime() - DAY) } }],
+        },
+        data: { lastRunAt: now },
+      });
+      if (claimed.count === 0) continue;
       await this.run(id, { kind: "system" }, { dryRun: false, now });
       ran++;
     }
     // Messages of no organization (sign-in links) follow the default period.
-    await this.db
-      .delete(messages)
-      .where(
-        and(
-          isNull(messages.organizationId),
-          lt(messages.createdAt, new Date(now.getTime() - 180 * DAY)),
-        ),
-      );
+    await this.db.messages.deleteMany({
+      where: { organizationId: null, createdAt: { lt: new Date(now.getTime() - 180 * DAY) } },
+    });
     return { ran };
   }
 }

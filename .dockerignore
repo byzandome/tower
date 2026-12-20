@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.turbo
+.git
+.env
+.env.*
+.tools
+.claude
+.agents
+apps/api/test
+apps/api/src/db/generated
