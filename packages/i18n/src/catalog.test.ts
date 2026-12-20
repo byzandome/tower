@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { toAndroidXml, toXcstrings, validate } from "./catalog.js";
+import { toAndroidXml, toXcstrings, validate } from "./catalog.ts";
 
 const ok = { "a.b": { en: "Hi {name}, {n} left", es: "Hola {name}, quedan {n}" } };
 

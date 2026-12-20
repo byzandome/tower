@@ -7,7 +7,7 @@
     "./tokens.css": "./generated/css/tokens.css"
   },
   "scripts": {
-    "generate": "node build.mjs"
+    "generate": "bun build.ts"
   },
   "devDependencies": {
     "style-dictionary": "^5.0.0"

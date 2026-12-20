@@ -7,7 +7,7 @@ Workspace and building-services platform: bookings, credits, service requests an
 ## Layout
 
 ```
-apps/api        NestJS + Fastify, REST/OpenAPI
+apps/api        Bun, REST/OpenAPI
 apps/web        Next.js, client-facing
 apps/admin      Next.js, administrators and staff
 apps/ios        SwiftUI
@@ -24,7 +24,7 @@ Tools are pinned in `mise.toml`; nothing is installed globally. Docker is requir
 ```sh
 mise install
 mise run setup
-pnpm install
+bun install
 cp .env.example .env
 mise run dev:up      # postgres, mailpit (UI on :8025), S3-compatible storage
 ```

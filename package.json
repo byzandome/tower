@@ -2,26 +2,38 @@
   "name": "tower",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "lint": "oxlint --type-aware --deny-warnings",
-    "format": "oxfmt",
-    "format:check": "oxfmt --check",
+    "postinstall": "bun run --filter @tower/api db:generate",
+    "lint": "bun lint --type-aware --max-warnings=0",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
     "test": "turbo run test",
     "build": "turbo run build",
-    "contracts:generate": "pnpm --filter @tower/api openapi:export && pnpm --filter @tower/contracts generate",
-    "contracts:check": "pnpm contracts:generate && git diff --exit-code -- packages/contracts",
-    "tokens:generate": "pnpm --filter @tower/design-tokens generate",
-    "tokens:check": "pnpm tokens:generate && git diff --exit-code -- packages/design-tokens",
-    "i18n:generate": "pnpm --filter @tower/i18n generate",
-    "i18n:check": "pnpm i18n:generate && git diff --exit-code -- packages/i18n"
+    "contracts:generate": "bun run --filter @tower/api openapi:export && bun run --filter @tower/contracts generate",
+    "contracts:check": "bun run contracts:generate && git diff --exit-code -- packages/contracts",
+    "tokens:generate": "bun run --filter @tower/design-tokens generate",
+    "tokens:check": "bun run tokens:generate && git diff --exit-code -- packages/design-tokens",
+    "i18n:generate": "bun run --filter @tower/i18n generate",
+    "i18n:check": "bun run i18n:generate && git diff --exit-code -- packages/i18n",
+    "typecheck": "bun check ."
   },
   "devDependencies": {
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "^7.0.2009",
+    "@types/bun": "^1.5.0",
     "turbo": "^2.11.17",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.26.0"
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.0"
+    }
+  },
+  "packageManager": "bun@1.5.0",
+  "trustedDependencies": [
+    "esbuild"
+  ]
 }

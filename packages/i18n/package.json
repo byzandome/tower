@@ -8,8 +8,8 @@
     "./es.json": "./generated/web/es.json"
   },
   "scripts": {
-    "generate": "node build.mjs",
-    "test": "vitest run"
+    "generate": "bun build.ts",
+    "test": "bun test"
   },
   "devDependencies": {
     "vitest": "^5.1.2"
