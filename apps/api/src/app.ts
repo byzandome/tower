@@ -145,7 +145,7 @@ export function createApp({ env, mailer }: AppOptions): App {
     JobsService,
   ];
   for (const service of services) container.bind(service);
-  const get = <T>(service: Constructor<T>) => container.get(service as new (...args: never[]) => T);
+  const get = <T>(service: Constructor<T>): T => container.get(service);
 
   const resolvedMailer = container.get(MAILER);
   const push = container.get(PUSH_PROVIDER);
