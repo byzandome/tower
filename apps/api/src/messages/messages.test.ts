@@ -90,7 +90,7 @@ it("writes an invitation in the organization's language and identifies it", asyn
   expect(mail.headers?.["X-Tower-Kind"]).toBe("invitation.client_account");
   expect(mail.text).toContain(`Ref: ${id}`);
 
-  const row = await handle.db.messages.findFirst({ where: { id: id! } });
+  const row = await handle.db.orm.public.Messages.where({ id: id! }).first();
   expect(row).toMatchObject({
     kind: "invitation.client_account",
     locale: "es",
@@ -103,7 +103,7 @@ it("writes an invitation in the organization's language and identifies it", asyn
   expect(stored).not.toContain("newcomer@example.com");
   expect(stored).not.toContain("Únete");
   expect(stored).not.toContain(c.tokenFor("newcomer@example.com"));
-  const deliveries = await handle.db.messageDeliveries.findMany({ where: { messageId: id! } });
+  const deliveries = await handle.db.orm.public.MessageDeliveries.where({ messageId: id! }).all();
   expect(deliveries).toMatchObject([{ channel: "email", status: "sent" }]);
 });
 
@@ -125,9 +125,9 @@ it("writes to a person in the language of their account, not the organization's"
   expect(mailTo("ana@example.com")?.subject).toBe("Te han invitado a alpha en Tower");
   // The link is a secret: it is in the text and never in the log.
   const sent = mailTo("ana@example.com")!;
-  const logged = await handle.db.messages.findFirst({
-    where: { id: sent.headers!["X-Tower-Message-Id"]! },
-  });
+  const logged = await handle.db.orm.public.Messages.where({
+    id: sent.headers!["X-Tower-Message-Id"]!,
+  }).first();
   expect(logged).toMatchObject({
     kind: "invitation.organization",
     locale: "es",
@@ -174,9 +174,9 @@ it("keeps one id for the inbox item, the push and the log, each in its own langu
     data: { state: "Preparing" },
     title: "Tu pedido tiene novedades", // the account's language
   });
-  const deliveries = await handle.db.messageDeliveries.findMany({
-    where: { messageId: messageId! },
-  });
+  const deliveries = await handle.db.orm.public.MessageDeliveries.where({
+    messageId: messageId!,
+  }).all();
   expect(
     deliveries.map((d) => `${d.channel}:${d.status}`).sort((a, b) => a.localeCompare(b)),
   ).toEqual(["email:skipped", "inbox:sent", "push:sent"]);
@@ -209,9 +209,9 @@ it("records a failed email without failing the notification", async () => {
   });
   await delivery;
   failing.mockRestore();
-  const deliveries = await handle.db.messageDeliveries.findMany({
-    where: { messageId: messageIds[0]! },
-  });
+  const deliveries = await handle.db.orm.public.MessageDeliveries.where({
+    messageId: messageIds[0]!,
+  }).all();
   expect(deliveries).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
@@ -236,23 +236,21 @@ it("records a failed email without failing the notification", async () => {
 });
 
 it("keeps messages for the period the retention policy says, and no longer", async () => {
-  const old = await handle.db.messages.create({
-    data: {
-      organizationId: org.id,
-      personId: ana.personId,
-      kind: "request.advanced",
-      locale: "en",
-      data: {},
-      createdAt: new Date("2020-01-01T00:00:00Z"),
-    },
+  const old = await handle.db.orm.public.Messages.create({
+    organizationId: org.id,
+    personId: ana.personId,
+    kind: "request.advanced",
+    locale: "en",
+    data: {},
+    createdAt: new Date("2020-01-01T00:00:00Z"),
   });
   const retention = t.app.get(RetentionService);
   const dry = await retention.run(org.id, { kind: "system" }, { dryRun: true });
   expect(dry.messages).toBeGreaterThanOrEqual(1);
-  expect(await handle.db.messages.findMany({ where: { id: old!.id } })).toHaveLength(1);
+  expect(await handle.db.orm.public.Messages.where({ id: old!.id }).all()).toHaveLength(1);
   const done = await retention.run(org.id, { kind: "system" }, { dryRun: false });
   expect(done.messages).toBe(dry.messages);
-  expect(await handle.db.messages.findMany({ where: { id: old!.id } })).toHaveLength(0);
+  expect(await handle.db.orm.public.Messages.where({ id: old!.id }).all()).toHaveLength(0);
   // Recent messages and the inbox are untouched by it.
-  expect((await handle.db.notifications.findMany()).length).toBeGreaterThan(0);
+  expect((await handle.db.orm.public.Notifications.all()).length).toBeGreaterThan(0);
 });

@@ -22,14 +22,17 @@ afterAll(async () => {
 });
 
 it("stores an organization with generated id and timestamp", async () => {
-  const org = await handle.db.organizations.create({ data: { name: "Acme Realty", slug: "acme" } });
+  const org = await handle.db.orm.public.Organizations.create({
+    name: "Acme Realty",
+    slug: "acme",
+  });
   expect(org?.id).toMatch(/^[0-9a-f-]{36}$/);
   expect(org?.createdAt).toBeInstanceOf(Date);
 });
 
 it("rejects a duplicate slug", async () => {
-  await handle.db.organizations.create({ data: { name: "One", slug: "dup" } });
+  await handle.db.orm.public.Organizations.create({ name: "One", slug: "dup" });
   await expect(
-    handle.db.organizations.create({ data: { name: "Two", slug: "dup" } }),
+    handle.db.orm.public.Organizations.create({ name: "Two", slug: "dup" }),
   ).rejects.toThrow();
 });

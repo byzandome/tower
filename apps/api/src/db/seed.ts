@@ -7,12 +7,12 @@ if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed in 
 
 const { db, close } = createDb(url);
 
-await db.organizations.createMany({
-  data: [
+await db.orm.public.Organizations.createAndCount(
+  [
     { name: "Mirador Realty", slug: "mirador" },
     { name: "Parque Norte Properties", slug: "parque-norte" },
   ],
-  skipDuplicates: true,
-});
+  { onConflict: "skip" },
+);
 
 await close();

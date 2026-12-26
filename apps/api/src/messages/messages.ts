@@ -36,20 +36,21 @@ export class Messages {
     email?: string;
     organizationId?: string | null;
   }): Promise<Locale> {
-    const where = target.personId
+    const key = target.personId
       ? { id: target.personId }
       : target.email
         ? { email: target.email.trim().toLowerCase() }
         : undefined;
-    if (where) {
-      const person = await this.db.people.findFirst({ where, select: { locale: true } });
+    if (key) {
+      const person = await this.db.orm.public.People.whereUnique(key).select("locale").first();
       if (person && isLocale(person.locale)) return person.locale;
     }
     if (target.organizationId) {
-      const organization = await this.db.organizations.findUnique({
-        where: { id: target.organizationId },
-        select: { defaultLocale: true },
-      });
+      const organization = await this.db.orm.public.Organizations.whereUnique({
+        id: target.organizationId,
+      })
+        .select("defaultLocale")
+        .first();
       if (organization && isLocale(organization.defaultLocale)) return organization.defaultLocale;
     }
     return DEFAULT_LOCALE;
@@ -59,20 +60,16 @@ export class Messages {
   async record(items: NewMessage[]): Promise<MessageRecord[]> {
     if (items.length === 0) return [];
     const rows = items.map((item) => ({ ...item, id: randomUUID() }));
-    await this.db.messages.createMany({
-      data: rows.map((row) => ({ ...row, data: row.data as object })),
-    });
+    await this.db.orm.public.Messages.createAndCount(rows);
     return rows;
   }
 
   async delivered(messageId: string, channel: MessageChannel, delivery: Delivery) {
-    await this.db.messageDeliveries.create({
-      data: {
-        messageId,
-        channel,
-        status: delivery.status,
-        error: delivery.error?.slice(0, 500) ?? null,
-      },
+    await this.db.orm.public.MessageDeliveries.create({
+      messageId,
+      channel,
+      status: delivery.status,
+      error: delivery.error?.slice(0, 500) ?? null,
     });
   }
 
@@ -93,10 +90,9 @@ export class Messages {
       "email" in input.to
         ? input.to.email
         : (
-            await this.db.people.findUnique({
-              where: { id: input.to.personId },
-              select: { email: true },
-            })
+            await this.db.orm.public.People.whereUnique({ id: input.to.personId })
+              .select("email")
+              .first()
           )?.email;
     if (!email) throw new Error("The recipient has no address");
     const locale = await this.localeFor({ ...input.to, organizationId });
@@ -169,10 +165,9 @@ export class Messages {
   }
 
   private async personIdOf(email: string) {
-    const person = await this.db.people.findFirst({
-      where: { email: email.trim().toLowerCase() },
-      select: { id: true },
-    });
+    const person = await this.db.orm.public.People.where({ email: email.trim().toLowerCase() })
+      .select("id")
+      .first();
     return person?.id ?? null;
   }
 }

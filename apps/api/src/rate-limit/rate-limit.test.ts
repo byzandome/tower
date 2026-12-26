@@ -82,7 +82,7 @@ it("limits invitation acceptance and spares routes without a rule", async () => 
 
 it("purges windows that are over", async () => {
   expect(await limiter.purge(new Date("2031-01-01T00:00:00Z"))).toBeGreaterThan(0);
-  expect(await handle.db.rateLimitBuckets.findMany()).toEqual(
+  expect(await handle.db.orm.public.RateLimitBuckets.all()).toEqual(
     expect.not.arrayContaining([expect.objectContaining({ key: "k" })]),
   );
 });

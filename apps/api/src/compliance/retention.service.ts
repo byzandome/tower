@@ -1,3 +1,4 @@
+import { and, or } from "@prisma/orm-postgres/orm-client";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
 import { BadRequestException } from "../http/errors.ts";
@@ -40,7 +41,7 @@ export class RetentionService {
   ) {}
 
   async policy(organizationId: string) {
-    const row = await this.db.retentionPolicies.findUnique({ where: { organizationId } });
+    const row = await this.db.orm.public.RetentionPolicies.whereUnique({ organizationId }).first();
     return (
       row ?? {
         organizationId,
@@ -57,11 +58,11 @@ export class RetentionService {
   }
 
   async setPolicy(organizationId: string, actorId: string, input: PolicyInput) {
-    return this.db.$transaction(async (tx) => {
-      const policy = await tx.retentionPolicies.upsert({
-        where: { organizationId },
+    return this.db.transaction(async (tx) => {
+      const policy = await tx.orm.public.RetentionPolicies.upsert({
         create: { organizationId, ...input },
         update: { ...input, updatedAt: new Date() },
+        conflictOn: ["organizationId"],
       });
       await this.audit.record(tx, {
         organizationId,
@@ -84,100 +85,101 @@ export class RetentionService {
     const policy = await this.policy(organizationId);
     if (policy.auditMonths !== null && policy.auditMonths < 12)
       throw new BadRequestException("Audit records are kept for at least a year");
-    return this.db.$transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
+      const { public: rows } = tx.orm;
+      const ago = (days: number) => new Date(now.getTime() - days * DAY);
+      const detailsCutoff = monthsAgo(now, policy.bookingDetailsMonths);
+      const invitationsCutoff = ago(policy.invitationsDays);
+
+      const oldNotifications = rows.Notifications.where({ organizationId }).where((r) =>
+        r.createdAt.lt(ago(policy.notificationsDays)),
+      );
+      const oldAccessRequests = rows.AccessRequests.where({ organizationId }).where((r) =>
+        and(r.status.neq("pending"), r.decidedAt.lt(ago(policy.accessRequestsDays))),
+      );
+      const oldInvitations = rows.Invitations.where({ organizationId }).where((r) =>
+        or(
+          r.expiresAt.lt(invitationsCutoff),
+          r.acceptedAt.lt(invitationsCutoff),
+          r.revokedAt.lt(invitationsCutoff),
+        ),
+      );
+      const oldMessages = rows.Messages.where({ organizationId }).where((r) =>
+        r.createdAt.lt(ago(policy.messagesDays)),
+      );
+      const oldReservations = rows.Reservations.where({ organizationId }).where((r, { fns }) =>
+        and(r.endsAt.lt(detailsCutoff), fns.raw`${r.fields} <> '{}'::jsonb`.returns("pg/bool@1")),
+      );
+      const oldRequests = rows.ServiceRequests.where({ organizationId }).where((r, { fns }) =>
+        and(
+          r.closedAt.lt(detailsCutoff),
+          or(fns.raw`${r.fields} <> '{}'::jsonb`.returns("pg/bool@1"), r.note.isNotNull()),
+        ),
+      );
+
       // Counts when it is a dry run, otherwise does the work and counts the rows it touched.
       const tally = async (
-        counted: () => Promise<number>,
-        act: () => Promise<{ count: number }>,
-      ) => (options.dryRun ? counted() : (await act()).count);
-      const ago = (days: number) => new Date(now.getTime() - days * DAY);
-
-      const notificationsWhere = {
-        organizationId,
-        createdAt: { lt: ago(policy.notificationsDays) },
-      };
-      const accessWhere = {
-        organizationId,
-        status: { not: "pending" as const },
-        decidedAt: { lt: ago(policy.accessRequestsDays) },
-      };
-      const invitationsCutoff = ago(policy.invitationsDays);
-      const invitationsWhere = {
-        organizationId,
-        OR: [
-          { expiresAt: { lt: invitationsCutoff } },
-          { acceptedAt: { lt: invitationsCutoff } },
-          { revokedAt: { lt: invitationsCutoff } },
-        ],
-      };
-      const messagesWhere = { organizationId, createdAt: { lt: ago(policy.messagesDays) } };
-      const detailsCutoff = monthsAgo(now, policy.bookingDetailsMonths);
-      const reservationsWhere = {
-        organizationId,
-        endsAt: { lt: detailsCutoff },
-        fields: { not: {} },
-      };
-      const requestsWhere = {
-        organizationId,
-        closedAt: { lt: detailsCutoff },
-        OR: [{ fields: { not: {} } }, { note: { not: null } }],
-      };
+        counted: () => Promise<{ total: number }>,
+        act: () => Promise<number>,
+      ) => (options.dryRun ? (await counted()).total : act());
 
       const result: PurgeResult = {
         dryRun: options.dryRun,
         notifications: await tally(
-          () => tx.notifications.count({ where: notificationsWhere }),
-          () => tx.notifications.deleteMany({ where: notificationsWhere }),
+          () => oldNotifications.aggregate((agg) => ({ total: agg.count() })),
+          () => oldNotifications.deleteAndCount(),
         ),
         accessRequests: await tally(
-          () => tx.accessRequests.count({ where: accessWhere }),
-          () => tx.accessRequests.deleteMany({ where: accessWhere }),
+          () => oldAccessRequests.aggregate((agg) => ({ total: agg.count() })),
+          () => oldAccessRequests.deleteAndCount(),
         ),
         invitations: await tally(
-          () => tx.invitations.count({ where: invitationsWhere }),
-          () => tx.invitations.deleteMany({ where: invitationsWhere }),
+          () => oldInvitations.aggregate((agg) => ({ total: agg.count() })),
+          () => oldInvitations.deleteAndCount(),
         ),
         messages: await tally(
-          () => tx.messages.count({ where: messagesWhere }),
-          () => tx.messages.deleteMany({ where: messagesWhere }),
+          () => oldMessages.aggregate((agg) => ({ total: agg.count() })),
+          () => oldMessages.deleteAndCount(),
         ),
         reservationDetails: await tally(
-          () => tx.reservations.count({ where: reservationsWhere }),
-          () => tx.reservations.updateMany({ where: reservationsWhere, data: { fields: {} } }),
+          () => oldReservations.aggregate((agg) => ({ total: agg.count() })),
+          () => oldReservations.updateAndCount({ fields: {} }),
         ),
         requestDetails: await tally(
-          () => tx.serviceRequests.count({ where: requestsWhere }),
-          () =>
-            tx.serviceRequests.updateMany({
-              where: requestsWhere,
-              data: { fields: {}, note: null },
-            }),
+          () => oldRequests.aggregate((agg) => ({ total: agg.count() })),
+          () => oldRequests.updateAndCount({ fields: {}, note: null }),
         ),
         auditRecords: 0,
       };
 
       if (policy.auditMonths !== null) {
-        const auditWhere = {
-          organizationId,
-          occurredAt: { lt: monthsAgo(now, policy.auditMonths) },
-        };
+        const cutoff = monthsAgo(now, policy.auditMonths);
+        const oldRecords = rows.AuditRecords.where({ organizationId }).where((r) =>
+          r.occurredAt.lt(cutoff),
+        );
         result.auditRecords = await tally(
-          () => tx.auditRecords.count({ where: auditWhere }),
+          () => oldRecords.aggregate((agg) => ({ total: agg.count() })),
           async () => {
             // The only place that opens the exception the database allows for Audit Records.
-            await tx.$queryRaw`select set_config('tower.audit_purge', 'on', true)`;
-            const gone = await tx.auditRecords.deleteMany({ where: auditWhere });
-            await tx.$queryRaw`select set_config('tower.audit_purge', 'off', true)`;
+            const allow = (value: "on" | "off") =>
+              tx.query(
+                tx.raw.sql`select set_config('tower.audit_purge', ${value}, true) as value`
+                  .returnsRow({ value: "pg/text@1" })
+                  .build(),
+              );
+            await allow("on");
+            const gone = await oldRecords.deleteAndCount();
+            await allow("off");
             return gone;
           },
         );
       }
 
       if (!options.dryRun) {
-        await tx.retentionPolicies.upsert({
-          where: { organizationId },
+        await tx.orm.public.RetentionPolicies.upsert({
           create: { organizationId, lastRunAt: now },
           update: { lastRunAt: now },
+          conflictOn: ["organizationId"],
         });
         await this.audit.record(tx, {
           organizationId,
@@ -196,28 +198,23 @@ export class RetentionService {
    * with a conditional update first, so instances never purge the same Organization twice.
    */
   async runDue(now = new Date()) {
-    const orgs = await this.db.organizations.findMany({ select: { id: true } });
+    const orgs = await this.db.orm.public.Organizations.select("id").all();
     let ran = 0;
     for (const { id } of orgs) {
-      await this.db.retentionPolicies.createMany({
-        data: [{ organizationId: id }],
-        skipDuplicates: true,
+      await this.db.orm.public.RetentionPolicies.createAndCount([{ organizationId: id }], {
+        onConflict: "skip",
       });
-      const claimed = await this.db.retentionPolicies.updateMany({
-        where: {
-          organizationId: id,
-          OR: [{ lastRunAt: null }, { lastRunAt: { lt: new Date(now.getTime() - DAY) } }],
-        },
-        data: { lastRunAt: now },
-      });
-      if (claimed.count === 0) continue;
+      const claimed = await this.db.orm.public.RetentionPolicies.where({ organizationId: id })
+        .where((r) => or(r.lastRunAt.isNull(), r.lastRunAt.lt(new Date(now.getTime() - DAY))))
+        .updateAndCount({ lastRunAt: now });
+      if (claimed === 0) continue;
       await this.run(id, { kind: "system" }, { dryRun: false, now });
       ran++;
     }
     // Messages of no organization (sign-in links) follow the default period.
-    await this.db.messages.deleteMany({
-      where: { organizationId: null, createdAt: { lt: new Date(now.getTime() - 180 * DAY) } },
-    });
+    await this.db.orm.public.Messages.where({ organizationId: null })
+      .where((r) => r.createdAt.lt(new Date(now.getTime() - 180 * DAY)))
+      .deleteAndCount();
     return { ran };
   }
 }

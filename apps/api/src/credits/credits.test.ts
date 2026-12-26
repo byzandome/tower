@@ -1,3 +1,4 @@
+import { runSql } from "../../test/sql.ts";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
@@ -184,31 +185,22 @@ it("lets only one of many simultaneous bookings spend the last credits", async (
 });
 
 it("keeps the ledger append-only", async () => {
-  await expect(
-    handle.db.$executeRawUnsafe("update ledger_entries set amount = 1000"),
-  ).rejects.toThrow(/append-only/);
-  await expect(handle.db.$executeRawUnsafe("delete from ledger_entries")).rejects.toThrow(
+  await expect(runSql(handle.db, "update ledger_entries set amount = 1000")).rejects.toThrow(
     /append-only/,
   );
-  await expect(handle.db.$executeRawUnsafe("truncate ledger_entries")).rejects.toThrow(
-    /append-only/,
-  );
+  await expect(runSql(handle.db, "delete from ledger_entries")).rejects.toThrow(/append-only/);
+  await expect(runSql(handle.db, "truncate ledger_entries")).rejects.toThrow(/append-only/);
 });
 
 it("records at most one charge and one refund per reservation", async () => {
-  const charge = await handle.db.ledgerEntries.findFirst({
-    where: { kind: "reservation" },
-    take: 1,
-  });
+  const charge = await handle.db.orm.public.LedgerEntries.where({ kind: "reservation" }).first();
   await expect(
-    handle.db.ledgerEntries.create({
-      data: {
-        organizationId: charge!.organizationId,
-        walletId: charge!.walletId,
-        amount: -1,
-        kind: "reservation",
-        reservationId: charge!.reservationId,
-      },
+    handle.db.orm.public.LedgerEntries.create({
+      organizationId: charge!.organizationId,
+      walletId: charge!.walletId,
+      amount: -1,
+      kind: "reservation",
+      reservationId: charge!.reservationId,
     }),
   ).rejects.toThrow();
 });
@@ -349,7 +341,7 @@ it("keeps wallets private to their account and organization", async () => {
 });
 
 it("audits adjustments, allocations and decisions", async () => {
-  const actions = (await handle.db.auditRecords.findMany()).map((r) => r.action);
+  const actions = (await handle.db.orm.public.AuditRecords.all()).map((r) => r.action);
   for (const action of [
     "wallet.adjusted",
     "wallet.recharge_set",

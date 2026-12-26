@@ -1,10 +1,10 @@
+import { type Database, type Models, mustExist } from "../db/client.ts";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
 import { NotFoundException } from "../http/errors.ts";
 import { Logger } from "../http/logger.ts";
-import type { Database } from "../db/client.ts";
 import type { PushPlatform } from "../db/enums.ts";
-import type { Notifications } from "../db/generated/client.ts";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 import { DEFAULT_LOCALE, isLocale, type Locale, renderNotification } from "../i18n/i18n.ts";
 import { type MessageRecord, Messages } from "../messages/messages.ts";
 
@@ -34,10 +34,9 @@ export class NotificationsService {
   async notify(input: NotifyInput) {
     const personIds = [...new Set(input.personIds)];
     if (personIds.length === 0) return { delivery: Promise.resolve(), messageIds: [] };
-    const recipients = await this.db.people.findMany({
-      where: { id: { in: personIds } },
-      select: { id: true, email: true, locale: true },
-    });
+    const recipients = await this.db.orm.public.People.where((r) => r.id.in(personIds))
+      .select("id", "email", "locale")
+      .all();
     const data = input.data ?? {};
     const records = await this.messages.record(
       recipients.map((r) => ({
@@ -50,22 +49,22 @@ export class NotificationsService {
     );
     if (records.length === 0) return { delivery: Promise.resolve(), messageIds: [] };
     // The inbox item shares the id of its message, so the push and the email point at it.
-    await this.db.notifications.createMany({
-      data: records.map((m) => ({
+    await this.db.orm.public.Notifications.createAndCount(
+      records.map((m) => ({
         id: m.id,
         organizationId: input.organizationId,
         personId: m.personId!,
         kind: m.kind,
-        data: m.data as object,
+        data: m.data,
       })),
-    });
-    await this.db.messageDeliveries.createMany({
-      data: records.map((m) => ({
+    );
+    await this.db.orm.public.MessageDeliveries.createAndCount(
+      records.map((m) => ({
         messageId: m.id,
         channel: "inbox" as const,
         status: "sent" as const,
       })),
-    });
+    );
     const delivery = this.deliver(records, recipients).catch((error: unknown) =>
       this.logger.error(`delivery failed: ${String(error)}`),
     );
@@ -77,10 +76,12 @@ export class NotificationsService {
     recipients: { id: string; email: string; locale: string }[],
   ) {
     const personIds = records.map((m) => m.personId!);
-    const prefs = await this.db.notificationPreferences.findMany({
-      where: { personId: { in: personIds } },
-    });
-    const devices = await this.db.pushDevices.findMany({ where: { personId: { in: personIds } } });
+    const prefs = await this.db.orm.public.NotificationPreferences.where((r) =>
+      r.personId.in(personIds),
+    ).all();
+    const devices = await this.db.orm.public.PushDevices.where((r) =>
+      r.personId.in(personIds),
+    ).all();
     const dead: string[] = [];
     await Promise.all(
       records.map(async (message) => {
@@ -103,27 +104,25 @@ export class NotificationsService {
         }
       }),
     );
-    if (dead.length > 0) await this.db.pushDevices.deleteMany({ where: { token: { in: dead } } });
+    if (dead.length > 0)
+      await this.db.orm.public.PushDevices.where((r) => r.token.in(dead)).deleteAndCount();
   }
 
   // ---- Inbox ---------------------------------------------------------------------------
 
   /** The inbox, with each item's text written in the reader's language as it is today. */
   async inbox(personId: string, options: { unreadOnly: boolean; limit: number; before?: Date }) {
-    const rows = await this.db.notifications.findMany({
-      where: {
-        personId,
-        ...(options.unreadOnly ? { readAt: null } : {}),
-        ...(options.before ? { createdAt: { lt: options.before } } : {}),
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: options.limit,
-    });
+    const rows = await this.db.orm.public.Notifications.where({ personId })
+      .with((q) => options.unreadOnly && q.where({ readAt: null }))
+      .with((q) => options.before && q.where((r) => r.createdAt.lt(options.before!)))
+      .orderBy([(r) => r.createdAt.desc(), (r) => r.id.desc()])
+      .limit(options.limit)
+      .all();
     const locale = await this.messages.localeFor({ personId });
     return rows.map((row) => this.present(row, locale));
   }
 
-  private present(row: Notifications, locale: Locale) {
+  private present(row: Scalars<Models.public_Notifications>, locale: Locale) {
     return {
       ...row,
       ...renderNotification(locale, row.kind, row.data as Record<string, string>),
@@ -131,25 +130,31 @@ export class NotificationsService {
   }
 
   async unreadCount(personId: string) {
-    const unread = await this.db.notifications.count({ where: { personId, readAt: null } });
+    const unread = (
+      await this.db.orm.public.Notifications.where({ personId, readAt: null }).aggregate((agg) => ({
+        total: agg.count(),
+      }))
+    ).total;
     return { unread };
   }
 
   async markRead(personId: string, id: string, now = new Date()) {
-    const current = await this.db.notifications.findFirst({ where: { id, personId } });
+    const current = await this.db.orm.public.Notifications.where({ id, personId }).first();
     if (!current) throw new NotFoundException("Notification not found");
     const row = current.readAt
       ? current
-      : await this.db.notifications.update({ where: { id }, data: { readAt: now } });
+      : mustExist(
+          await this.db.orm.public.Notifications.where({ id }).updateFirst({ readAt: now }),
+        );
     return this.present(row, await this.messages.localeFor({ personId }));
   }
 
   async markAllRead(personId: string, now = new Date()) {
-    const { count } = await this.db.notifications.updateMany({
-      where: { personId, readAt: null },
-      data: { readAt: now },
-    });
-    return { marked: count };
+    const marked = await this.db.orm.public.Notifications.where({
+      personId,
+      readAt: null,
+    }).updateAndCount({ readAt: now });
+    return { marked };
   }
 
   // ---- Devices and preferences ------------------------------------------------------------
@@ -157,28 +162,28 @@ export class NotificationsService {
   /** A token belongs to one Person: registering it again moves it to whoever signed in last. */
   async registerDevice(personId: string, platform: PushPlatform, token: string, locale?: Locale) {
     const language = locale ?? (await this.messages.localeFor({ personId }));
-    await this.db.pushDevices.upsert({
-      where: { token },
+    await this.db.orm.public.PushDevices.upsert({
       create: { personId, platform, token, locale: language },
       update: { personId, platform, locale: language },
+      conflictOn: ["token"],
     });
     return { platform, token, locale: language };
   }
 
   async removeDevice(personId: string, token: string) {
-    await this.db.pushDevices.deleteMany({ where: { personId, token } });
+    await this.db.orm.public.PushDevices.where({ personId, token }).deleteAndCount();
   }
 
   async preferences(personId: string) {
-    const row = await this.db.notificationPreferences.findUnique({ where: { personId } });
+    const row = await this.db.orm.public.NotificationPreferences.whereUnique({ personId }).first();
     return { push: row?.push ?? true, email: row?.email ?? false };
   }
 
   async setPreferences(personId: string, input: { push: boolean; email: boolean }) {
-    await this.db.notificationPreferences.upsert({
-      where: { personId },
+    await this.db.orm.public.NotificationPreferences.upsert({
       create: { personId, ...input },
       update: { ...input, updatedAt: new Date() },
+      conflictOn: ["personId"],
     });
     return input;
   }
