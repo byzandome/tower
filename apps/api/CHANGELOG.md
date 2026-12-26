@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/byzandome/tower/compare/api-v0.5.0...api-v0.6.0) (2026-12-26)
+
+
+### Features
+
+* **api:** run on Bun with Prisma and needle-di, without NestJS ([#41](https://github.com/byzandome/tower/issues/41)) ([5363569](https://github.com/byzandome/tower/commit/5363569393e85e2938b47b317397c4af7f2e82f5))
+
 ## [0.5.0](https://github.com/byzandome/tower/compare/api-v0.4.0...api-v0.5.0) (2026-12-20)
 
 
