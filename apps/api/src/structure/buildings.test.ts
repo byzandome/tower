@@ -1,3 +1,4 @@
+import { runSql } from "../../test/sql.ts";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
@@ -24,8 +25,10 @@ beforeAll(async () => {
   orgB = await c.newOrganization("beta");
   admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
-  const viewerRole = await handle.db.roles.create({
-    data: { organizationId: orgA.id, name: "Viewer", permissions: ["buildings.view"] },
+  const viewerRole = await handle.db.orm.public.Roles.create({
+    organizationId: orgA.id,
+    name: "Viewer",
+    permissions: ["buildings.view"],
   });
   viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).accessToken;
   const created = await c.post(base(), newBuilding, admin);
@@ -128,17 +131,17 @@ it("requires a session", async () => {
 
 it("stops a child row from pointing at a building of another Organization, even with direct SQL", async () => {
   await expect(
-    handle.db.$executeRawUnsafe(
-      "INSERT INTO floors (organization_id, building_id, name, level) VALUES ($1::uuid, $2::uuid, 'Sneaky', 9)",
-      orgB.id,
-      buildingId,
+    runSql(
+      handle.db,
+      `INSERT INTO floors (organization_id, building_id, name, level)
+       VALUES ('${orgB.id}', '${buildingId}', 'Sneaky', 9)`,
     ),
   ).rejects.toThrow("floors_building_fk");
 });
 
 it("audits structural changes without personal data", async () => {
   const actions = (
-    await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } })
+    await handle.db.orm.public.AuditRecords.where({ organizationId: orgA.id }).all()
   ).map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([

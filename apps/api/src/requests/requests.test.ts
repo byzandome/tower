@@ -36,7 +36,7 @@ const balance = async () =>
   ((await c.get(`${base()}/client-accounts/${acme}/wallet`, admin)).json() as { balance: number })
     .balance;
 const stock = async () => {
-  const row = await handle.db.catalogItems.findFirst({ where: { id: coffeeId } });
+  const row = await handle.db.orm.public.CatalogItems.where({ id: coffeeId }).first();
   return row!.stockRemaining;
 };
 const advance = (id: string, accessToken: string) =>
@@ -59,8 +59,10 @@ beforeAll(async () => {
   orgB = await c.newOrganization("beta");
   admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
-  const kitchen = await handle.db.roles.create({
-    data: { organizationId: orgA.id, name: "Kitchen", permissions: ["requests.fulfil"] },
+  const kitchen = await handle.db.orm.public.Roles.create({
+    organizationId: orgA.id,
+    name: "Kitchen",
+    permissions: ["requests.fulfil"],
   });
   chef = await c.onboard(orgA, "chef@example.com", kitchen!.id);
   bartender = await c.onboard(orgA, "bar@example.com", kitchen!.id);
@@ -228,7 +230,9 @@ it("rolls everything back when the wallet cannot pay", async () => {
 });
 
 it("lets only as many simultaneous orders succeed as there is stock", async () => {
-  await handle.db.catalogItems.updateMany({ where: { id: coffeeId }, data: { stockRemaining: 2 } });
+  await handle.db.orm.public.CatalogItems.where({ id: coffeeId }).updateAndCount({
+    stockRemaining: 2,
+  });
   const results = await Promise.all([1, 2, 3, 4, 5].map(() => order(ana.accessToken, coffees())));
   expect(results.filter((r) => r.statusCode === 201)).toHaveLength(2);
   expect(results.filter((r) => r.statusCode === 409)).toHaveLength(3);
@@ -252,7 +256,9 @@ it("cancels an untouched request: credits and stock come back, once", async () =
   expect(await balance()).toBe(before.credits);
 
   // A coffee returns to the stock, never above the daily amount.
-  await handle.db.catalogItems.updateMany({ where: { id: coffeeId }, data: { stockRemaining: 2 } });
+  await handle.db.orm.public.CatalogItems.where({ id: coffeeId }).updateAndCount({
+    stockRemaining: 2,
+  });
   const coffee = await order(ana.accessToken, coffees(1));
   expect(await stock()).toBe(1);
   await c.post(
@@ -374,7 +380,7 @@ it("will not remove a state that requests still use", async () => {
 });
 
 it("audits the lifecycle", async () => {
-  const actions = (await handle.db.auditRecords.findMany()).map((r) => r.action);
+  const actions = (await handle.db.orm.public.AuditRecords.all()).map((r) => r.action);
   for (const action of [
     "request.created",
     "request.advanced",

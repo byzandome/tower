@@ -1,3 +1,4 @@
+import { type Database, type Executor, mustExist, type Tx } from "../db/client.ts";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
 import {
@@ -8,7 +9,6 @@ import {
 } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import { KeycloakAccounts } from "../auth/keycloak-accounts.ts";
-import type { Database, Executor, Tx } from "../db/client.ts";
 import type { DataSubjectRequestStatus, DataSubjectRequestType } from "../db/enums.ts";
 
 export class DataSubjectRequestsService {
@@ -28,14 +28,12 @@ export class DataSubjectRequestsService {
     if (["correction", "objection"].includes(input.type) && !input.details?.trim()) {
       throw new BadRequestException("Say what should be corrected or what you object to");
     }
-    return this.db.$transaction(async (tx) => {
-      const created = await tx.dataSubjectRequests.create({
-        data: {
-          organizationId,
-          personId,
-          type: input.type,
-          details: input.details?.trim() || null,
-        },
+    return this.db.transaction(async (tx) => {
+      const created = await tx.orm.public.DataSubjectRequests.create({
+        organizationId,
+        personId,
+        type: input.type,
+        details: input.details?.trim() || null,
       });
       await this.audit.record(tx, {
         organizationId,
@@ -49,17 +47,16 @@ export class DataSubjectRequestsService {
   }
 
   mine(personId: string) {
-    return this.db.dataSubjectRequests.findMany({
-      where: { personId },
-      orderBy: { createdAt: "desc" },
-    });
+    return this.db.orm.public.DataSubjectRequests.where({ personId })
+      .orderBy((r) => r.createdAt.desc())
+      .all();
   }
 
   list(organizationId: string, status?: DataSubjectRequestStatus) {
-    return this.db.dataSubjectRequests.findMany({
-      where: { organizationId, ...(status ? { status } : {}) },
-      orderBy: { createdAt: "desc" },
-    });
+    return this.db.orm.public.DataSubjectRequests.where({ organizationId })
+      .with((q) => status && q.where({ status }))
+      .orderBy((r) => r.createdAt.desc())
+      .all();
   }
 
   /** What this Organization holds about the Person. References and the Person's own data only. */
@@ -68,41 +65,38 @@ export class DataSubjectRequestsService {
     if (request.type !== "access" && request.type !== "export")
       throw new BadRequestException("Only access and export requests produce a data file");
     const personId = request.personId;
-    const person = await this.db.people.findUniqueOrThrow({ where: { id: personId } });
+    const person = await this.db.orm.public.People.whereUnique({ id: personId }).firstOrThrow();
     const [staffRows, accountRows, consentRows, filed, activity, filedAccess] = await Promise.all([
-      this.db.memberships.findMany({
-        where: { organizationId, personId },
-        select: { createdAt: true, role: { select: { name: true } } },
-      }),
-      this.db.clientAccountMembers.findMany({
-        where: { organizationId, personId },
-        select: { role: true, createdAt: true, clientAccount: { select: { name: true } } },
-      }),
-      this.db.consents.findMany({
-        where: { organizationId, personId },
-        select: { acceptedAt: true, privacyNotice: { select: { version: true } } },
-      }),
-      this.db.dataSubjectRequests.findMany({
-        where: { organizationId, personId },
-        select: { type: true, status: true, createdAt: true },
-      }),
-      this.db.auditRecords.findMany({
-        where: { organizationId, actorPersonId: personId },
-        select: { action: true, occurredAt: true },
-      }),
-      this.db.accessRequests.findMany({
-        where: { organizationId, email: person.email },
-        select: { createdAt: true, status: true },
-      }),
+      this.db.orm.public.Memberships.where({ organizationId, personId })
+        .select("createdAt")
+        .include("role", (r) => r.select("name"))
+        .all(),
+      this.db.orm.public.ClientAccountMembers.where({ organizationId, personId })
+        .select("role", "createdAt")
+        .include("clientAccount", (r) => r.select("name"))
+        .all(),
+      this.db.orm.public.Consents.where({ organizationId, personId })
+        .select("acceptedAt")
+        .include("privacyNotice", (r) => r.select("version"))
+        .all(),
+      this.db.orm.public.DataSubjectRequests.where({ organizationId, personId })
+        .select("type", "status", "createdAt")
+        .all(),
+      this.db.orm.public.AuditRecords.where({ organizationId, actorPersonId: personId })
+        .select("action", "occurredAt")
+        .all(),
+      this.db.orm.public.AccessRequests.where({ organizationId, email: person.email })
+        .select("createdAt", "status")
+        .all(),
     ]);
-    const staff = staffRows.map((m) => ({ role: m.role.name, since: m.createdAt }));
+    const staff = staffRows.map((m) => ({ role: m.role!.name, since: m.createdAt }));
     const accountsOf = accountRows.map((m) => ({
-      clientAccount: m.clientAccount.name,
+      clientAccount: m.clientAccount!.name,
       role: m.role,
       since: m.createdAt,
     }));
     const given = consentRows.map((c) => ({
-      version: c.privacyNotice.version,
+      version: c.privacyNotice!.version,
       acceptedAt: c.acceptedAt,
     }));
     await this.audit.record(this.db, {
@@ -148,14 +142,14 @@ export class DataSubjectRequestsService {
       if (keycloakSub) await this.accounts.delete(keycloakSub);
       return { anonymised };
     };
-    return this.db.$transaction(run, { timeout: 15_000 });
+    return this.db.transaction(run, { timeout: 15_000 });
   }
 
   async reject(organizationId: string, actorId: string, requestId: string, note: string) {
     const request = await this.find(organizationId, requestId);
     if (request.status !== "pending")
       throw new ConflictException("The request was already resolved");
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       await this.resolve(tx, request.id, actorId, "rejected", note);
       await this.audit.record(tx, {
         organizationId,
@@ -175,90 +169,90 @@ export class DataSubjectRequestsService {
     note?: string,
   ) {
     // The conditional update makes the resolution final even under concurrent requests.
-    const claimed = await tx.dataSubjectRequests.updateMany({
-      where: { id: requestId, status: "pending" },
-      data: {
-        status,
-        resolvedBy: actorId,
-        resolvedAt: new Date(),
-        resolutionNote: note?.trim() || null,
-      },
+    const claimed = await tx.orm.public.DataSubjectRequests.where({
+      id: requestId,
+      status: "pending",
+    }).updateAndCount({
+      status,
+      resolvedBy: actorId,
+      resolvedAt: new Date(),
+      resolutionNote: note?.trim() || null,
     });
-    if (claimed.count === 0) throw new ConflictException("The request was already resolved");
+    if (claimed === 0) throw new ConflictException("The request was already resolved");
   }
 
   /** Says whether the identity was anonymised, and which Keycloak account it leaves behind. */
   private async erase(tx: Executor, organizationId: string, personId: string) {
-    const owned = await tx.clientAccountMembers.count({
-      where: { organizationId, personId, role: "owner" },
-    });
+    const owned = (
+      await tx.orm.public.ClientAccountMembers.where({
+        organizationId,
+        personId,
+        role: "owner",
+      }).aggregate((agg) => ({ total: agg.count() }))
+    ).total;
     if (owned > 0) throw new ConflictException("Transfer ownership of their client accounts first");
 
-    const staff = await tx.memberships.findFirst({
-      where: { organizationId, personId },
-      select: { roleId: true, role: { select: { isBase: true } } },
-    });
-    if (staff?.role.isBase) {
-      const admins = await tx.memberships.count({
-        where: { organizationId, roleId: staff.roleId },
-      });
+    const staff = await tx.orm.public.Memberships.where({ organizationId, personId })
+      .select("roleId")
+      .include("role", (r) => r.select("isBase"))
+      .first();
+    if (staff?.role!.isBase) {
+      const admins = (
+        await tx.orm.public.Memberships.where({ organizationId, roleId: staff.roleId }).aggregate(
+          (agg) => ({ total: agg.count() }),
+        )
+      ).total;
       if (admins <= 1)
         throw new ConflictException("The organization needs at least one administrator");
     }
 
-    await tx.memberships.deleteMany({ where: { organizationId, personId } });
-    await tx.clientAccountMembers.deleteMany({ where: { organizationId, personId } });
+    await tx.orm.public.Memberships.where({ organizationId, personId }).deleteAndCount();
+    await tx.orm.public.ClientAccountMembers.where({ organizationId, personId }).deleteAndCount();
 
     // Still tied to another Organization: leave the identity alone.
-    const otherStaff = await tx.memberships.findFirst({
-      where: { personId },
-      select: { id: true },
-    });
-    const otherMember = await tx.clientAccountMembers.findFirst({
-      where: { personId },
-      select: { id: true },
-    });
+    const otherStaff = await tx.orm.public.Memberships.where({ personId }).select("id").first();
+    const otherMember = await tx.orm.public.ClientAccountMembers.where({ personId })
+      .select("id")
+      .first();
     if (otherStaff || otherMember) return { anonymised: false, keycloakSub: null };
 
-    const person = await tx.people.findUniqueOrThrow({ where: { id: personId } });
+    const person = await tx.orm.public.People.whereUnique({ id: personId }).firstOrThrow();
     const email = person.email;
-    await tx.invitations.deleteMany({ where: { email } });
-    await tx.accessRequests.updateMany({
-      where: { email },
-      data: {
-        name: "Anonymised",
-        email: `anonymised-${personId}@anonymised.invalid`,
-        message: null,
-      },
+    await tx.orm.public.Invitations.where({ email }).deleteAndCount();
+    await tx.orm.public.AccessRequests.where({ email }).updateAndCount({
+      name: "Anonymised",
+      email: `anonymised-${personId}@anonymised.invalid`,
+      message: null,
     });
-    await tx.people.update({
-      where: { id: personId },
-      data: {
+    mustExist(
+      await tx.orm.public.People.where({ id: personId }).updateFirst({
         name: "Anonymised",
         email: `anonymised-${personId}@anonymised.invalid`,
         keycloakSub: null,
-      },
-    });
+      }),
+    );
     return { anonymised: true, keycloakSub: person.keycloakSub };
   }
 
   private async isRelated(executor: Executor, organizationId: string, personId: string) {
-    const staff = await executor.memberships.findFirst({
-      where: { organizationId, personId },
-      select: { id: true },
-    });
+    const staff = await executor.orm.public.Memberships.where({ organizationId, personId })
+      .select("id")
+      .first();
     if (staff) return true;
-    const member = await executor.clientAccountMembers.findFirst({
-      where: { organizationId, personId },
-      select: { id: true },
-    });
+    const member = await executor.orm.public.ClientAccountMembers.where({
+      organizationId,
+      personId,
+    })
+      .select("id")
+      .first();
     return Boolean(member);
   }
 
   private async find(organizationId: string, requestId: string) {
-    const request = await this.db.dataSubjectRequests.findFirst({
-      where: { id: requestId, organizationId },
-    });
+    const request = await this.db.orm.public.DataSubjectRequests.where({
+      id: requestId,
+      organizationId,
+    }).first();
     if (!request) throw new NotFoundException("Data subject request not found");
     return request;
   }

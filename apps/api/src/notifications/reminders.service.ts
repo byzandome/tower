@@ -1,6 +1,6 @@
+import { type Database, instant } from "../db/client.ts";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
-import type { Database } from "../db/client.ts";
 import { NotificationsService } from "./notifications.service.ts";
 
 export const START_REMINDER_MINUTES = 15;
@@ -19,27 +19,37 @@ export class RemindersService {
    * before it is sent, so each is sent at most once.
    */
   async sendDue(now = new Date()) {
-    type Due = {
-      id: string;
-      organizationId: string;
-      personId: string;
-      startsAt: Date;
-      endsAt: Date;
+    const reservation = this.db.sql.public.reservations.columns;
+    const due = {
+      id: reservation.id,
+      organizationId: reservation.organization_id,
+      personId: reservation.person_id,
+      startsAt: reservation.starts_at,
+      endsAt: reservation.ends_at,
     };
+    const at = instant(now);
     const startWindow = new Date(now.getTime() + START_REMINDER_MINUTES * MINUTE);
     const endWindow = new Date(now.getTime() + END_REMINDER_MINUTES * MINUTE);
-    const starting = await this.db.$queryRaw<Due[]>`
-      UPDATE reservations SET start_reminder_sent_at = ${now}
+    const starting = await this.db.query(
+      this.db.raw.sql`
+      UPDATE reservations SET start_reminder_sent_at = ${at}
       WHERE status = 'confirmed' AND start_reminder_sent_at IS NULL
-        AND starts_at > ${now} AND starts_at <= ${startWindow}
+        AND starts_at > ${at} AND starts_at <= ${instant(startWindow)}
       RETURNING id, organization_id AS "organizationId", person_id AS "personId",
-        starts_at AS "startsAt", ends_at AS "endsAt"`;
-    const ending = await this.db.$queryRaw<Due[]>`
-      UPDATE reservations SET end_reminder_sent_at = ${now}
+        starts_at AS "startsAt", ends_at AS "endsAt"`
+        .returnsRow(due)
+        .build(),
+    );
+    const ending = await this.db.query(
+      this.db.raw.sql`
+      UPDATE reservations SET end_reminder_sent_at = ${at}
       WHERE status = 'confirmed' AND end_reminder_sent_at IS NULL
-        AND starts_at <= ${now} AND ends_at > ${now} AND ends_at <= ${endWindow}
+        AND starts_at <= ${at} AND ends_at > ${at} AND ends_at <= ${instant(endWindow)}
       RETURNING id, organization_id AS "organizationId", person_id AS "personId",
-        starts_at AS "startsAt", ends_at AS "endsAt"`;
+        starts_at AS "startsAt", ends_at AS "endsAt"`
+        .returnsRow(due)
+        .build(),
+    );
 
     for (const r of starting)
       await this.notifications.notify({

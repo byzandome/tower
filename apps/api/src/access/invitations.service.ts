@@ -1,3 +1,4 @@
+import type { Database, Models, Tx } from "../db/client.ts";
 import { inject } from "@needle-di/core";
 import { DB, ENV } from "../di.ts";
 import { createHash, randomBytes } from "node:crypto";
@@ -10,8 +11,7 @@ import {
 import { AuditService } from "../audit/audit.service.ts";
 import type { Identity } from "../auth/access-tokens.ts";
 import type { Env } from "../config/env.ts";
-import type { Database, Tx } from "../db/client.ts";
-import type { Invitations } from "../db/generated/client.ts";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 import { Messages } from "../messages/messages.ts";
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -35,44 +35,42 @@ export class InvitationsService {
     invitedBy: string | null;
   }) {
     const email = normalizeEmail(input.email);
-    const role = await this.db.roles.findFirst({
-      where: { id: input.roleId, organizationId: input.organizationId },
-    });
+    const role = await this.db.orm.public.Roles.where({
+      id: input.roleId,
+      organizationId: input.organizationId,
+    }).first();
     if (!role) throw new NotFoundException("Role not found in this organization");
 
-    const organization = await this.db.organizations.findUnique({
-      where: { id: input.organizationId },
-    });
+    const organization = await this.db.orm.public.Organizations.whereUnique({
+      id: input.organizationId,
+    }).first();
     if (!organization) throw new NotFoundException("Organization not found");
 
-    const existing = await this.db.memberships.findFirst({
-      where: { organizationId: input.organizationId, person: { email } },
-      select: { id: true },
-    });
+    const existing = await this.db.orm.public.Memberships.where({
+      organizationId: input.organizationId,
+    })
+      .where((r) => r.person.some({ email }))
+      .select("id")
+      .first();
     if (existing) throw new ConflictException("This person already belongs to the organization");
 
     const token = randomBytes(32).toString("base64url");
-    const invitation = await this.db.$transaction(async (tx) => {
+    const invitation = await this.db.transaction(async (tx) => {
       // A newer Invitation replaces any pending one for the same email and organization.
-      await tx.invitations.updateMany({
-        where: {
-          organizationId: input.organizationId,
-          email,
-          acceptedAt: null,
-          revokedAt: null,
-        },
-        data: { revokedAt: new Date() },
-      });
+      await tx.orm.public.Invitations.where({
+        organizationId: input.organizationId,
+        email,
+        acceptedAt: null,
+        revokedAt: null,
+      }).updateAndCount({ revokedAt: new Date() });
 
-      const created = await tx.invitations.create({
-        data: {
-          organizationId: input.organizationId,
-          email,
-          roleId: role.id,
-          tokenHash: hashToken(token),
-          invitedBy: input.invitedBy,
-          expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
-        },
+      const created = await tx.orm.public.Invitations.create({
+        organizationId: input.organizationId,
+        email,
+        roleId: role.id,
+        tokenHash: hashToken(token),
+        invitedBy: input.invitedBy,
+        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
       });
       await this.audit.record(tx, {
         organizationId: input.organizationId,
@@ -108,32 +106,35 @@ export class InvitationsService {
     invitedBy: string;
   }) {
     const email = normalizeEmail(input.email);
-    const account = await this.db.clientAccounts.findFirst({
-      where: { id: input.clientAccountId, organizationId: input.organizationId },
-    });
+    const account = await this.db.orm.public.ClientAccounts.where({
+      id: input.clientAccountId,
+      organizationId: input.organizationId,
+    }).first();
     if (!account) throw new NotFoundException("Client account not found");
 
-    const existing = await this.db.clientAccountMembers.findFirst({
-      where: { clientAccountId: account.id, person: { email } },
-      select: { id: true },
-    });
+    const existing = await this.db.orm.public.ClientAccountMembers.where({
+      clientAccountId: account.id,
+    })
+      .where((r) => r.person.some({ email }))
+      .select("id")
+      .first();
     if (existing) throw new ConflictException("This person is already a member of the account");
 
     const token = randomBytes(32).toString("base64url");
-    const invitation = await this.db.$transaction(async (tx) => {
-      await tx.invitations.updateMany({
-        where: { clientAccountId: account.id, email, acceptedAt: null, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-      const created = await tx.invitations.create({
-        data: {
-          organizationId: input.organizationId,
-          clientAccountId: account.id,
-          email,
-          tokenHash: hashToken(token),
-          invitedBy: input.invitedBy,
-          expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
-        },
+    const invitation = await this.db.transaction(async (tx) => {
+      await tx.orm.public.Invitations.where({
+        clientAccountId: account.id,
+        email,
+        acceptedAt: null,
+        revokedAt: null,
+      }).updateAndCount({ revokedAt: new Date() });
+      const created = await tx.orm.public.Invitations.create({
+        organizationId: input.organizationId,
+        clientAccountId: account.id,
+        email,
+        tokenHash: hashToken(token),
+        invitedBy: input.invitedBy,
+        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
       });
       await this.audit.record(tx, {
         organizationId: input.organizationId,
@@ -159,7 +160,7 @@ export class InvitationsService {
   /** Accepts for the signed-in account, whose verified email must be the invited one. */
   async accept(identity: Identity, token: string) {
     if (!identity.emailVerified) throw new ForbiddenException("Verify your email first");
-    return this.db.$transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const invitation = await this.findOpen(tx, token);
       if (identity.email !== invitation.email) {
         throw new ForbiddenException("This invitation was sent to a different email");
@@ -173,19 +174,20 @@ export class InvitationsService {
   /** The Person of a Keycloak account, created the first time. An email never moves to another account. */
   private async personFor(tx: Tx, identity: Identity) {
     const { subject, email, name } = identity;
-    const known = await tx.people.findUnique({
-      where: { keycloakSub: subject },
-      select: { id: true },
-    });
+    const known = await tx.orm.public.People.whereUnique({ keycloakSub: subject })
+      .select("id")
+      .first();
     if (known) return known.id;
-    const taken = await tx.people.findUnique({ where: { email }, select: { id: true } });
+    const taken = await tx.orm.public.People.whereUnique({ email }).select("id").first();
     if (taken) throw new ConflictException("This email belongs to a Person with another account");
-    const created = await tx.people.create({ data: { name, email, keycloakSub: subject } });
+    const created = await tx.orm.public.People.create({ name, email, keycloakSub: subject });
     return created.id;
   }
 
   private async findOpen(tx: Tx, token: string) {
-    const invitation = await tx.invitations.findFirst({ where: { tokenHash: hashToken(token) } });
+    const invitation = await tx.orm.public.Invitations.where({
+      tokenHash: hashToken(token),
+    }).first();
     if (
       !invitation ||
       invitation.acceptedAt ||
@@ -197,31 +199,31 @@ export class InvitationsService {
     return invitation;
   }
 
-  private async consume(tx: Tx, invitation: Invitations, personId: string) {
+  private async consume(tx: Tx, invitation: Scalars<Models.public_Invitations>, personId: string) {
     // The conditional update makes acceptance single-use even under concurrent requests.
-    const claimed = await tx.invitations.updateMany({
-      where: { id: invitation.id, acceptedAt: null, revokedAt: null },
-      data: { acceptedAt: new Date() },
-    });
-    if (claimed.count === 0)
-      throw new BadRequestException("This invitation is invalid, used or expired");
+    const claimed = await tx.orm.public.Invitations.where({
+      id: invitation.id,
+      acceptedAt: null,
+      revokedAt: null,
+    }).updateAndCount({ acceptedAt: new Date() });
+    if (claimed === 0) throw new BadRequestException("This invitation is invalid, used or expired");
     if (invitation.roleId) {
-      await tx.memberships.createMany({
-        data: [{ organizationId: invitation.organizationId, personId, roleId: invitation.roleId }],
-        skipDuplicates: true,
-      });
+      await tx.orm.public.Memberships.createAndCount(
+        [{ organizationId: invitation.organizationId, personId, roleId: invitation.roleId }],
+        { onConflict: "skip" },
+      );
     }
     if (invitation.clientAccountId) {
-      await tx.clientAccountMembers.createMany({
-        data: [
+      await tx.orm.public.ClientAccountMembers.createAndCount(
+        [
           {
             organizationId: invitation.organizationId,
             clientAccountId: invitation.clientAccountId,
             personId,
           },
         ],
-        skipDuplicates: true,
-      });
+        { onConflict: "skip" },
+      );
     }
     await this.audit.record(tx, {
       organizationId: invitation.organizationId,

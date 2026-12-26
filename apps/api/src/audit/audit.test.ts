@@ -1,3 +1,4 @@
+import { runSql } from "../../test/sql.ts";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
@@ -16,7 +17,7 @@ let adminToken: string;
 const post = (url: string, body: unknown, accessToken?: string) => c.post(url, body, accessToken);
 
 const forOrg = (organizationId: string) =>
-  handle.db.auditRecords.findMany({ where: { organizationId: organizationId } });
+  handle.db.orm.public.AuditRecords.where({ organizationId: organizationId }).all();
 
 beforeAll(async () => {
   t = await startTestApp();
@@ -75,15 +76,11 @@ it("leaves no entry behind when the audited action is refused", async () => {
 });
 
 it("cannot be changed or erased, even with direct SQL", async () => {
-  await expect(
-    handle.db.$executeRawUnsafe("UPDATE audit_records SET action = 'x'"),
-  ).rejects.toThrow("append-only");
-  await expect(handle.db.$executeRawUnsafe("DELETE FROM audit_records")).rejects.toThrow(
+  await expect(runSql(handle.db, "UPDATE audit_records SET action = 'x'")).rejects.toThrow(
     "append-only",
   );
-  await expect(handle.db.$executeRawUnsafe("TRUNCATE audit_records")).rejects.toThrow(
-    "append-only",
-  );
+  await expect(runSql(handle.db, "DELETE FROM audit_records")).rejects.toThrow("append-only");
+  await expect(runSql(handle.db, "TRUNCATE audit_records")).rejects.toThrow("append-only");
 });
 
 it("is readable by those holding audit.view, newest first and paged", async () => {
@@ -122,11 +119,10 @@ it("is not readable without a session or from another Organization", async () =>
 });
 
 it("brings base roles up to the current permission catalog at start-up", async () => {
-  await handle.db.roles.updateMany({
-    where: { id: org.adminRoleId },
-    data: { permissions: ["people.view"] },
+  await handle.db.orm.public.Roles.where({ id: org.adminRoleId }).updateAndCount({
+    permissions: ["people.view"],
   });
   await t.app.get(BaseRolesSync).sync();
-  const role = await handle.db.roles.findFirst({ where: { id: org.adminRoleId } });
+  const role = await handle.db.orm.public.Roles.where({ id: org.adminRoleId }).first();
   expect(role!.permissions).toEqual([...PERMISSIONS]);
 });

@@ -1,8 +1,8 @@
+import { type Database, mustExist } from "../db/client.ts";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
 import { BadRequestException, ConflictException, NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
-import type { Database } from "../db/client.ts";
 import { isUniqueViolation } from "../db/errors.ts";
 import { isPermission } from "./permissions.ts";
 
@@ -21,15 +21,19 @@ export class RolesService {
   ) {}
 
   list(organizationId: string) {
-    return this.db.roles.findMany({ where: { organizationId }, orderBy: { name: "asc" } });
+    return this.db.orm.public.Roles.where({ organizationId })
+      .orderBy((r) => r.name.asc())
+      .all();
   }
 
   async create(scope: Scope, input: { name: string; permissions: string[] }) {
     const permissions = checkPermissions(input.permissions);
     try {
-      return await this.db.$transaction(async (tx) => {
-        const role = await tx.roles.create({
-          data: { organizationId: scope.organizationId, name: input.name.trim(), permissions },
+      return await this.db.transaction(async (tx) => {
+        const role = await tx.orm.public.Roles.create({
+          organizationId: scope.organizationId,
+          name: input.name.trim(),
+          permissions,
         });
         await this.audit.record(tx, {
           organizationId: scope.organizationId,
@@ -53,11 +57,13 @@ export class RolesService {
     if (role.isBase) throw new ConflictException("Base roles cannot be changed");
     const permissions = checkPermissions(input.permissions);
     try {
-      return await this.db.$transaction(async (tx) => {
-        const updated = await tx.roles.update({
-          where: { id: roleId },
-          data: { name: input.name.trim(), permissions },
-        });
+      return await this.db.transaction(async (tx) => {
+        const updated = mustExist(
+          await tx.orm.public.Roles.where({ id: roleId }).updateFirst({
+            name: input.name.trim(),
+            permissions,
+          }),
+        );
         await this.audit.record(tx, {
           organizationId: scope.organizationId,
           actor: { kind: "person", personId: scope.actorId },
@@ -77,12 +83,20 @@ export class RolesService {
   async remove(scope: Scope, roleId: string) {
     const role = await this.find(scope.organizationId, roleId);
     if (role.isBase) throw new ConflictException("Base roles cannot be deleted");
-    const holders = await this.db.memberships.count({ where: { roleId } });
-    const pending = await this.db.invitations.count({ where: { roleId } });
+    const holders = (
+      await this.db.orm.public.Memberships.where({ roleId }).aggregate((agg) => ({
+        total: agg.count(),
+      }))
+    ).total;
+    const pending = (
+      await this.db.orm.public.Invitations.where({ roleId }).aggregate((agg) => ({
+        total: agg.count(),
+      }))
+    ).total;
     if (holders > 0 || pending > 0)
       throw new ConflictException("The role is still assigned or referenced by invitations");
-    await this.db.$transaction(async (tx) => {
-      await tx.roles.delete({ where: { id: roleId } });
+    await this.db.transaction(async (tx) => {
+      mustExist(await tx.orm.public.Roles.where({ id: roleId }).deleteFirst());
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
         actor: { kind: "person", personId: scope.actorId },
@@ -93,15 +107,15 @@ export class RolesService {
   }
 
   async members(organizationId: string) {
-    const rows = await this.db.memberships.findMany({
-      where: { organizationId },
-      select: { roleId: true, person: { select: { id: true, name: true, email: true } } },
-      orderBy: { person: { name: "asc" } },
-    });
+    const rows = await this.db.orm.public.Memberships.where({ organizationId })
+      .select("roleId")
+      .include("person", (r) => r.select("id", "name", "email"))
+      .orderBy((r) => r.person.name.asc())
+      .all();
     return rows.map((row) => ({
-      personId: row.person.id,
-      name: row.person.name,
-      email: row.person.email,
+      personId: row.person!.id,
+      name: row.person!.name,
+      email: row.person!.email,
       roleId: row.roleId,
     }));
   }
@@ -109,25 +123,31 @@ export class RolesService {
   /** Never leaves the Organization without an Administrator. */
   async assign(scope: Scope, personId: string, roleId: string) {
     const role = await this.find(scope.organizationId, roleId);
-    await this.db.$transaction(async (tx) => {
-      const [current] = await tx.$queryRaw<{ roleId: string; isBase: boolean }[]>`
+    await this.db.transaction(async (tx) => {
+      const locked = tx.raw.sql`
         SELECT m.role_id AS "roleId", r.is_base AS "isBase"
         FROM memberships m JOIN roles r ON r.id = m.role_id
         WHERE m.organization_id = ${scope.organizationId}::uuid AND m.person_id = ${personId}::uuid
-        FOR UPDATE`;
+        FOR UPDATE`
+        .returnsRow({ roleId: "pg/uuid@1", isBase: "pg/bool@1" })
+        .build();
+      const [current] = await tx.query(locked);
       if (!current) throw new NotFoundException("Member not found");
       if (current.roleId === roleId) return;
       if (current.isBase) {
-        const admins = await tx.memberships.count({
-          where: { organizationId: scope.organizationId, roleId: current.roleId },
-        });
+        const admins = (
+          await tx.orm.public.Memberships.where({
+            organizationId: scope.organizationId,
+            roleId: current.roleId,
+          }).aggregate((agg) => ({ total: agg.count() }))
+        ).total;
         if (admins <= 1)
           throw new ConflictException("The organization needs at least one administrator");
       }
-      await tx.memberships.updateMany({
-        where: { organizationId: scope.organizationId, personId },
-        data: { roleId: role.id },
-      });
+      await tx.orm.public.Memberships.where({
+        organizationId: scope.organizationId,
+        personId,
+      }).updateAndCount({ roleId: role.id });
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
         actor: { kind: "person", personId: scope.actorId },
@@ -139,7 +159,7 @@ export class RolesService {
   }
 
   private async find(organizationId: string, roleId: string) {
-    const role = await this.db.roles.findFirst({ where: { id: roleId, organizationId } });
+    const role = await this.db.orm.public.Roles.where({ id: roleId, organizationId }).first();
     if (!role) throw new NotFoundException("Role not found");
     return role;
   }
