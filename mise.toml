@@ -5,6 +5,7 @@ python = "latest" # runtime for crapper, dryer, mutator
 java = "lts" # uml-viewer needs Java 21+
 clojure = "latest" # uml-viewer needs the Clojure CLI
 "npm:agent-browser" = "latest"
+terraform = "1.17.0" # Keycloak realm on a server (infra/keycloak); same version in docker-compose.yml
 gh = "latest" # GitHub CLI, used by setup:gh-secure
 
 [env]
@@ -40,8 +41,12 @@ description = "Install every external dependency of the installed skills"
 depends = ["setup:agent-browser", "setup:ub-tools", "setup:gh-secure"]
 
 [tasks."dev:up"]
-description = "Start local services (postgres, mailpit, minio)"
-run = "docker compose up -d --wait"
+description = "Start local services (postgres, mailpit, keycloak, s3) and set up the Keycloak realm"
+run = ["docker compose up -d --wait", "docker compose run --rm keycloak-realm"]
+
+[tasks."dev:login"]
+description = "Sign in to the local Keycloak in the browser and print an access token"
+run = "bun infra/keycloak/login.ts"
 
 [tasks."dev:down"]
 description = "Stop local services (data volumes are kept)"

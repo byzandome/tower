@@ -1,0 +1,62 @@
+variable "realm" {
+  description = "Technical name of the realm: the last part of OIDC_ISSUER."
+  type        = string
+  default     = "tower"
+}
+
+variable "default_locale" {
+  description = "Language of the sign-in pages when the browser asks for neither: en or es."
+  type        = string
+  default     = "en"
+}
+
+variable "web_redirect_uris" {
+  description = "Where the browser may return after signing in. The default is `mise run dev:login`."
+  type        = list(string)
+  default     = ["http://localhost:8765/callback"]
+}
+
+variable "web_origins" {
+  description = "Browser origins allowed to call Keycloak: scheme, host and port."
+  type        = list(string)
+  default     = ["http://localhost:8765"]
+}
+
+variable "user_admin_client_secret" {
+  description = "Secret of `tower-user-admin`. Null lets Keycloak generate it (recommended on a server)."
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "smtp_host" {
+  description = "Outgoing mail server, as Keycloak reaches it. Needed: accounts verify their email."
+  type        = string
+}
+
+variable "smtp_port" {
+  type    = number
+  default = 587
+}
+
+variable "smtp_starttls" {
+  type    = bool
+  default = true
+}
+
+variable "smtp_from" {
+  type = string
+}
+
+variable "smtp_username" {
+  description = "Empty for a server without login."
+  type        = string
+  default     = ""
+}
+
+variable "smtp_password" {
+  description = "Pass it as TF_VAR_smtp_password. It ends up in the state."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
