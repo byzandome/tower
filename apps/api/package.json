@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "prisma contract emit && bun build --compile --aot --trim src/main.ts --outfile dist/tower-api && bun build --compile --aot --trim src/db/migrate.ts --outfile dist/tower-migrate",
+    "build": "prisma contract emit && bun build --compile --aot --trim src/main.ts --outfile dist/tower-api && bun build --compile --aot --trim src/db/migrate.ts --outfile dist/tower-migrate && bun build --compile --aot --trim src/platform/create-organization.ts --outfile dist/tower-create-organization",
     "dev": "bun --watch src/main.ts",
     "start": "./dist/tower-api",
     "test": "prisma contract emit && bun test",
