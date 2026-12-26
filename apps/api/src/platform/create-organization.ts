@@ -11,6 +11,7 @@ import { OrganizationsService } from "../access/organizations.service.ts";
 
 // Platform super-admin command (ADR 0013): the only way an Organization comes to exist.
 //   bun run --filter @tower/api platform:create-organization --name "Mirador Realty" --slug mirador --admin-email ana@example.com --locale es
+// The image has it compiled, as ./tower-create-organization, with the same options.
 const { values } = parseArgs({
   options: {
     name: { type: "string" },
