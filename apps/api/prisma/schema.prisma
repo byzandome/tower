@@ -141,26 +141,6 @@ model AccessRequests {
   @@map("access_requests")
 }
 
-model Accounts {
-  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  accountId             String    @map("account_id")
-  providerId            String    @map("provider_id")
-  userId                String    @map("user_id") @db.Uuid
-  accessToken           String?   @map("access_token")
-  refreshToken          String?   @map("refresh_token")
-  idToken               String?   @map("id_token")
-  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamp(6)
-  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamp(6)
-  scope                 String?
-  password              String?
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
-  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamp(6)
-  user                  People    @relation("accounts_user_id_people_id_fk", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "accounts_user_id_people_id_fk")
-
-  @@index([userId], map: "accounts_userId_idx")
-  @@map("accounts")
-}
-
 model Allocations {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
@@ -559,36 +539,15 @@ model Organizations {
   @@map("organizations")
 }
 
-model Passkeys {
-  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name         String?
-  publicKey    String    @map("public_key")
-  userId       String    @map("user_id") @db.Uuid
-  credentialID String    @map("credential_id")
-  counter      Int
-  deviceType   String    @map("device_type")
-  backedUp     Boolean   @map("backed_up")
-  transports   String?
-  createdAt    DateTime? @map("created_at") @db.Timestamp(6)
-  aaguid       String?
-  user         People    @relation("passkeys_user_id_people_id_fk", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "passkeys_user_id_people_id_fk")
-
-  @@index([credentialID], map: "passkeys_credentialID_idx")
-  @@index([userId], map: "passkeys_userId_idx")
-  @@map("passkeys")
-}
-
 model People {
   id                                 String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name                               String
   email                              String                   @unique(map: "people_email_unique")
-  emailVerified                      Boolean                  @default(false) @map("email_verified")
-  image                              String?
+  keycloakSub                        String?                  @unique(map: "people_keycloak_sub_unique") @map("keycloak_sub")
   createdAt                          DateTime                 @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt                          DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
   locale                             String                   @default("en")
   accessRequests                     AccessRequests[]         @relation("access_requests_decided_by_people_id_fk")
-  accounts                           Accounts[]               @relation("accounts_user_id_people_id_fk")
   allocations                        Allocations[]            @relation("allocations_person_id_people_id_fk")
   auditRecords                       AuditRecords[]           @relation("audit_records_actor_person_id_people_id_fk")
   clientAccountMembers               ClientAccountMembers[]   @relation("client_account_members_person_id_people_id_fk")
@@ -605,13 +564,11 @@ model People {
   newsPosts                          NewsPosts[]              @relation("news_posts_created_by_people_id_fk")
   notificationPreferences            NotificationPreferences? @relation("notification_preferences_person_id_people_id_fk")
   notifications                      Notifications[]          @relation("notifications_person_id_people_id_fk")
-  passkeys                           Passkeys[]               @relation("passkeys_user_id_people_id_fk")
   privacyNotices                     PrivacyNotices[]         @relation("privacy_notices_published_by_people_id_fk")
   pushDevices                        PushDevices[]            @relation("push_devices_person_id_people_id_fk")
   requestEvents                      RequestEvents[]          @relation("request_events_actor_id_people_id_fk")
   reservations                       Reservations[]           @relation("reservations_person_id_people_id_fk")
   serviceRequests                    ServiceRequests[]        @relation("service_requests_person_id_people_id_fk")
-  sessions                           Sessions[]               @relation("sessions_user_id_people_id_fk")
 
   @@map("people")
 }
@@ -856,33 +813,6 @@ model Services {
   @@unique([buildingId, name], map: "services_buildingId_name_unique")
   @@unique([id, organizationId], map: "services_id_organizationId_unique")
   @@map("services")
-}
-
-model Sessions {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  expiresAt DateTime @map("expires_at") @db.Timestamp(6)
-  token     String   @unique(map: "sessions_token_unique")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp(6)
-  ipAddress String?  @map("ip_address")
-  userAgent String?  @map("user_agent")
-  userId    String   @map("user_id") @db.Uuid
-  user      People   @relation("sessions_user_id_people_id_fk", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "sessions_user_id_people_id_fk")
-
-  @@index([userId], map: "sessions_userId_idx")
-  @@map("sessions")
-}
-
-model Verifications {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  identifier String
-  value      String
-  expiresAt  DateTime @map("expires_at") @db.Timestamp(6)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(6)
-  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
-
-  @@index([identifier])
-  @@map("verifications")
 }
 
 model Wallets {

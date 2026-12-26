@@ -1,56 +1,19 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { createClient } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { BaseRolesSync } from "../access/base-roles-sync.ts";
-import { InvitationsService } from "../access/invitations.service.ts";
-import { OrganizationsService } from "../access/organizations.service.ts";
 import { PERMISSIONS } from "../access/permissions.ts";
 import { createDb } from "../db/client.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;
+let c: ReturnType<typeof createClient>;
 let org: { id: string; adminRoleId: string };
 let other: { id: string; adminRoleId: string };
 let adminId: string;
-let adminCookie: string;
+let adminToken: string;
 
-const PASSWORD = "a long enough password";
-const headers = { "content-type": "application/json", origin: "http://localhost:3001" };
-const post = (url: string, body: unknown, cookie?: string) =>
-  t.app.inject({
-    method: "POST",
-    url,
-    payload: JSON.stringify(body),
-    headers: cookie ? { ...headers, cookie } : headers,
-  });
-const tokenFor = (email: string) =>
-  [...t.mails]
-    .reverse()
-    .find((m) => m.to === email && m.text.includes("token="))
-    ?.text.match(/token=([\w-]+)/)?.[1] ?? "";
-
-async function newOrganization(slug: string) {
-  const { organization, roles: created } = await t.app
-    .get(OrganizationsService)
-    .create({ name: slug, slug });
-  return { id: organization.id, adminRoleId: created[0]!.id };
-}
-
-async function onboard(target: { id: string; adminRoleId: string }, email: string) {
-  await t.app
-    .get(InvitationsService)
-    .invite({ organizationId: target.id, email, roleId: target.adminRoleId, invitedBy: null });
-  const res = await post("/invitations/accept", {
-    token: tokenFor(email),
-    name: "Admin",
-    password: PASSWORD,
-  });
-  expect(res.statusCode).toBe(201);
-  const signIn = await post("/api/auth/sign-in/email", { email, password: PASSWORD });
-  return {
-    personId: (res.json() as { personId: string }).personId,
-    cookie: signIn.cookies.map((c) => `${c.name}=${c.value}`).join("; "),
-  };
-}
+const post = (url: string, body: unknown, accessToken?: string) => c.post(url, body, accessToken);
 
 const forOrg = (organizationId: string) =>
   handle.db.auditRecords.findMany({ where: { organizationId: organizationId } });
@@ -58,12 +21,13 @@ const forOrg = (organizationId: string) =>
 beforeAll(async () => {
   t = await startTestApp();
   handle = createDb(t.databaseUrl);
-  org = await newOrganization("audited");
-  other = await newOrganization("elsewhere");
-  const admin = await onboard(org, "admin@example.com");
+  c = createClient(t);
+  org = await c.newOrganization("audited");
+  other = await c.newOrganization("elsewhere");
+  const admin = await c.onboard(org, "admin@example.com");
   adminId = admin.personId;
-  adminCookie = admin.cookie;
-  await onboard(other, "other@example.com");
+  adminToken = admin.accessToken;
+  await c.onboard(other, "other@example.com");
 }, 120_000);
 
 afterAll(async () => {
@@ -85,7 +49,7 @@ it("records an Administrator's invitation with that person as the actor", async 
   await post(
     `/organizations/${org.id}/invitations`,
     { email: "guest@example.com", roleId: org.adminRoleId },
-    adminCookie,
+    adminToken,
   );
   const created = (await forOrg(org.id)).filter(
     (r) => r.action === "invitation.created" && r.actorKind === "person",
@@ -104,7 +68,7 @@ it("leaves no entry behind when the audited action is refused", async () => {
   const res = await post(
     `/organizations/${org.id}/invitations`,
     { email: "admin@example.com", roleId: org.adminRoleId },
-    adminCookie,
+    adminToken,
   );
   expect(res.statusCode).toBe(409);
   expect(await forOrg(org.id)).toHaveLength(before);
@@ -126,7 +90,7 @@ it("is readable by those holding audit.view, newest first and paged", async () =
   const all = await t.app.inject({
     method: "GET",
     url: `/organizations/${org.id}/audit-records`,
-    headers: { cookie: adminCookie },
+    headers: { authorization: `Bearer ${adminToken}` },
   });
   expect(all.statusCode).toBe(200);
   const items = all.json() as { occurredAt: string; organizationId: string }[];
@@ -137,7 +101,7 @@ it("is readable by those holding audit.view, newest first and paged", async () =
   const page = await t.app.inject({
     method: "GET",
     url: `/organizations/${org.id}/audit-records?limit=1&before=${encodeURIComponent(items[0]!.occurredAt)}`,
-    headers: { cookie: adminCookie },
+    headers: { authorization: `Bearer ${adminToken}` },
   });
   expect((page.json() as unknown[]).length).toBe(1);
 });
@@ -148,15 +112,11 @@ it("is not readable without a session or from another Organization", async () =>
     url: `/organizations/${org.id}/audit-records`,
   });
   expect(anonymous.statusCode).toBe(401);
-  const otherAdmin = await post("/api/auth/sign-in/email", {
-    email: "other@example.com",
-    password: PASSWORD,
-  });
-  const cookie = otherAdmin.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+  const accessToken = await c.signIn("other@example.com");
   const res = await t.app.inject({
     method: "GET",
     url: `/organizations/${org.id}/audit-records`,
-    headers: { cookie },
+    headers: { authorization: `Bearer ${accessToken}` },
   });
   expect(res.statusCode).toBe(403);
 });

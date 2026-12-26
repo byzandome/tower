@@ -7,8 +7,8 @@ import {
   ForbiddenException,
   NotFoundException,
 } from "../http/errors.ts";
-import { hashPassword } from "better-auth/crypto";
 import { AuditService } from "../audit/audit.service.ts";
+import type { Identity } from "../auth/access-tokens.ts";
 import type { Env } from "../config/env.ts";
 import type { Database, Tx } from "../db/client.ts";
 import type { Invitations } from "../db/generated/client.ts";
@@ -156,43 +156,32 @@ export class InvitationsService {
     return { id: invitation.id, email, expiresAt: invitation.expiresAt };
   }
 
-  /** Accepts for someone with no account yet: creates the Person, verified because the email received the link. */
-  async acceptAsNewPerson(input: { token: string; name: string; password: string }) {
+  /** Accepts for the signed-in account, whose verified email must be the invited one. */
+  async accept(identity: Identity, token: string) {
+    if (!identity.emailVerified) throw new ForbiddenException("Verify your email first");
     return this.db.$transaction(async (tx) => {
-      const invitation = await this.findOpen(tx, input.token);
-      const taken = await tx.people.findUnique({
-        where: { email: invitation.email },
-        select: { id: true },
-      });
-      if (taken)
-        throw new ConflictException("An account with this email already exists; sign in to accept");
-
-      const person = await tx.people.create({
-        data: { name: input.name.trim(), email: invitation.email, emailVerified: true },
-      });
-      await tx.accounts.create({
-        data: {
-          accountId: person.id,
-          providerId: "credential",
-          userId: person.id,
-          password: await hashPassword(input.password),
-        },
-      });
-      await this.consume(tx, invitation, person.id);
-      return { personId: person.id, organizationId: invitation.organizationId };
+      const invitation = await this.findOpen(tx, token);
+      if (identity.email !== invitation.email) {
+        throw new ForbiddenException("This invitation was sent to a different email");
+      }
+      const personId = await this.personFor(tx, identity);
+      await this.consume(tx, invitation, personId);
+      return { personId, organizationId: invitation.organizationId };
     });
   }
 
-  /** Accepts for a signed-in Person; the session email must be the invited email. */
-  async acceptAsSignedIn(input: { token: string; personId: string; personEmail: string }) {
-    return this.db.$transaction(async (tx) => {
-      const invitation = await this.findOpen(tx, input.token);
-      if (normalizeEmail(input.personEmail) !== invitation.email) {
-        throw new ForbiddenException("This invitation was sent to a different email");
-      }
-      await this.consume(tx, invitation, input.personId);
-      return { personId: input.personId, organizationId: invitation.organizationId };
+  /** The Person of a Keycloak account, created the first time. An email never moves to another account. */
+  private async personFor(tx: Tx, identity: Identity) {
+    const { subject, email, name } = identity;
+    const known = await tx.people.findUnique({
+      where: { keycloakSub: subject },
+      select: { id: true },
     });
+    if (known) return known.id;
+    const taken = await tx.people.findUnique({ where: { email }, select: { id: true } });
+    if (taken) throw new ConflictException("This email belongs to a Person with another account");
+    const created = await tx.people.create({ data: { name, email, keycloakSub: subject } });
+    return created.id;
   }
 
   private async findOpen(tx: Tx, token: string) {

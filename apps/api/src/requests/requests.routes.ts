@@ -23,12 +23,16 @@ const serviceParams = organizationParamsWith("serviceId");
 const requestParams = organizationParamsWith("requestId");
 const encoder = new TextEncoder();
 
-/** Server-sent events: one per change to a Request of the Service, plus a ping to keep it open. */
+/**
+ * Server-sent events: one per change to a Request of the Service, plus a ping to keep it open.
+ * It ends with the access token that opened it; the client reconnects with a fresh one.
+ */
 function sse(
   events: RequestEvents,
   organizationId: string,
   serviceId: string,
   signal: AbortSignal,
+  expiresAt: Date,
 ) {
   let stop = () => {};
   const body = new ReadableStream<Uint8Array>({
@@ -41,14 +45,18 @@ function sse(
         }
       });
       const ping = setInterval(() => send("ping", {}), 25_000);
-      stop = () => {
-        clearInterval(ping);
-        subscription.unsubscribe();
-      };
-      signal.addEventListener("abort", () => {
+      const end = () => {
         stop();
         controller.close();
-      });
+      };
+      const expiry = setTimeout(end, expiresAt.getTime() - Date.now());
+      stop = () => {
+        clearInterval(ping);
+        clearTimeout(expiry);
+        signal.removeEventListener("abort", end);
+        subscription.unsubscribe();
+      };
+      signal.addEventListener("abort", end);
     },
     cancel: () => stop(),
   });
@@ -171,9 +179,15 @@ export function requestsRoutes(requests: RequestsService, events: RequestEvents)
       method: "GET",
       path: `${BASE}/services/:serviceId/queue/stream`,
       params: serviceParams,
-      handler: async ({ params, session, request }) => {
+      handler: async ({ params, session, identity, request }) => {
         await requests.assertCanWatch(params.organizationId, session.user.id, params.serviceId);
-        return sse(events, params.organizationId, params.serviceId, request.signal);
+        return sse(
+          events,
+          params.organizationId,
+          params.serviceId,
+          request.signal,
+          identity.expiresAt,
+        );
       },
     }),
   ];

@@ -1,5 +1,5 @@
 import { InjectionToken } from "@needle-di/core";
-import type { createAuth } from "./auth/auth.ts";
+import type { AccessTokens } from "./auth/access-tokens.ts";
 import type { Env } from "./config/env.ts";
 import type { Database } from "./db/client.ts";
 import type { Mailer } from "./mail/mailer.ts";
@@ -10,4 +10,4 @@ export const DB = new InjectionToken<Database>("Database");
 export const ENV = new InjectionToken<Env>("Env");
 export const MAILER = new InjectionToken<Mailer>("Mailer");
 export const PUSH_PROVIDER = new InjectionToken<PushProvider>("PushProvider");
-export const AUTH = new InjectionToken<ReturnType<typeof createAuth>>("Auth");
+export const ACCESS_TOKENS = new InjectionToken<AccessTokens>("AccessTokens");

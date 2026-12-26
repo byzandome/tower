@@ -1,5 +1,7 @@
 # Identity model for v1: one login, many organizations, fixed permission catalog
 
+> Partly superseded by [ADR 0018](./0018-keycloak-holds-identity.md): Keycloak holds identity.
+
 Refines [ADR 0006](./0006-better-auth-inside-the-api.md) with the decisions taken before building identity.
 
 - **One login, many Organizations.** A **Person** is one identity; belonging to an **Organization**, a **Client Account** or a **Building** is recorded per relationship, so the same Person can be **Staff** in one Organization and a **Member** in another. Clients show an organization selector after sign-in when there is more than one.

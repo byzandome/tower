@@ -12,12 +12,6 @@
     <string name="nav_book">Reservar</string>
     <string name="nav_requests">Pedidos</string>
     <string name="nav_news">Noticias</string>
-    <string name="mail_auth_reset_password_subject">Restablece tu contraseña de Tower</string>
-    <string name="mail_auth_reset_password_body">Abre este enlace para elegir una nueva contraseña: %1$s</string>
-    <string name="mail_auth_verify_email_subject">Verifica tu correo de Tower</string>
-    <string name="mail_auth_verify_email_body">Abre este enlace para verificar tu correo: %1$s</string>
-    <string name="mail_auth_magic_link_subject">Tu enlace de acceso a Tower</string>
-    <string name="mail_auth_magic_link_body">Abre este enlace para entrar: %1$s</string>
     <string name="mail_invitation_organization_subject">Te han invitado a %1$s en Tower</string>
     <string name="mail_invitation_organization_body">Únete a %1$s como %2$s: %3$s
 

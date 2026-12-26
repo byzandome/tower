@@ -20,7 +20,7 @@ beforeAll(async () => {
   c = createClient(t);
   limiter = t.app.get(RateLimiter);
   org = await c.newOrganization("alpha");
-  admin = (await c.onboard(org, "admin@example.com")).cookie;
+  admin = (await c.onboard(org, "admin@example.com")).accessToken;
   buildingId = (
     (
       await c.post(
@@ -71,16 +71,11 @@ it("limits the client address across emails", async () => {
   expect((await ask("one-more@example.com")).statusCode).toBe(429);
 });
 
-it("limits the public invitation endpoint and spares routes without a rule", async () => {
+it("limits invitation acceptance and spares routes without a rule", async () => {
+  const accessToken = await c.signIn("guesser@example.com");
   let last = 0;
   for (let i = 0; i < 21; i++)
-    last = (
-      await c.post("/invitations/accept", {
-        token: "nope",
-        name: "X",
-        password: "a long enough password",
-      })
-    ).statusCode;
+    last = (await c.post("/invitations/accept", { token: "nope" }, accessToken)).statusCode;
   expect(last).toBe(429);
   expect((await c.get("/health")).statusCode).toBe(200);
 });

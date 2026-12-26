@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
 
@@ -16,15 +16,15 @@ let accountId: string;
 const base = () => `/organizations/${orgA.id}`;
 const dsr = () => `${base()}/data-subject-requests`;
 
-async function newMember(email: string, orgId = orgA.id, cookie = admin, acct = accountId) {
-  await c.post(`/organizations/${orgId}/client-accounts/${acct}/invitations`, { email }, cookie);
-  const res = await c.post("/invitations/accept", {
-    token: c.tokenFor(email),
-    name: email.split("@")[0],
-    password: PASSWORD,
-  });
+async function newMember(email: string, orgId = orgA.id, accessToken = admin, acct = accountId) {
+  await c.post(
+    `/organizations/${orgId}/client-accounts/${acct}/invitations`,
+    { email },
+    accessToken,
+  );
+  const res = await c.accept(email);
   const personId = (res.json() as { personId: string }).personId;
-  return { personId, cookie: await c.signIn(email) };
+  return { personId, accessToken: await c.signIn(email) };
 }
 
 beforeAll(async () => {
@@ -34,9 +34,9 @@ beforeAll(async () => {
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
   const a = await c.onboard(orgA, "admin-a@example.com");
-  admin = a.cookie;
+  admin = a.accessToken;
   adminPersonId = a.personId;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
   accountId = (
     (
       await c.post(`${base()}/client-accounts`, { name: "Acme", kind: "company" }, admin)
@@ -51,27 +51,29 @@ afterAll(async () => {
 
 it("lets staff and Members file, and nobody else", async () => {
   const member = await newMember("ana@example.com");
-  expect((await c.post(dsr(), { type: "access" }, member.cookie)).statusCode).toBe(201);
-  expect((await c.post(dsr(), { type: "correction" }, member.cookie)).statusCode).toBe(400);
+  expect((await c.post(dsr(), { type: "access" }, member.accessToken)).statusCode).toBe(201);
+  expect((await c.post(dsr(), { type: "correction" }, member.accessToken)).statusCode).toBe(400);
   expect(
-    (await c.post(dsr(), { type: "correction", details: "My name is Ana M." }, member.cookie))
+    (await c.post(dsr(), { type: "correction", details: "My name is Ana M." }, member.accessToken))
       .statusCode,
   ).toBe(201);
-  expect((await c.post(dsr(), { type: "delete-me" }, member.cookie)).statusCode).toBe(400);
+  expect((await c.post(dsr(), { type: "delete-me" }, member.accessToken)).statusCode).toBe(400);
   expect((await c.post(dsr(), { type: "access" }, adminB)).statusCode).toBe(403);
-  expect((await c.get("/me/data-subject-requests", member.cookie)).json()).toHaveLength(2);
+  expect((await c.get("/me/data-subject-requests", member.accessToken)).json()).toHaveLength(2);
 });
 
 it("shows the queue only to people with the permission", async () => {
   const member = await newMember("bo@example.com");
-  expect((await c.get(dsr(), member.cookie)).statusCode).toBe(403);
+  expect((await c.get(dsr(), member.accessToken)).statusCode).toBe(403);
   expect((await c.get(`${dsr()}?status=pending`, admin)).json()).toHaveLength(2);
   expect((await c.get(dsr(), adminB)).statusCode).toBe(403);
 });
 
 it("exports what the Organization holds about the Person", async () => {
   const member = await newMember("cy@example.com");
-  const filed = (await c.post(dsr(), { type: "export" }, member.cookie)).json() as { id: string };
+  const filed = (await c.post(dsr(), { type: "export" }, member.accessToken)).json() as {
+    id: string;
+  };
   const file = await c.get(`${dsr()}/${filed.id}/export`, admin);
   expect(file.statusCode).toBe(200);
   expect(file.json()).toMatchObject({
@@ -80,7 +82,7 @@ it("exports what the Organization holds about the Person", async () => {
   });
   // Only access and export requests produce a file.
   const other = (
-    await c.post(dsr(), { type: "objection", details: "No marketing" }, member.cookie)
+    await c.post(dsr(), { type: "objection", details: "No marketing" }, member.accessToken)
   ).json() as { id: string };
   expect((await c.get(`${dsr()}/${other.id}/export`, admin)).statusCode).toBe(400);
   expect(
@@ -92,7 +94,7 @@ it("exports what the Organization holds about the Person", async () => {
 it("resolves a request once, with a reason when rejecting", async () => {
   const member = await newMember("di@example.com");
   const filed = (
-    await c.post(dsr(), { type: "objection", details: "Stop" }, member.cookie)
+    await c.post(dsr(), { type: "objection", details: "Stop" }, member.accessToken)
   ).json() as { id: string };
   expect((await c.post(`${dsr()}/${filed.id}/reject`, {}, admin)).statusCode).toBe(400);
   expect((await c.post(`${dsr()}/${filed.id}/complete`, { note: "Done" }, admin)).statusCode).toBe(
@@ -100,7 +102,7 @@ it("resolves a request once, with a reason when rejecting", async () => {
   );
   expect((await c.post(`${dsr()}/${filed.id}/complete`, {}, admin)).statusCode).toBe(409);
   expect((await c.post(`${dsr()}/${filed.id}/reject`, { note: "no" }, admin)).statusCode).toBe(409);
-  const mine = (await c.get("/me/data-subject-requests", member.cookie)).json() as {
+  const mine = (await c.get("/me/data-subject-requests", member.accessToken)).json() as {
     status: string;
     resolutionNote: string;
   }[];
@@ -109,7 +111,9 @@ it("resolves a request once, with a reason when rejecting", async () => {
 
 it("erases a Member: detaches and anonymises, keeping the rows other data depends on", async () => {
   const member = await newMember("ed@example.com");
-  const filed = (await c.post(dsr(), { type: "deletion" }, member.cookie)).json() as { id: string };
+  const filed = (await c.post(dsr(), { type: "deletion" }, member.accessToken)).json() as {
+    id: string;
+  };
   const done = await c.post(`${dsr()}/${filed.id}/complete`, {}, admin);
   expect(done.json()).toEqual({ anonymised: true });
 
@@ -118,19 +122,34 @@ it("erases a Member: detaches and anonymises, keeping the rows other data depend
     name: "Anonymised",
     email: `anonymised-${member.personId}@anonymised.invalid`,
   });
-  expect(await handle.db.accounts.findMany({ where: { userId: member.personId } })).toEqual([]);
+  expect(row?.keycloakSub).toBeNull();
+  expect(t.issuer.deleted).toEqual([t.issuer.subjectOf("ed@example.com")]);
   expect(
     await handle.db.clientAccountMembers.findMany({ where: { personId: member.personId } }),
   ).toEqual([]);
-  // They can no longer sign in.
-  expect(
-    (await c.post("/api/auth/sign-in/email", { email: "ed@example.com", password: PASSWORD }))
-      .statusCode,
-  ).not.toBe(200);
+  // A token issued before the erasure gives access to nothing.
+  expect((await c.get("/me", member.accessToken)).statusCode).toBe(403);
   // The request itself survives as evidence.
   expect((await c.get(`${dsr()}?status=completed`, admin)).json()).toEqual(
     expect.arrayContaining([expect.objectContaining({ id: filed.id })]),
   );
+});
+
+it("erases nothing when Keycloak fails, and can be completed later", async () => {
+  const member = await newMember("hal@example.com");
+  const filed = (await c.post(dsr(), { type: "deletion" }, member.accessToken)).json() as {
+    id: string;
+  };
+  t.issuer.state.failDeletes = true;
+  const failed = await c.post(`${dsr()}/${filed.id}/complete`, {}, admin);
+  t.issuer.state.failDeletes = false;
+  expect(failed.statusCode).toBe(500);
+  expect((await c.get("/me", member.accessToken)).json()).toMatchObject({
+    email: "hal@example.com",
+  });
+  expect((await c.post(`${dsr()}/${filed.id}/complete`, {}, admin)).json()).toEqual({
+    anonymised: true,
+  });
 });
 
 it("keeps the identity when the Person still belongs to another Organization", async () => {
@@ -149,14 +168,12 @@ it("keeps the identity when the Person still belongs to another Organization", a
     { email: "flo@example.com" },
     adminB,
   );
-  const joined = await c.post(
-    "/invitations/join",
-    { token: c.tokenFor("flo@example.com") },
-    member.cookie,
-  );
+  const joined = await c.accept("flo@example.com");
   expect(joined.statusCode).toBe(201);
 
-  const filed = (await c.post(dsr(), { type: "deletion" }, member.cookie)).json() as { id: string };
+  const filed = (await c.post(dsr(), { type: "deletion" }, member.accessToken)).json() as {
+    id: string;
+  };
   expect((await c.post(`${dsr()}/${filed.id}/complete`, {}, admin)).json()).toEqual({
     anonymised: false,
   });
@@ -167,7 +184,9 @@ it("keeps the identity when the Person still belongs to another Organization", a
 it("refuses to erase an Account Owner or the last Administrator", async () => {
   const owner = await newMember("gus@example.com");
   await c.put(`${base()}/client-accounts/${accountId}/owner`, { personId: owner.personId }, admin);
-  const filed = (await c.post(dsr(), { type: "deletion" }, owner.cookie)).json() as { id: string };
+  const filed = (await c.post(dsr(), { type: "deletion" }, owner.accessToken)).json() as {
+    id: string;
+  };
   expect((await c.post(`${dsr()}/${filed.id}/complete`, {}, admin)).statusCode).toBe(409);
 
   const role = await handle.db.roles.findFirst({ where: { organizationId: orgA.id } });

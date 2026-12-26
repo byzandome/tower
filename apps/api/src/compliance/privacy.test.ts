@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
 
@@ -24,13 +24,13 @@ beforeAll(async () => {
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
   const a = await c.onboard(orgA, "admin-a@example.com");
-  admin = a.cookie;
+  admin = a.accessToken;
   adminPersonId = a.personId;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
   const plain = await handle.db.roles.create({
     data: { organizationId: orgA.id, name: "Plain", permissions: [] },
   });
-  staff = (await c.onboard(orgA, "staff@example.com", plain!.id)).cookie;
+  staff = (await c.onboard(orgA, "staff@example.com", plain!.id)).accessToken;
 
   const account = (
     await c.post(`${base()}/client-accounts`, { name: "Acme", kind: "company" }, admin)
@@ -40,11 +40,7 @@ beforeAll(async () => {
     { email: "member@example.com" },
     admin,
   );
-  const accepted = await c.post("/invitations/accept", {
-    token: c.tokenFor("member@example.com"),
-    name: "Member",
-    password: PASSWORD,
-  });
+  const accepted = await c.accept("member@example.com", "Member");
   memberPersonId = (accepted.json() as { personId: string }).personId;
   member = await c.signIn("member@example.com");
 }, 120_000);

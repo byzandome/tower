@@ -7,13 +7,15 @@ import {
   NotFoundException,
 } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
-import type { Database, Executor } from "../db/client.ts";
+import { KeycloakAccounts } from "../auth/keycloak-accounts.ts";
+import type { Database, Executor, Tx } from "../db/client.ts";
 import type { DataSubjectRequestStatus, DataSubjectRequestType } from "../db/enums.ts";
 
 export class DataSubjectRequestsService {
   constructor(
     private readonly db: Database = inject(DB),
     private readonly audit: AuditService = inject(AuditService),
+    private readonly accounts: KeycloakAccounts = inject(KeycloakAccounts),
   ) {}
 
   /** Staff or a Member of the Organization may file; anyone else has no data there. */
@@ -129,10 +131,11 @@ export class DataSubjectRequestsService {
     const request = await this.find(organizationId, requestId);
     if (request.status !== "pending")
       throw new ConflictException("The request was already resolved");
-    return this.db.$transaction(async (tx) => {
-      let anonymised = false;
-      if (request.type === "deletion")
-        anonymised = await this.erase(tx, organizationId, request.personId);
+    const run = async (tx: Tx) => {
+      const { anonymised, keycloakSub } =
+        request.type === "deletion"
+          ? await this.erase(tx, organizationId, request.personId)
+          : { anonymised: false, keycloakSub: null };
       await this.resolve(tx, request.id, actorId, "completed", note);
       await this.audit.record(tx, {
         organizationId,
@@ -141,8 +144,11 @@ export class DataSubjectRequestsService {
         subject: { type: "data_subject_request", id: request.id },
         metadata: { type: request.type, anonymised },
       });
+      // Last, so a failure here undoes everything and the request can be completed again.
+      if (keycloakSub) await this.accounts.delete(keycloakSub);
       return { anonymised };
-    });
+    };
+    return this.db.$transaction(run, { timeout: 15_000 });
   }
 
   async reject(organizationId: string, actorId: string, requestId: string, note: string) {
@@ -181,7 +187,7 @@ export class DataSubjectRequestsService {
     if (claimed.count === 0) throw new ConflictException("The request was already resolved");
   }
 
-  /** Returns true when the Person's identity was anonymised. */
+  /** Says whether the identity was anonymised, and which Keycloak account it leaves behind. */
   private async erase(tx: Executor, organizationId: string, personId: string) {
     const owned = await tx.clientAccountMembers.count({
       where: { organizationId, personId, role: "owner" },
@@ -212,14 +218,10 @@ export class DataSubjectRequestsService {
       where: { personId },
       select: { id: true },
     });
-    if (otherStaff || otherMember) return false;
+    if (otherStaff || otherMember) return { anonymised: false, keycloakSub: null };
 
     const person = await tx.people.findUniqueOrThrow({ where: { id: personId } });
     const email = person.email;
-    await tx.sessions.deleteMany({ where: { userId: personId } });
-    await tx.accounts.deleteMany({ where: { userId: personId } });
-    await tx.passkeys.deleteMany({ where: { userId: personId } });
-    await tx.verifications.deleteMany({ where: { identifier: email } });
     await tx.invitations.deleteMany({ where: { email } });
     await tx.accessRequests.updateMany({
       where: { email },
@@ -234,11 +236,10 @@ export class DataSubjectRequestsService {
       data: {
         name: "Anonymised",
         email: `anonymised-${personId}@anonymised.invalid`,
-        emailVerified: false,
-        image: null,
+        keycloakSub: null,
       },
     });
-    return true;
+    return { anonymised: true, keycloakSub: person.keycloakSub };
   }
 
   private async isRelated(executor: Executor, organizationId: string, personId: string) {

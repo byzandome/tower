@@ -245,14 +245,14 @@ export class BookingService {
     if (reservation.endsAt <= now) throw new ConflictException("The reservation already ended");
     const expiresAt = Math.min(now.getTime() + PASS_TTL_MS, reservation.endsAt.getTime());
     return {
-      code: signAccessPass(this.env.authSecret, reservation.id, organizationId, expiresAt),
+      code: signAccessPass(this.env.accessPassSecret, reservation.id, organizationId, expiresAt),
       expiresAt: new Date(expiresAt),
     };
   }
 
   /** Reception scans a code. Checks signature, expiry, status and the admission window; records check-in. */
   async validatePass(organizationId: string, actorId: string, code: string, now = new Date()) {
-    const claims = verifyAccessPass(this.env.authSecret, code, now.getTime());
+    const claims = verifyAccessPass(this.env.accessPassSecret, code, now.getTime());
     if (!claims || claims.organizationId !== organizationId)
       throw new BadRequestException("Invalid or expired access pass");
     const reservation = await this.find(organizationId, claims.reservationId);

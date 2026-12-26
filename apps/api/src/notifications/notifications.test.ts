@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it, type MockInstance, vi } from "vitest";
-import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
 import { JobsService } from "../jobs/jobs.service.ts";
@@ -17,25 +17,24 @@ let towerId: string;
 let annexId: string;
 let acme: string;
 let globex: string;
-let ana: { personId: string; cookie: string };
-let ben: { personId: string; cookie: string };
-let cy: { personId: string; cookie: string };
+let ana: { personId: string; accessToken: string };
+let ben: { personId: string; accessToken: string };
+let cy: { personId: string; accessToken: string };
 let push: PushProvider;
 let send: MockInstance<PushProvider["send"]>;
 
 const base = () => `/organizations/${orgA.id}`;
 type Item = { kind: string; readAt: string | null; data: Record<string, string>; id: string };
-const inbox = async (cookie: string, query = "") =>
-  (await c.get(`/me/notifications${query}`, cookie)).json() as Item[];
+const inbox = async (accessToken: string, query = "") =>
+  (await c.get(`/me/notifications${query}`, accessToken)).json() as Item[];
 
 async function newMember(email: string, account: string) {
   await c.post(`${base()}/client-accounts/${account}/invitations`, { email }, admin);
-  const res = await c.post("/invitations/accept", {
-    token: c.tokenFor(email),
-    name: email.split("@")[0],
-    password: PASSWORD,
-  });
-  return { personId: (res.json() as { personId: string }).personId, cookie: await c.signIn(email) };
+  const res = await c.accept(email);
+  return {
+    personId: (res.json() as { personId: string }).personId,
+    accessToken: await c.signIn(email),
+  };
 }
 const publish = async (body: object) => {
   const draft = await c.post(`${base()}/news`, body, admin);
@@ -51,8 +50,8 @@ beforeAll(async () => {
   send = vi.spyOn(push, "send");
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
-  admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
   const post = async (url: string, body: unknown) =>
     ((await c.post(url, body, admin)).json() as { id: string }).id;
   towerId = await post(`${base()}/buildings`, { name: "Tower", type: "office", timeZone: "UTC" });
@@ -72,9 +71,9 @@ afterAll(async () => {
 });
 
 it("keeps drafts private and lets only content managers write", async () => {
-  expect((await c.post(`${base()}/news`, { title: "Hi", body: "x" }, ana.cookie)).statusCode).toBe(
-    403,
-  );
+  expect(
+    (await c.post(`${base()}/news`, { title: "Hi", body: "x" }, ana.accessToken)).statusCode,
+  ).toBe(403);
   expect((await c.post(`${base()}/news`, { title: "", body: "x" }, admin)).statusCode).toBe(400);
   expect(
     (await c.post(`${base()}/news`, { title: "Hi", body: "x", buildingId: orgB.id }, admin))
@@ -82,7 +81,7 @@ it("keeps drafts private and lets only content managers write", async () => {
   ).toBe(404);
   const draft = await c.post(`${base()}/news`, { title: "Draft", body: "Not yet" }, admin);
   expect(draft.statusCode).toBe(201);
-  expect((await c.get("/me/news", ana.cookie)).json()).toEqual([]);
+  expect((await c.get("/me/news", ana.accessToken)).json()).toEqual([]);
   expect((await c.get(`${base()}/news`, admin)).json()).toHaveLength(1);
   expect((await c.get(`${base()}/news`, adminB)).statusCode).toBe(403);
 });
@@ -96,10 +95,10 @@ it("publishes once, to the members of the building only", async () => {
   expect(res.statusCode).toBe(200);
   expect(res.json()).toMatchObject({ notified: 2 });
   expect((await c.post(`${base()}/news/${id}/publish`, {}, admin)).statusCode).toBe(409);
-  expect((await inbox(ana.cookie)).map((n) => n.kind)).toEqual(["news.published"]);
-  expect(await inbox(cy.cookie)).toEqual([]);
-  expect(((await c.get("/me/news", ana.cookie)).json() as unknown[]).length).toBe(1);
-  expect(((await c.get("/me/news", cy.cookie)).json() as unknown[]).length).toBe(0);
+  expect((await inbox(ana.accessToken)).map((n) => n.kind)).toEqual(["news.published"]);
+  expect(await inbox(cy.accessToken)).toEqual([]);
+  expect(((await c.get("/me/news", ana.accessToken)).json() as unknown[]).length).toBe(1);
+  expect(((await c.get("/me/news", cy.accessToken)).json() as unknown[]).length).toBe(0);
   const moved = await c.put(
     `${base()}/news/${id}`,
     { title: "x", body: "y", buildingId: annexId },
@@ -116,51 +115,57 @@ it("publishes once, to the members of the building only", async () => {
 
 it("sends news for all buildings to everybody, pinned first, and archives it", async () => {
   const { id } = await publish({ title: "Holiday hours", body: "Closed Monday", pinned: true });
-  const mine = (await c.get("/me/news", ana.cookie)).json() as {
+  const mine = (await c.get("/me/news", ana.accessToken)).json() as {
     title: string;
     organization: string;
   }[];
   expect(mine.map((p) => p.title)).toEqual(["Holiday hours", "Lift works (updated)"]);
   expect(mine[0]!.organization).toBe("alpha");
-  expect(((await c.get("/me/news", cy.cookie)).json() as unknown[]).length).toBe(1);
+  expect(((await c.get("/me/news", cy.accessToken)).json() as unknown[]).length).toBe(1);
   expect((await c.post(`${base()}/news/${id}/archive`, {}, admin)).statusCode).toBe(200);
   expect((await c.post(`${base()}/news/${id}/archive`, {}, admin)).statusCode).toBe(409);
-  expect(((await c.get("/me/news", cy.cookie)).json() as unknown[]).length).toBe(0);
+  expect(((await c.get("/me/news", cy.accessToken)).json() as unknown[]).length).toBe(0);
 });
 
 it("works through the inbox: unread, read, read all, and nobody else's", async () => {
-  expect((await c.get("/me/notifications/unread-count", ana.cookie)).json()).toEqual({ unread: 2 });
-  const [first] = await inbox(ana.cookie, "?unread=true&limit=1");
+  expect((await c.get("/me/notifications/unread-count", ana.accessToken)).json()).toEqual({
+    unread: 2,
+  });
+  const [first] = await inbox(ana.accessToken, "?unread=true&limit=1");
   expect(first!.readAt).toBeNull();
-  const read = await c.post(`/me/notifications/${first!.id}/read`, {}, ana.cookie);
+  const read = await c.post(`/me/notifications/${first!.id}/read`, {}, ana.accessToken);
   expect(read.json()).toMatchObject({ id: first!.id });
-  expect((await c.get("/me/notifications/unread-count", ana.cookie)).json()).toEqual({ unread: 1 });
-  expect((await c.post(`/me/notifications/${first!.id}/read`, {}, ben.cookie)).statusCode).toBe(
-    404,
-  );
-  expect((await c.post("/me/notifications/read-all", {}, ana.cookie)).json()).toEqual({
+  expect((await c.get("/me/notifications/unread-count", ana.accessToken)).json()).toEqual({
+    unread: 1,
+  });
+  expect(
+    (await c.post(`/me/notifications/${first!.id}/read`, {}, ben.accessToken)).statusCode,
+  ).toBe(404);
+  expect((await c.post("/me/notifications/read-all", {}, ana.accessToken)).json()).toEqual({
     marked: 1,
   });
-  expect((await c.get("/me/notifications/unread-count", ana.cookie)).json()).toEqual({ unread: 0 });
-  expect(await inbox(ana.cookie, "?unread=true")).toEqual([]);
+  expect((await c.get("/me/notifications/unread-count", ana.accessToken)).json()).toEqual({
+    unread: 0,
+  });
+  expect(await inbox(ana.accessToken, "?unread=true")).toEqual([]);
 });
 
 it("pushes to registered devices, honours preferences and drops dead tokens", async () => {
   expect(
-    (await c.put("/me/devices", { platform: "ios", token: "ios-token-ana-1" }, ana.cookie))
+    (await c.put("/me/devices", { platform: "ios", token: "ios-token-ana-1" }, ana.accessToken))
       .statusCode,
   ).toBe(200);
-  await c.put("/me/devices", { platform: "android", token: "android-token-ben" }, ben.cookie);
+  await c.put("/me/devices", { platform: "android", token: "android-token-ben" }, ben.accessToken);
   expect(
-    (await c.put("/me/devices", { platform: "web", token: "whatever-token" }, ana.cookie))
+    (await c.put("/me/devices", { platform: "web", token: "whatever-token" }, ana.accessToken))
       .statusCode,
   ).toBe(400);
-  await c.put("/me/notification-preferences", { push: false, email: true }, ben.cookie);
-  expect((await c.get("/me/notification-preferences", ben.cookie)).json()).toEqual({
+  await c.put("/me/notification-preferences", { push: false, email: true }, ben.accessToken);
+  expect((await c.get("/me/notification-preferences", ben.accessToken)).json()).toEqual({
     push: false,
     email: true,
   });
-  expect((await c.get("/me/notification-preferences", ana.cookie)).json()).toEqual({
+  expect((await c.get("/me/notification-preferences", ana.accessToken)).json()).toEqual({
     push: true,
     email: false,
   });
@@ -205,15 +210,15 @@ it("pushes to registered devices, honours preferences and drops dead tokens", as
 });
 
 it("moves a device token to the person who registers it last, and removes it", async () => {
-  await c.put("/me/devices", { platform: "ios", token: "shared-phone-token" }, ana.cookie);
-  await c.put("/me/devices", { platform: "ios", token: "shared-phone-token" }, ben.cookie);
+  await c.put("/me/devices", { platform: "ios", token: "shared-phone-token" }, ana.accessToken);
+  await c.put("/me/devices", { platform: "ios", token: "shared-phone-token" }, ben.accessToken);
   send.mockClear();
-  await c.put("/me/notification-preferences", { push: true, email: false }, ben.cookie);
+  await c.put("/me/notification-preferences", { push: true, email: false }, ben.accessToken);
   await publish({ title: "Phone", body: "check", buildingId: towerId });
   await vi.waitFor(() => expect(send).toHaveBeenCalled());
   const tokens = send.mock.calls.map((call) => call[0] as { token: string; personId?: string });
   expect(tokens.filter((d) => d.token === "shared-phone-token")).toHaveLength(1);
-  expect((await c.del("/me/devices/shared-phone-token", ana.cookie)).statusCode).toBe(204);
+  expect((await c.del("/me/devices/shared-phone-token", ana.accessToken)).statusCode).toBe(204);
 });
 
 it("tells a member when their request moves", async () => {
@@ -228,16 +233,16 @@ it("tells a member when their request moves", async () => {
   const created = await c.post(
     `${base()}/requests`,
     { serviceId, clientAccountId: acme },
-    ana.cookie,
+    ana.accessToken,
   );
   const requestId = (created.json() as { id: string }).id;
   await c.post(`${base()}/requests/${requestId}/advance`, {}, admin);
   await vi.waitFor(async () =>
-    expect((await inbox(ana.cookie)).some((n) => n.kind === "request.advanced")).toBe(true),
+    expect((await inbox(ana.accessToken)).some((n) => n.kind === "request.advanced")).toBe(true),
   );
   await c.post(`${base()}/requests/${requestId}/advance`, {}, admin);
   await vi.waitFor(async () => {
-    const items = await inbox(ana.cookie);
+    const items = await inbox(ana.accessToken);
     expect(items.find((n) => n.kind === "request.delivered")?.data).toMatchObject({
       requestId,
       state: "Delivered",
@@ -293,7 +298,7 @@ it("reminds once before a reservation starts and once before it ends", async () 
   const reminders = t.app.get(RemindersService);
   expect(await reminders.sendDue(now)).toEqual({ starting: 1, ending: 1 });
   expect(await reminders.sendDue(now)).toEqual({ starting: 0, ending: 0 });
-  const kinds = (await inbox(ana.cookie)).map((n) => `${n.kind}:${n.data.reservationId}`);
+  const kinds = (await inbox(ana.accessToken)).map((n) => `${n.kind}:${n.data.reservationId}`);
   expect(kinds).toContain(`reservation.starting:${soon!.id}`);
   expect(kinds).toContain(`reservation.ending:${running!.id}`);
   expect(kinds.join()).not.toContain(later!.id);
