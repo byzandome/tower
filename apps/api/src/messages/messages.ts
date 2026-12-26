@@ -22,10 +22,7 @@ export interface MessageRecord extends NewMessage {
 
 type Delivery = { status: "sent" | "failed" | "skipped"; error?: string };
 
-/**
- * Sends and records every message Tower writes to a Person (ADR 0015). It is a plain class that
- * Better Auth needs before the rest of the app is built.
- */
+/** Sends and records every message Tower writes to a Person (ADR 0015). */
 export class Messages {
   constructor(
     private readonly db: Database = inject(DB),
@@ -80,7 +77,7 @@ export class Messages {
   }
 
   /**
-   * An email that must reach one address: a sign-in link, an invitation. `params` fill the text
+   * An email that must reach one address, such as an invitation. `params` fill the text
    * only (a link, a name) and are never stored. A failed send is recorded and thrown, because the
    * person is waiting for it.
    */

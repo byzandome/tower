@@ -21,9 +21,9 @@ beforeAll(async () => {
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
   const a = await c.onboard(orgA, "admin-a@example.com");
-  admin = a.cookie;
+  admin = a.accessToken;
   adminPersonId = a.personId;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
 }, 120_000);
 
 afterAll(async () => {
@@ -81,7 +81,7 @@ it("assigns a role to a member and takes effect immediately", async () => {
     (await c.get(`${base()}/roles`, admin)).json() as { id: string; name: string }[]
   ).filter((r) => r.name === "Reception");
   const second = await c.onboard(orgA, "second@example.com");
-  expect((await c.get(`${base()}/buildings`, second.cookie)).statusCode).toBe(200);
+  expect((await c.get(`${base()}/buildings`, second.accessToken)).statusCode).toBe(200);
 
   const res = await c.put(
     `${base()}/members/${second.personId}/role`,
@@ -89,8 +89,8 @@ it("assigns a role to a member and takes effect immediately", async () => {
     admin,
   );
   expect(res.statusCode).toBe(204);
-  expect((await c.get(`${base()}/buildings`, second.cookie)).statusCode).toBe(403);
-  expect((await c.get(`${base()}/members`, second.cookie)).statusCode).toBe(200);
+  expect((await c.get(`${base()}/buildings`, second.accessToken)).statusCode).toBe(403);
+  expect((await c.get(`${base()}/members`, second.accessToken)).statusCode).toBe(200);
 
   const members = (await c.get(`${base()}/members`, admin)).json() as {
     email: string;

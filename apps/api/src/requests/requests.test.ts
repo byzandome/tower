@@ -1,6 +1,6 @@
 import { firstValueFrom } from "rxjs";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
 import { RequestEvents } from "./request-events.ts";
@@ -12,24 +12,24 @@ let orgA: TestOrganization;
 let orgB: TestOrganization;
 let admin: string;
 let adminB: string;
-let chef: { personId: string; cookie: string };
-let bartender: { personId: string; cookie: string };
+let chef: { personId: string; accessToken: string };
+let bartender: { personId: string; accessToken: string };
 let serviceId: string;
 let valetId: string;
 let coffeeId: string;
 let sandwichId: string;
 let acme: string;
 let globex: string;
-let ana: { personId: string; cookie: string };
-let ben: { personId: string; cookie: string };
-let cy: { personId: string; cookie: string };
+let ana: { personId: string; accessToken: string };
+let ben: { personId: string; accessToken: string };
+let cy: { personId: string; accessToken: string };
 
 const base = () => `/organizations/${orgA.id}`;
-const order = (cookie: string, items: object[], extra: object = {}, service = serviceId) =>
+const order = (accessToken: string, items: object[], extra: object = {}, service = serviceId) =>
   c.post(
     `${base()}/requests`,
     { serviceId: service, clientAccountId: acme, items, ...extra },
-    cookie,
+    accessToken,
   );
 const coffees = (quantity = 1) => [{ catalogItemId: coffeeId, quantity }];
 const balance = async () =>
@@ -39,17 +39,16 @@ const stock = async () => {
   const row = await handle.db.catalogItems.findFirst({ where: { id: coffeeId } });
   return row!.stockRemaining;
 };
-const advance = (id: string, cookie: string) =>
-  c.post(`${base()}/requests/${id}/advance`, {}, cookie);
+const advance = (id: string, accessToken: string) =>
+  c.post(`${base()}/requests/${id}/advance`, {}, accessToken);
 
 async function newMember(email: string, account: string) {
   await c.post(`${base()}/client-accounts/${account}/invitations`, { email }, admin);
-  const res = await c.post("/invitations/accept", {
-    token: c.tokenFor(email),
-    name: email.split("@")[0],
-    password: PASSWORD,
-  });
-  return { personId: (res.json() as { personId: string }).personId, cookie: await c.signIn(email) };
+  const res = await c.accept(email);
+  return {
+    personId: (res.json() as { personId: string }).personId,
+    accessToken: await c.signIn(email),
+  };
 }
 
 beforeAll(async () => {
@@ -58,8 +57,8 @@ beforeAll(async () => {
   c = createClient(t);
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
-  admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
   const kitchen = await handle.db.roles.create({
     data: { organizationId: orgA.id, name: "Kitchen", permissions: ["requests.fulfil"] },
   });
@@ -148,7 +147,7 @@ it("starts with Requested, Accepted and Delivered, and lets managers rename them
       await c.put(
         `${base()}/services/${serviceId}/request-states`,
         { names: ["A", "B"] },
-        chef.cookie,
+        chef.accessToken,
       )
     ).statusCode,
   ).toBe(403);
@@ -171,9 +170,13 @@ it("sets the Fulfillment Team from the organization's staff only", async () => {
 });
 
 it("takes the stock and the credits when someone orders", async () => {
-  const res = await order(ana.cookie, [...coffees(2), { catalogItemId: sandwichId, quantity: 1 }], {
-    note: "No sugar",
-  });
+  const res = await order(
+    ana.accessToken,
+    [...coffees(2), { catalogItemId: sandwichId, quantity: 1 }],
+    {
+      note: "No sugar",
+    },
+  );
   expect(res.statusCode).toBe(201);
   expect(res.json()).toMatchObject({
     state: "Ordered",
@@ -187,16 +190,17 @@ it("takes the stock and the credits when someone orders", async () => {
 });
 
 it("validates who orders, what and from where", async () => {
-  expect((await order(cy.cookie, coffees())).statusCode).toBe(403); // not a member of Acme
-  expect((await order(ana.cookie, [{ catalogItemId: coffeeId, quantity: 0 }])).statusCode).toBe(
-    400,
-  );
+  expect((await order(cy.accessToken, coffees())).statusCode).toBe(403); // not a member of Acme
   expect(
-    (await order(ana.cookie, [{ catalogItemId: crypto.randomUUID(), quantity: 1 }])).statusCode,
+    (await order(ana.accessToken, [{ catalogItemId: coffeeId, quantity: 0 }])).statusCode,
   ).toBe(400);
-  expect((await order(ana.cookie, [coffees()[0]!, coffees()[0]!])).statusCode).toBe(400); // duplicated line
-  expect((await order(ana.cookie, [], {}, valetId)).statusCode).toBe(400); // plate is required
-  const valet = await order(ana.cookie, [], { fields: { plate: "1234-ABC" } }, valetId);
+  expect(
+    (await order(ana.accessToken, [{ catalogItemId: crypto.randomUUID(), quantity: 1 }]))
+      .statusCode,
+  ).toBe(400);
+  expect((await order(ana.accessToken, [coffees()[0]!, coffees()[0]!])).statusCode).toBe(400); // duplicated line
+  expect((await order(ana.accessToken, [], {}, valetId)).statusCode).toBe(400); // plate is required
+  const valet = await order(ana.accessToken, [], { fields: { plate: "1234-ABC" } }, valetId);
   expect(valet.statusCode).toBe(201);
   expect(valet.json()).toMatchObject({ creditsCost: 0, fields: { plate: "1234-ABC" } });
   expect(await stock()).toBe(1);
@@ -210,7 +214,7 @@ it("rolls everything back when the wallet cannot pay", async () => {
   );
   expect(await balance()).toBe(3);
   const res = await order(
-    ana.cookie,
+    ana.accessToken,
     coffees(1).concat([{ catalogItemId: sandwichId, quantity: 1 }]),
   );
   expect(res.statusCode).toBe(402);
@@ -225,7 +229,7 @@ it("rolls everything back when the wallet cannot pay", async () => {
 
 it("lets only as many simultaneous orders succeed as there is stock", async () => {
   await handle.db.catalogItems.updateMany({ where: { id: coffeeId }, data: { stockRemaining: 2 } });
-  const results = await Promise.all([1, 2, 3, 4, 5].map(() => order(ana.cookie, coffees())));
+  const results = await Promise.all([1, 2, 3, 4, 5].map(() => order(ana.accessToken, coffees())));
   expect(results.filter((r) => r.statusCode === 201)).toHaveLength(2);
   expect(results.filter((r) => r.statusCode === 409)).toHaveLength(3);
   expect(await stock()).toBe(0);
@@ -233,55 +237,65 @@ it("lets only as many simultaneous orders succeed as there is stock", async () =
 
 it("cancels an untouched request: credits and stock come back, once", async () => {
   const before = { credits: await balance(), stock: await stock() };
-  const created = await order(ana.cookie, [{ catalogItemId: sandwichId, quantity: 2 }]);
+  const created = await order(ana.accessToken, [{ catalogItemId: sandwichId, quantity: 2 }]);
   const id = (created.json() as { id: string }).id;
   expect(await balance()).toBe(before.credits - 10);
-  expect((await c.post(`${base()}/requests/${id}/cancel`, {}, cy.cookie)).statusCode).toBe(403);
-  const cancelled = await c.post(`${base()}/requests/${id}/cancel`, {}, ana.cookie);
+  expect((await c.post(`${base()}/requests/${id}/cancel`, {}, cy.accessToken)).statusCode).toBe(
+    403,
+  );
+  const cancelled = await c.post(`${base()}/requests/${id}/cancel`, {}, ana.accessToken);
   expect(cancelled.json()).toMatchObject({ status: "cancelled", creditsRefunded: 10 });
   expect(await balance()).toBe(before.credits);
-  expect((await c.post(`${base()}/requests/${id}/cancel`, {}, ana.cookie)).statusCode).toBe(409);
+  expect((await c.post(`${base()}/requests/${id}/cancel`, {}, ana.accessToken)).statusCode).toBe(
+    409,
+  );
   expect(await balance()).toBe(before.credits);
 
   // A coffee returns to the stock, never above the daily amount.
   await handle.db.catalogItems.updateMany({ where: { id: coffeeId }, data: { stockRemaining: 2 } });
-  const coffee = await order(ana.cookie, coffees(1));
+  const coffee = await order(ana.accessToken, coffees(1));
   expect(await stock()).toBe(1);
-  await c.post(`${base()}/requests/${(coffee.json() as { id: string }).id}/cancel`, {}, ben.cookie);
+  await c.post(
+    `${base()}/requests/${(coffee.json() as { id: string }).id}/cancel`,
+    {},
+    ben.accessToken,
+  );
   expect(await stock()).toBe(2);
 });
 
 it("moves a request through the states, by the team or a manager only", async () => {
   const id = (
-    (await order(ana.cookie, [{ catalogItemId: sandwichId, quantity: 1 }])).json() as {
+    (await order(ana.accessToken, [{ catalogItemId: sandwichId, quantity: 1 }])).json() as {
       id: string;
     }
   ).id;
-  expect((await advance(id, ana.cookie)).statusCode).toBe(403);
-  expect((await advance(id, bartender.cookie)).statusCode).toBe(403); // fulfils, but not this team
-  expect((await advance(id, chef.cookie)).json()).toMatchObject({
+  expect((await advance(id, ana.accessToken)).statusCode).toBe(403);
+  expect((await advance(id, bartender.accessToken)).statusCode).toBe(403); // fulfils, but not this team
+  expect((await advance(id, chef.accessToken)).json()).toMatchObject({
     state: "Preparing",
     status: "open",
   });
-  expect((await c.post(`${base()}/requests/${id}/cancel`, {}, ana.cookie)).statusCode).toBe(409); // already being prepared
+  expect((await c.post(`${base()}/requests/${id}/cancel`, {}, ana.accessToken)).statusCode).toBe(
+    409,
+  ); // already being prepared
   expect((await advance(id, admin)).json()).toMatchObject({ state: "Ready", status: "open" });
-  const done = await advance(id, chef.cookie);
+  const done = await advance(id, chef.accessToken);
   expect(done.json()).toMatchObject({ state: "Served", status: "delivered" });
-  expect((await advance(id, chef.cookie)).statusCode).toBe(409);
+  expect((await advance(id, chef.accessToken)).statusCode).toBe(409);
 });
 
 it("lets only one of two simultaneous advances win", async () => {
   const id = (
-    (await order(ana.cookie, [{ catalogItemId: sandwichId, quantity: 1 }])).json() as {
+    (await order(ana.accessToken, [{ catalogItemId: sandwichId, quantity: 1 }])).json() as {
       id: string;
     }
   ).id;
-  const results = await Promise.all([advance(id, chef.cookie), advance(id, admin)]);
+  const results = await Promise.all([advance(id, chef.accessToken), advance(id, admin)]);
   expect(results.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([200, 409]);
 });
 
 it("shows the Fulfillment Team its queue, oldest first, with the open requests only", async () => {
-  const queue = (await c.get(`${base()}/services/${serviceId}/queue`, chef.cookie)).json() as {
+  const queue = (await c.get(`${base()}/services/${serviceId}/queue`, chef.accessToken)).json() as {
     status: string;
     createdAt: string;
   }[];
@@ -289,19 +303,29 @@ it("shows the Fulfillment Team its queue, oldest first, with the open requests o
   expect(queue.every((r) => r.status === "open")).toBe(true);
   const times = queue.map((r) => r.createdAt);
   expect([...times].sort((a, b) => a.localeCompare(b))).toEqual(times);
-  expect((await c.get(`${base()}/services/${serviceId}/queue`, bartender.cookie)).statusCode).toBe(
+  expect(
+    (await c.get(`${base()}/services/${serviceId}/queue`, bartender.accessToken)).statusCode,
+  ).toBe(403);
+  expect((await c.get(`${base()}/services/${serviceId}/queue`, ana.accessToken)).statusCode).toBe(
     403,
   );
-  expect((await c.get(`${base()}/services/${serviceId}/queue`, ana.cookie)).statusCode).toBe(403);
-  expect((await c.get(`${base()}/services/${serviceId}/queue/stream`, ana.cookie)).statusCode).toBe(
-    403,
-  );
+  expect(
+    (await c.get(`${base()}/services/${serviceId}/queue/stream`, ana.accessToken)).statusCode,
+  ).toBe(403);
+});
+
+it("ends the live queue when the access token expires", async () => {
+  const token = await t.issuer.token({ email: "chef@example.com", expiresIn: 2 });
+  // The response is read to its end, so this only returns because the server closed it.
+  const res = await c.get(`${base()}/services/${serviceId}/queue/stream`, token);
+  expect(res.statusCode).toBe(200);
+  expect(res.headers["content-type"]).toBe("text/event-stream");
 });
 
 it("announces every change to whoever listens", async () => {
   const events = t.app.get(RequestEvents);
   const next = firstValueFrom(events.all());
-  const res = await order(ben.cookie, [{ catalogItemId: sandwichId, quantity: 1 }]);
+  const res = await order(ben.accessToken, [{ catalogItemId: sandwichId, quantity: 1 }]);
   const request = res.json() as { id: string };
   expect(await next).toMatchObject({
     type: "created",
@@ -313,25 +337,25 @@ it("announces every change to whoever listens", async () => {
     status: "open",
   });
   const moved = firstValueFrom(events.all());
-  await advance(request.id, chef.cookie);
+  await advance(request.id, chef.accessToken);
   expect(await moved).toMatchObject({ type: "advanced", state: "Preparing" });
 });
 
 it("keeps requests visible to their owner, the account owner and staff", async () => {
   const id = (
-    (await order(ana.cookie, [{ catalogItemId: sandwichId, quantity: 1 }])).json() as {
+    (await order(ana.accessToken, [{ catalogItemId: sandwichId, quantity: 1 }])).json() as {
       id: string;
     }
   ).id;
-  expect((await c.get(`${base()}/requests/${id}`, ana.cookie)).statusCode).toBe(200);
-  expect((await c.get(`${base()}/requests/${id}`, ben.cookie)).statusCode).toBe(200);
+  expect((await c.get(`${base()}/requests/${id}`, ana.accessToken)).statusCode).toBe(200);
+  expect((await c.get(`${base()}/requests/${id}`, ben.accessToken)).statusCode).toBe(200);
   expect((await c.get(`${base()}/requests/${id}`, admin)).statusCode).toBe(200);
-  expect((await c.get(`${base()}/requests/${id}`, cy.cookie)).statusCode).toBe(404);
+  expect((await c.get(`${base()}/requests/${id}`, cy.accessToken)).statusCode).toBe(404);
   expect((await c.get(`/organizations/${orgB.id}/requests/${id}`, adminB)).statusCode).toBe(404);
-  const mine = (await c.get("/me/requests", ana.cookie)).json() as { personId: string }[];
+  const mine = (await c.get("/me/requests", ana.accessToken)).json() as { personId: string }[];
   expect(mine.length).toBeGreaterThan(3);
   expect(mine.every((r) => r.personId === ana.personId)).toBe(true);
-  expect((await c.get(`${base()}/requests`, ana.cookie)).statusCode).toBe(403);
+  expect((await c.get(`${base()}/requests`, ana.accessToken)).statusCode).toBe(403);
   const open = (
     await c.get(`${base()}/requests?status=open&serviceId=${serviceId}`, admin)
   ).json() as {

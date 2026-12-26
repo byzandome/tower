@@ -19,30 +19,14 @@ export function invitationsRoutes(invitations: InvitationsService): Route[] {
           invitedBy: session.user.id,
         }),
     }),
-    // For someone without an account: the invitation token proves control of the email.
+    // Needs a Keycloak account with the invited email; the first acceptance creates the Person.
     route({
       method: "POST",
       path: "/invitations/accept",
-      anonymous: true,
+      identityOnly: true,
       rateLimit: [{ name: "invitations-accept", limit: 20, windowSeconds: 600 }],
-      body: strict({
-        token: z.string(),
-        name: z.string().min(1).max(120),
-        password: z.string().min(12).max(128),
-      }),
-      handler: ({ body }) => invitations.acceptAsNewPerson(body),
-    }),
-    // For someone already signed in whose email matches the invitation.
-    route({
-      method: "POST",
-      path: "/invitations/join",
       body: strict({ token: z.string() }),
-      handler: ({ body, session }) =>
-        invitations.acceptAsSignedIn({
-          token: body.token,
-          personId: session.user.id,
-          personEmail: session.user.email,
-        }),
+      handler: ({ body, identity }) => invitations.accept(identity, body.token),
     }),
   ];
 }

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it, type MockInstance, vi } from "vitest";
-import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
 import { LOCALES, renderNotification, t as translate } from "../i18n/i18n.ts";
@@ -13,7 +13,7 @@ let c: ReturnType<typeof createClient>;
 let org: TestOrganization;
 let admin: string;
 let acme: string;
-let ana: { personId: string; cookie: string };
+let ana: { personId: string; accessToken: string };
 let send: MockInstance<PushProvider["send"]>;
 
 const base = () => `/organizations/${org.id}`;
@@ -27,7 +27,7 @@ beforeAll(async () => {
   c = createClient(t);
   send = vi.spyOn(t.app.push, "send");
   org = await c.newOrganization("alpha");
-  admin = (await c.onboard(org, "admin@example.com")).cookie;
+  admin = (await c.onboard(org, "admin@example.com")).accessToken;
   acme = (
     (
       await c.post(`${base()}/client-accounts`, { name: "Acme", kind: "company" }, admin)
@@ -36,14 +36,10 @@ beforeAll(async () => {
     }
   ).id;
   await invite("ana@example.com");
-  const accepted = await c.post("/invitations/accept", {
-    token: c.tokenFor("ana@example.com"),
-    name: "Ana",
-    password: PASSWORD,
-  });
+  const accepted = await c.accept("ana@example.com", "Ana");
   ana = {
     personId: (accepted.json() as { personId: string }).personId,
-    cookie: await c.signIn("ana@example.com"),
+    accessToken: await c.signIn("ana@example.com"),
   };
 }, 180_000);
 
@@ -53,13 +49,7 @@ afterAll(async () => {
 });
 
 it("has every message in both languages", () => {
-  const mails = [
-    "auth.reset_password",
-    "auth.verify_email",
-    "auth.magic_link",
-    "invitation.organization",
-    "invitation.client_account",
-  ];
+  const mails = ["invitation.organization", "invitation.client_account"];
   const notices = [
     "request.advanced",
     "request.delivered",
@@ -84,7 +74,7 @@ it("has every message in both languages", () => {
 
 it("writes an invitation in the organization's language and identifies it", async () => {
   expect((await c.put(`${base()}/locale`, { locale: "fr" }, admin)).statusCode).toBe(400);
-  expect((await c.put(`${base()}/locale`, { locale: "es" }, ana.cookie)).statusCode).toBe(403);
+  expect((await c.put(`${base()}/locale`, { locale: "es" }, ana.accessToken)).statusCode).toBe(403);
   expect((await c.put(`${base()}/locale`, { locale: "es" }, admin)).json()).toEqual({
     id: org.id,
     defaultLocale: "es",
@@ -119,33 +109,31 @@ it("writes an invitation in the organization's language and identifies it", asyn
 
 it("writes to a person in the language of their account, not the organization's", async () => {
   // Ana's account is in English while the organization defaults to Spanish.
-  expect((await c.get("/me", ana.cookie)).json()).toMatchObject({ locale: "en" });
-  await c.post("/api/auth/sign-in/magic-link", { email: "ana@example.com" });
-  await vi.waitFor(() =>
-    expect(mailTo("ana@example.com")?.subject).toBe("Your Tower sign-in link"),
-  );
-  expect(mailTo("ana@example.com")?.headers?.["X-Tower-Kind"]).toBe("auth.magic_link");
+  expect((await c.get("/me", ana.accessToken)).json()).toMatchObject({ locale: "en" });
+  const inviteAna = () =>
+    c.post(`${base()}/invitations`, { email: "ana@example.com", roleId: org.adminRoleId }, admin);
+  expect((await inviteAna()).statusCode).toBe(201);
+  expect(mailTo("ana@example.com")?.subject).toBe("You are invited to alpha on Tower");
+  expect(mailTo("ana@example.com")?.headers?.["X-Tower-Kind"]).toBe("invitation.organization");
 
-  expect((await c.put("/me/locale", { locale: "fr" }, ana.cookie)).statusCode).toBe(400);
-  expect((await c.put("/me/locale", { locale: "es" }, ana.cookie)).json()).toEqual({
+  expect((await c.put("/me/locale", { locale: "fr" }, ana.accessToken)).statusCode).toBe(400);
+  expect((await c.put("/me/locale", { locale: "es" }, ana.accessToken)).json()).toEqual({
     locale: "es",
   });
-  expect((await c.get("/me", ana.cookie)).json()).toMatchObject({ locale: "es" });
-  await c.post("/api/auth/sign-in/magic-link", { email: "ana@example.com" });
-  await vi.waitFor(() =>
-    expect(mailTo("ana@example.com")?.subject).toBe("Tu enlace de acceso a Tower"),
-  );
-  // The magic link is a secret: it is in the text and never in the log.
+  expect((await c.get("/me", ana.accessToken)).json()).toMatchObject({ locale: "es" });
+  expect((await inviteAna()).statusCode).toBe(201);
+  expect(mailTo("ana@example.com")?.subject).toBe("Te han invitado a alpha en Tower");
+  // The link is a secret: it is in the text and never in the log.
   const sent = mailTo("ana@example.com")!;
   const logged = await handle.db.messages.findFirst({
     where: { id: sent.headers!["X-Tower-Message-Id"]! },
   });
   expect(logged).toMatchObject({
-    kind: "auth.magic_link",
+    kind: "invitation.organization",
     locale: "es",
     personId: ana.personId,
-    data: {},
   });
+  expect(JSON.stringify(logged)).not.toContain(c.tokenFor("ana@example.com"));
 });
 
 it("keeps one id for the inbox item, the push and the log, each in its own language", async () => {
@@ -153,7 +141,7 @@ it("keeps one id for the inbox item, the push and the log, each in its own langu
   await c.put(
     "/me/devices",
     { platform: "ios", token: "ana-phone-token", locale: "en" },
-    ana.cookie,
+    ana.accessToken,
   );
   send.mockClear();
   const notifications$ = t.app.get(NotificationsService);
@@ -174,7 +162,7 @@ it("keeps one id for the inbox item, the push and the log, each in its own langu
     data: { messageId, kind: "request.advanced", state: "Preparing" },
   });
 
-  const inbox = (await c.get("/me/notifications", ana.cookie)).json() as {
+  const inbox = (await c.get("/me/notifications", ana.accessToken)).json() as {
     id: string;
     kind: string;
     data: Record<string, string>;
@@ -196,13 +184,13 @@ it("keeps one id for the inbox item, the push and the log, each in its own langu
 
 it("rewrites the inbox when the language changes, keeping kind and data", async () => {
   const read = async () =>
-    (await c.get("/me/notifications?limit=1", ana.cookie)).json() as {
+    (await c.get("/me/notifications?limit=1", ana.accessToken)).json() as {
       title: string;
       kind: string;
       data: Record<string, string>;
     }[];
   const [spanish] = await read();
-  await c.put("/me/locale", { locale: "en" }, ana.cookie);
+  await c.put("/me/locale", { locale: "en" }, ana.accessToken);
   const [english] = await read();
   expect(spanish!.title).toBe("Tu pedido tiene novedades");
   expect(english!.title).toBe("Your request has an update");
@@ -210,7 +198,7 @@ it("rewrites the inbox when the language changes, keeping kind and data", async 
 });
 
 it("records a failed email without failing the notification", async () => {
-  await c.put("/me/notification-preferences", { push: false, email: true }, ana.cookie);
+  await c.put("/me/notification-preferences", { push: false, email: true }, ana.accessToken);
   const mailer = t.app.mailer;
   const failing = vi.spyOn(mailer, "send").mockRejectedValueOnce(new Error("smtp down"));
   const { delivery, messageIds } = await t.app.get(NotificationsService).notify({

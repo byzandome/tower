@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { toCsv } from "./csv.ts";
 
@@ -13,7 +13,7 @@ let roomId: string;
 let cafeId: string;
 let coffeeId: string;
 let acme: string;
-let ana: { personId: string; cookie: string };
+let ana: { personId: string; accessToken: string };
 
 const base = () => `/organizations/${orgA.id}`;
 const day = (offset: number) => {
@@ -31,7 +31,7 @@ const reserve = (offset: number, from: string, to: string) =>
       startsAt: `${day(offset)}T${from}:00Z`,
       endsAt: `${day(offset)}T${to}:00Z`,
     },
-    ana.cookie,
+    ana.accessToken,
   );
 
 beforeAll(async () => {
@@ -39,8 +39,8 @@ beforeAll(async () => {
   c = createClient(t);
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
-  admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
   const post = async (url: string, body: unknown) =>
     ((await c.post(url, body, admin)).json() as { id: string }).id;
   const buildingId = await post(`${base()}/buildings`, {
@@ -97,14 +97,10 @@ beforeAll(async () => {
     { email: "ana@example.com" },
     admin,
   );
-  const accepted = await c.post("/invitations/accept", {
-    token: c.tokenFor("ana@example.com"),
-    name: "=SUM(1)",
-    password: PASSWORD,
-  });
+  const accepted = await c.accept("ana@example.com", "=SUM(1)");
   ana = {
     personId: (accepted.json() as { personId: string }).personId,
-    cookie: await c.signIn("ana@example.com"),
+    accessToken: await c.signIn("ana@example.com"),
   };
   await c.post(
     `${base()}/client-accounts/${acme}/wallet/adjustments`,
@@ -116,7 +112,7 @@ beforeAll(async () => {
   await c.post(
     `${base()}/reservations/${(second.json() as { id: string }).id}/cancel`,
     {},
-    ana.cookie,
+    ana.accessToken,
   );
   const request = await c.post(
     `${base()}/requests`,
@@ -125,7 +121,7 @@ beforeAll(async () => {
       clientAccountId: acme,
       items: [{ catalogItemId: coffeeId, quantity: 2 }],
     },
-    ana.cookie,
+    ana.accessToken,
   );
   expect(request.statusCode).toBe(201);
 }, 180_000);
@@ -208,8 +204,12 @@ it("exports credit movements, requests and the audit trail", async () => {
 });
 
 it("shows reports only to the right people and organization", async () => {
-  expect((await c.get(`${base()}/reports/dashboard?${window()}`, ana.cookie)).statusCode).toBe(403);
-  expect((await c.get(`${base()}/reports/audit.csv?${window()}`, ana.cookie)).statusCode).toBe(403);
+  expect((await c.get(`${base()}/reports/dashboard?${window()}`, ana.accessToken)).statusCode).toBe(
+    403,
+  );
+  expect((await c.get(`${base()}/reports/audit.csv?${window()}`, ana.accessToken)).statusCode).toBe(
+    403,
+  );
   expect((await c.get(`${base()}/reports/dashboard?${window()}`, adminB)).statusCode).toBe(403);
   const own = await c.get(`/organizations/${orgB.id}/reports/reservations.csv?${window()}`, adminB);
   expect(own.body.trim().split("\r\n")).toHaveLength(1); // header only: nothing leaks across organizations

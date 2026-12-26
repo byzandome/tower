@@ -22,12 +22,12 @@ beforeAll(async () => {
   c = createClient(t);
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
-  admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
   const viewerRole = await handle.db.roles.create({
     data: { organizationId: orgA.id, name: "Viewer", permissions: ["buildings.view"] },
   });
-  viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).cookie;
+  viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).accessToken;
   const created = await c.post(base(), newBuilding, admin);
   expect(created.statusCode).toBe(201);
   buildingId = (created.json() as { id: string }).id;

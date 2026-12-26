@@ -5,7 +5,7 @@ Planning only. No code is carried over from the system Tower recreates; its beha
 ## Target layout
 
 ```
-apps/api        Bun, REST/OpenAPI, Better Auth, pg-boss
+apps/api        Bun, REST/OpenAPI, Keycloak access tokens, pg-boss
 apps/web        Next.js, client-facing
 apps/admin      Next.js, administrators and staff (responsive)
 apps/ios        SwiftUI + TCA, iOS 18+
@@ -29,7 +29,7 @@ Local development: Docker Compose (postgres, mailpit, S3-compatible storage via 
 - Validate Tailwind class sorting under `bun fmt` once the Next.js apps exist.
 
 ### Phase 1: core (v1)
-1. **Identity and organizations**: Better Auth, **Invitations**, **Access Requests**, **Roles** with editable permissions, **Consent** and **Privacy Notices**, **Audit Records**.
+1. **Identity and organizations**: Keycloak (ADR 0018), **Invitations**, **Access Requests**, **Roles** with editable permissions, **Consent** and **Privacy Notices**, **Audit Records**.
 2. **Structure**: **Organizations**, **Buildings** (type, time zone, hours, closures), **Floors**, **Client Accounts** and **Members**.
 3. **Catalog**: **Services**, **Resources**, **Catalog Items** with stock and scheduled reset, **Cancellation Policies**, custom fields.
 4. **Booking**: **Reservations** with the overlap guarantee, **Access Passes**, reception validation in admin.

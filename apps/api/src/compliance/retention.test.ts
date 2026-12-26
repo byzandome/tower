@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
 import { JobsService } from "../jobs/jobs.service.ts";
@@ -14,7 +14,7 @@ let orgB: TestOrganization;
 let admin: string;
 let adminB: string;
 let buildingId: string;
-let ana: { personId: string; cookie: string };
+let ana: { personId: string; accessToken: string };
 
 const base = () => `/organizations/${orgA.id}`;
 const system = { kind: "system" } as const;
@@ -32,8 +32,8 @@ beforeAll(async () => {
   retention = t.app.get(RetentionService);
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
-  admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
   const post = async (url: string, body: unknown) =>
     ((await c.post(url, body, admin)).json() as { id: string }).id;
   buildingId = await post(`${base()}/buildings`, {
@@ -91,14 +91,10 @@ beforeAll(async () => {
     { email: "ana@example.com" },
     admin,
   );
-  const accepted = await c.post("/invitations/accept", {
-    token: c.tokenFor("ana@example.com"),
-    name: "Ana",
-    password: PASSWORD,
-  });
+  const accepted = await c.accept("ana@example.com", "Ana");
   ana = {
     personId: (accepted.json() as { personId: string }).personId,
-    cookie: await c.signIn("ana@example.com"),
+    accessToken: await c.signIn("ana@example.com"),
   };
   await c.post(
     `${base()}/client-accounts/${acme}/wallet/adjustments`,
@@ -115,13 +111,13 @@ beforeAll(async () => {
       endsAt: `${day(2)}T11:00:00Z`,
       fields: { plate: "1234-ABC" },
     },
-    ana.cookie,
+    ana.accessToken,
   );
   expect(reserved.statusCode).toBe(201);
   const asked = await c.post(
     `${base()}/requests`,
     { serviceId: valet, clientAccountId: acme, note: "Silver car", fields: { plate: "9999-ZZZ" } },
-    ana.cookie,
+    ana.accessToken,
   );
   const requestId = (asked.json() as { id: string }).id;
   await c.post(`${base()}/requests/${requestId}/advance`, {}, admin);
@@ -166,7 +162,7 @@ it("starts with the defaults and validates a new policy", async () => {
     (await c.put(`${base()}/retention/policy`, { ...valid, notificationsDays: 5 }, admin))
       .statusCode,
   ).toBe(400);
-  expect((await c.put(`${base()}/retention/policy`, valid, ana.cookie)).statusCode).toBe(403);
+  expect((await c.put(`${base()}/retention/policy`, valid, ana.accessToken)).statusCode).toBe(403);
   const set = await c.put(`${base()}/retention/policy`, valid, admin);
   expect(set.statusCode).toBe(200);
   expect(set.json()).toMatchObject(valid);
@@ -195,7 +191,7 @@ it("reports what it would erase without erasing anything", async () => {
   });
   const stillThere = await handle.db.notifications.count({ where: { organizationId: orgA.id } });
   expect(stillThere).toBe(3);
-  expect((await c.post(`${base()}/retention/run`, {}, ana.cookie)).statusCode).toBe(403);
+  expect((await c.post(`${base()}/retention/run`, {}, ana.accessToken)).statusCode).toBe(403);
 });
 
 it("erases what the policy lets go and keeps what it must keep", async () => {

@@ -4,11 +4,13 @@ import { type App, createApp } from "../src/app.ts";
 import type { Env } from "../src/config/env.ts";
 import { runMigrations } from "../src/db/migrations.ts";
 import type { Mailer } from "../src/mail/mailer.ts";
+import { type Issuer, startIssuer } from "./issuer.ts";
 
 export interface TestApp {
   app: App;
   mails: Parameters<Mailer["send"]>[0][];
   databaseUrl: string;
+  issuer: Issuer;
   stop(): Promise<void>;
 }
 
@@ -20,17 +22,19 @@ export async function startTestApp(): Promise<TestApp> {
   const databaseUrl = container.getConnectionUri();
   await runMigrations(databaseUrl, fileURLToPath(new URL("../prisma/migrations", import.meta.url)));
 
+  const issuer = await startIssuer();
   const mails: TestApp["mails"] = [];
   const env: Env = {
     port: 0,
     databaseUrl,
-    authSecret: "test-secret-test-secret-test-secret-0000",
-    publicUrl: "http://localhost:3000",
+    accessPassSecret: "test-secret-test-secret-test-secret-0000",
+    oidcIssuer: issuer.url,
+    oidcAudience: "tower-api",
+    oidcJwksUri: `${issuer.url}/protocol/openid-connect/certs`,
+    keycloakAdmin: issuer.admin,
     appUrl: "http://localhost:3002",
-    webOrigins: ["http://localhost:3001"],
     smtpUrl: "smtp://unused",
     mailFrom: "Tower <no-reply@tower.test>",
-    passkeyRpId: "localhost",
     jobsEnabled: false,
     trustProxy: false,
   };
@@ -40,8 +44,10 @@ export async function startTestApp(): Promise<TestApp> {
     app,
     mails,
     databaseUrl,
+    issuer,
     stop: async () => {
       await app.close();
+      await issuer.stop();
       await container.stop();
     },
   };

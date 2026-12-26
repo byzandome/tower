@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
 
@@ -28,16 +28,16 @@ beforeAll(async () => {
   c = createClient(t);
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
-  admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
   const viewerRole = await handle.db.roles.create({
     data: { organizationId: orgA.id, name: "Viewer", permissions: ["access_requests.view"] },
   });
-  viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).cookie;
+  viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).accessToken;
 
   const building = (name: string) => ({ name, type: "office", timeZone: "UTC" });
-  const post = async (url: string, body: unknown, cookie: string) =>
-    ((await c.post(url, body, cookie)).json() as { id: string }).id;
+  const post = async (url: string, body: unknown, accessToken: string) =>
+    ((await c.post(url, body, accessToken)).json() as { id: string }).id;
   buildingId = await post(`/organizations/${orgA.id}/buildings`, building("Torre"), admin);
   otherBuildingId = await post(`/organizations/${orgA.id}/buildings`, building("Anexo"), admin);
   accountId = await post(
@@ -118,11 +118,7 @@ it("approves by inviting the person to the account, who then joins as a Member",
   expect(res.statusCode).toBe(204);
   expect(t.mails.some((m) => m.to === "ana@example.com")).toBe(true);
 
-  const accepted = await c.post("/invitations/accept", {
-    token: c.tokenFor("ana@example.com"),
-    name: "Ana",
-    password: PASSWORD,
-  });
+  const accepted = await c.accept("ana@example.com", "Ana");
   expect(accepted.statusCode).toBe(201);
   const detail = (
     await c.get(`/organizations/${orgA.id}/client-accounts/${accountId}`, admin)

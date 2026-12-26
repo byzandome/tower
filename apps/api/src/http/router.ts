@@ -1,17 +1,15 @@
 import { z } from "zod";
 import type { Permission } from "../access/permissions.ts";
-import type { Auth } from "../auth/auth.ts";
+import type { AccessTokens, Identity } from "../auth/access-tokens.ts";
 import type { Database } from "../db/client.ts";
 import type { RateLimiter } from "../rate-limit/rate-limiter.ts";
-import {
-  BadRequestException,
-  ForbiddenException,
-  HttpException,
-  UnauthorizedException,
-} from "./errors.ts";
+import { BadRequestException, ForbiddenException, HttpException } from "./errors.ts";
 import { Logger } from "./logger.ts";
 
-export type UserSession = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>;
+/** The Person behind the access token. */
+export interface UserSession {
+  user: { id: string };
+}
 
 export interface RateLimitRule {
   /** Names the counter, so two routes never share one. */
@@ -27,6 +25,8 @@ export interface RouteContext<P, Q, B> {
   query: Q;
   body: B;
   /** Present on every route that is not `anonymous`. */
+  identity: Identity;
+  /** Present on every route that is neither `anonymous` nor `identityOnly`. */
   session: UserSession;
   request: Request;
   ip: string;
@@ -39,8 +39,10 @@ export interface RouteSpec<P extends z.ZodType, Q extends z.ZodType, B extends z
   /** Express-style path with `:param` segments, without the host. */
   path: string;
   summary?: string;
-  /** Skips the session check. */
+  /** Needs no access token. */
   anonymous?: boolean;
+  /** Needs a valid access token, but not a Person: accepting an Invitation is what creates one. */
+  identityOnly?: boolean;
   /** Requires this permission in the Organization named by `:organizationId` (ADR 0003). */
   permission?: Permission;
   /** Limits the route; several rules may apply and the first one exceeded answers 429. */
@@ -94,7 +96,7 @@ function compile(route: Route): Compiled {
 }
 
 export interface RouterDeps {
-  auth: Auth;
+  tokens: AccessTokens;
   db: Database;
   limiter: RateLimiter;
   trustProxy: boolean;
@@ -133,9 +135,19 @@ function clientAddress(request: Request, ip: string, trustProxy: boolean) {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || ip;
 }
 
-/** Builds the `fetch` handler that serves the routes; everything under `/api/auth` belongs to Better Auth. */
+/** Builds the `fetch` handler that serves the routes. */
 export function createFetch(routes: Route[], deps: RouterDeps) {
   const compiled = routes.map(compile);
+
+  /** A Keycloak account alone gives no access: anyone can register one (ADR 0018). */
+  async function sessionOf(subject: string): Promise<UserSession> {
+    const person = await deps.db.people.findUnique({
+      where: { keycloakSub: subject },
+      select: { id: true },
+    });
+    if (!person) throw new ForbiddenException("This account does not belong to anyone in Tower");
+    return { user: person };
+  }
 
   async function permit(permission: Permission, personId: string, organizationId: string) {
     const row = await deps.db.memberships.findFirst({
@@ -180,15 +192,6 @@ export function createFetch(routes: Route[], deps: RouterDeps) {
 
   return async function fetch(request: Request, socketIp = "127.0.0.1"): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/auth")) {
-      // Better Auth reads the client address from `x-forwarded-for` only. Behind our own proxy that header
-      // is the truth; otherwise it is client input, so it is replaced by the socket address.
-      const address = clientAddress(request, socketIp, deps.trustProxy);
-      const headers = new Headers(request.headers);
-      headers.set("x-forwarded-for", address);
-      return deps.auth.handler(new Request(request, { headers }));
-    }
-
     const extra: Record<string, string> = {};
     try {
       let match: { entry: Compiled; values: RegExpExecArray } | undefined;
@@ -212,11 +215,9 @@ export function createFetch(routes: Route[], deps: RouterDeps) {
       const { spec } = match.entry.route;
       const ip = clientAddress(request, socketIp, deps.trustProxy);
 
-      let session: UserSession | undefined;
-      if (!spec.anonymous) {
-        session = (await deps.auth.api.getSession({ headers: request.headers })) ?? undefined;
-        if (!session) throw new UnauthorizedException();
-      }
+      const identity = spec.anonymous ? undefined : await deps.tokens.identify(request);
+      const session =
+        identity && !spec.identityOnly ? await sessionOf(identity.subject) : undefined;
 
       const rawParams = Object.fromEntries(
         match.entry.names.map((name, i) => [name, decodeURIComponent(match.values[i + 1]!)]),
@@ -239,6 +240,7 @@ export function createFetch(routes: Route[], deps: RouterDeps) {
         params,
         query,
         body,
+        identity: identity as Identity,
         session: session as UserSession,
         request,
         ip,

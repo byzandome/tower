@@ -1,45 +1,24 @@
-import { hashPassword } from "better-auth/crypto";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
+import type { TokenOptions } from "../../test/issuer.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;
+let c: ReturnType<typeof createClient>;
+let org: TestOrganization;
 
-const PASSWORD = "correct horse battery staple";
-
-async function addPerson(email: string, verified: boolean) {
-  const person = await handle.db.people.create({
-    data: { name: "Ana", email, emailVerified: verified },
-  });
-  await handle.db.accounts.create({
-    data: {
-      accountId: person!.id,
-      providerId: "credential",
-      userId: person!.id,
-      password: await hashPassword(PASSWORD),
-    },
-  });
-  return person!;
-}
-
-const jsonHeaders = {
-  "content-type": "application/json",
-  origin: "http://localhost:3001",
-};
-const post = (url: string, payload: unknown, headers: Record<string, string> = {}) =>
-  t.app.inject({
-    method: "POST",
-    url,
-    payload: JSON.stringify(payload),
-    headers: { ...jsonHeaders, ...headers },
-  });
+const EMAIL = "ana@example.com";
+const me = async (options: Partial<TokenOptions> = {}) =>
+  c.get("/me", await t.issuer.token({ email: EMAIL, ...options }));
 
 beforeAll(async () => {
   t = await startTestApp();
   handle = createDb(t.databaseUrl);
-  await addPerson("verified@example.com", true);
-  await addPerson("pending@example.com", false);
+  c = createClient(t);
+  org = await c.newOrganization("alpha");
+  await c.onboard(org, EMAIL);
 }, 120_000);
 
 afterAll(async () => {
@@ -47,61 +26,39 @@ afterAll(async () => {
   await t?.stop();
 });
 
-it("has no open sign-up", async () => {
-  const res = await post("/api/auth/sign-up/email", {
-    name: "Eve",
-    email: "eve@example.com",
-    password: PASSWORD,
+it("serves protected routes to the Person behind a valid access token", async () => {
+  const res = await me();
+  expect(res.statusCode).toBe(200);
+  expect(res.json()).toMatchObject({ email: EMAIL });
+});
+
+it("rejects a request without a usable token", async () => {
+  expect((await c.get("/me")).statusCode).toBe(401);
+  expect((await c.get("/me", "not-a-token")).statusCode).toBe(401);
+  const basic = await t.app.inject({
+    method: "GET",
+    url: "/me",
+    headers: { authorization: "Basic YTpi" },
   });
-  expect(res.statusCode).toBeGreaterThanOrEqual(400);
-  const rows = await handle.db.people.findMany({ where: { email: "eve@example.com" } });
-  expect(rows).toHaveLength(0);
+  expect(basic.statusCode).toBe(401);
 });
 
-it("signs in a verified Person and serves protected routes with the session", async () => {
-  const signIn = await post("/api/auth/sign-in/email", {
-    email: "verified@example.com",
-    password: PASSWORD,
-  });
-  expect(signIn.statusCode).toBe(200);
-  const cookie = signIn.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
-  expect(cookie).toContain("session_token");
-
-  const me = await t.app.inject({ method: "GET", url: "/me", headers: { cookie } });
-  expect(me.statusCode).toBe(200);
-  expect(me.json()).toMatchObject({ email: "verified@example.com" });
+it("rejects a token that is forged, expired, from another realm or for another API", async () => {
+  expect((await me({ forged: true })).statusCode).toBe(401);
+  expect((await me({ expiresIn: -60 })).statusCode).toBe(401);
+  expect((await me({ issuer: "http://localhost/realms/other" })).statusCode).toBe(401);
+  expect((await me({ audience: "other-api" })).statusCode).toBe(401);
 });
 
-it("rejects protected routes without a session", async () => {
-  const res = await t.app.inject({ method: "GET", url: "/me" });
-  expect(res.statusCode).toBe(401);
+it("gives nothing to an account that belongs to no Person, and never creates one", async () => {
+  expect((await me({ email: "stranger@example.com" })).statusCode).toBe(403);
+  expect(await handle.db.people.count({ where: { email: "stranger@example.com" } })).toBe(0);
 });
 
-it("rejects a wrong password", async () => {
-  const res = await post("/api/auth/sign-in/email", {
-    email: "verified@example.com",
-    password: "nope-nope-nope",
-  });
-  expect(res.statusCode).toBe(401);
-});
-
-it("blocks an unverified Person and sends a verification email", async () => {
-  const res = await post("/api/auth/sign-in/email", {
-    email: "pending@example.com",
-    password: PASSWORD,
-  });
-  expect(res.statusCode).toBe(403);
-  await expect
-    .poll(() => t.mails.some((m) => m.to === "pending@example.com" && m.subject.includes("Verify")))
-    .toBe(true);
-});
-
-it("sends a magic link only to existing Persons and never creates one", async () => {
-  await post("/api/auth/sign-in/magic-link", { email: "stranger@example.com" });
-  await post("/api/auth/sign-in/magic-link", { email: "verified@example.com" });
-  expect(
-    t.mails.some((m) => m.to === "verified@example.com" && m.subject.includes("sign-in link")),
-  ).toBe(true);
-  const rows = await handle.db.people.findMany({ where: { email: "stranger@example.com" } });
-  expect(rows).toHaveLength(0);
+it("recognises a Person by the account, not by the email", async () => {
+  // Another account that claims the same email is a stranger...
+  expect((await me({ subject: "someone-else" })).statusCode).toBe(403);
+  // ...and the same account with a new email is still the same Person.
+  const renamed = await me({ email: "new@example.com", subject: t.issuer.subjectOf(EMAIL) });
+  expect(renamed.json()).toMatchObject({ email: EMAIL });
 });

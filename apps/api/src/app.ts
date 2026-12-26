@@ -1,4 +1,4 @@
-import { Container, inject } from "@needle-di/core";
+import { Container } from "@needle-di/core";
 import { accessRequestsRoutes } from "./access/access-requests.routes.ts";
 import { AccessRequestsService } from "./access/access-requests.service.ts";
 import { BaseRolesSync } from "./access/base-roles-sync.ts";
@@ -10,7 +10,8 @@ import { rolesRoutes } from "./access/roles.routes.ts";
 import { RolesService } from "./access/roles.service.ts";
 import { auditRoutes } from "./audit/audit.routes.ts";
 import { AuditService } from "./audit/audit.service.ts";
-import { createAuth } from "./auth/auth.ts";
+import { AccessTokens } from "./auth/access-tokens.ts";
+import { KeycloakAccounts } from "./auth/keycloak-accounts.ts";
 import { bookingRoutes } from "./booking/booking.routes.ts";
 import { BookingService } from "./booking/booking.service.ts";
 import { catalogRoutes } from "./catalog/catalog.routes.ts";
@@ -27,7 +28,7 @@ import { NewsService } from "./content/news.service.ts";
 import { creditsRoutes } from "./credits/credits.routes.ts";
 import { CreditsService } from "./credits/credits.service.ts";
 import { createDb } from "./db/client.ts";
-import { AUTH, DB, ENV, MAILER, PUSH_PROVIDER } from "./di.ts";
+import { ACCESS_TOKENS, DB, ENV, MAILER, PUSH_PROVIDER } from "./di.ts";
 import { healthRoutes } from "./health/health.routes.ts";
 import { buildOpenApiDocument } from "./http/openapi.ts";
 import { createFetch, type Route } from "./http/router.ts";
@@ -69,7 +70,6 @@ export interface InjectResponse {
   statusCode: number;
   headers: Record<string, string>;
   body: string;
-  cookies: { name: string; value: string }[];
   json(): unknown;
 }
 
@@ -106,22 +106,19 @@ export function createApp({ env, mailer }: AppOptions): App {
   container.bind({ provide: MAILER, useValue: mailer ?? createMailer(env) });
   container.bind({ provide: PUSH_PROVIDER, useValue: new LoggingPushProvider() });
   container.bind({
-    provide: AUTH,
-    useFactory: () =>
-      createAuth({
-        db: inject(DB),
-        messages: inject(Messages),
-        baseURL: env.publicUrl,
-        secret: env.authSecret,
-        trustedOrigins: env.webOrigins,
-        passkeyRpId: env.passkeyRpId,
-      }),
+    provide: ACCESS_TOKENS,
+    useValue: new AccessTokens({
+      issuer: env.oidcIssuer,
+      audience: env.oidcAudience,
+      jwksUri: env.oidcJwksUri,
+    }),
   });
   const services: (new () => unknown)[] = [
     AuditService,
     RateLimiter,
     RequestEvents,
     Messages,
+    KeycloakAccounts,
     InvitationsService,
     AccessRequestsService,
     RolesService,
@@ -149,7 +146,7 @@ export function createApp({ env, mailer }: AppOptions): App {
 
   const resolvedMailer = container.get(MAILER);
   const push = container.get(PUSH_PROVIDER);
-  const auth = container.get(AUTH);
+  const tokens = container.get(ACCESS_TOKENS);
   const limiter = get(RateLimiter);
   const events = get(RequestEvents);
   const baseRoles = get(BaseRolesSync);
@@ -178,7 +175,7 @@ export function createApp({ env, mailer }: AppOptions): App {
     ...retentionRoutes(get(RetentionService)),
     ...reportsRoutes(get(ReportsService)),
   ];
-  const handle = createFetch(routes, { auth, db, limiter, trustProxy: env.trustProxy });
+  const handle = createFetch(routes, { tokens, db, limiter, trustProxy: env.trustProxy });
   let server: ReturnType<typeof Bun.serve> | undefined;
 
   return {
@@ -187,7 +184,7 @@ export function createApp({ env, mailer }: AppOptions): App {
     fetch: handle,
     async inject({ method, url, headers, payload }) {
       const response = await handle(
-        new Request(new URL(url, env.publicUrl), {
+        new Request(new URL(url, "http://localhost"), {
           method,
           headers,
           ...(payload === undefined ? {} : { body: payload }),
@@ -198,11 +195,6 @@ export function createApp({ env, mailer }: AppOptions): App {
         statusCode: response.status,
         headers: Object.fromEntries(response.headers),
         body,
-        cookies: response.headers.getSetCookie().map((cookie) => {
-          const [pair = ""] = cookie.split(";");
-          const at = pair.indexOf("=");
-          return { name: pair.slice(0, at), value: pair.slice(at + 1) };
-        }),
         json: () => JSON.parse(body) as unknown,
       };
     },

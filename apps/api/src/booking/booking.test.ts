@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
 import { BookingService } from "./booking.service.ts";
@@ -22,9 +22,9 @@ let roomId: string;
 let hallId: string;
 let acme: string;
 let globex: string;
-let ana: { personId: string; cookie: string };
-let ben: { personId: string; cookie: string };
-let cy: { personId: string; cookie: string };
+let ana: { personId: string; accessToken: string };
+let ben: { personId: string; accessToken: string };
+let cy: { personId: string; accessToken: string };
 
 const base = () => `/organizations/${orgA.id}`;
 const day = (offset: number) => {
@@ -33,7 +33,13 @@ const day = (offset: number) => {
   return d.toISOString().slice(0, 10);
 };
 const at = (offset: number, hhmm: string) => new Date(`${day(offset)}T${hhmm}:00Z`);
-const reserve = (cookie: string, resourceId: string, start: Date, end: Date, extra: object = {}) =>
+const reserve = (
+  accessToken: string,
+  resourceId: string,
+  start: Date,
+  end: Date,
+  extra: object = {},
+) =>
   c.post(
     `${base()}/reservations`,
     {
@@ -43,17 +49,16 @@ const reserve = (cookie: string, resourceId: string, start: Date, end: Date, ext
       endsAt: end.toISOString(),
       ...extra,
     },
-    cookie,
+    accessToken,
   );
 
 async function newMember(email: string, account: string) {
   await c.post(`${base()}/client-accounts/${account}/invitations`, { email }, admin);
-  const res = await c.post("/invitations/accept", {
-    token: c.tokenFor(email),
-    name: email.split("@")[0],
-    password: PASSWORD,
-  });
-  return { personId: (res.json() as { personId: string }).personId, cookie: await c.signIn(email) };
+  const res = await c.accept(email);
+  return {
+    personId: (res.json() as { personId: string }).personId,
+    accessToken: await c.signIn(email),
+  };
 }
 
 beforeAll(async () => {
@@ -64,13 +69,13 @@ beforeAll(async () => {
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
   const a = await c.onboard(orgA, "admin-a@example.com");
-  admin = a.cookie;
+  admin = a.accessToken;
   adminPersonId = a.personId;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
   const receptionRole = await handle.db.roles.create({
     data: { organizationId: orgA.id, name: "Reception", permissions: ["reservations.validate"] },
   });
-  reception = (await c.onboard(orgA, "reception@example.com", receptionRole!.id)).cookie;
+  reception = (await c.onboard(orgA, "reception@example.com", receptionRole!.id)).accessToken;
 
   const post = async (url: string, body: unknown) =>
     ((await c.post(url, body, admin)).json() as { id: string }).id;
@@ -145,14 +150,14 @@ afterAll(async () => {
 const fields = { fields: { attendees: 4 } };
 
 it("books a slot and prices it from the service", async () => {
-  const res = await reserve(ana.cookie, roomId, at(3, "10:00"), at(3, "11:00"), fields);
+  const res = await reserve(ana.accessToken, roomId, at(3, "10:00"), at(3, "11:00"), fields);
   expect(res.statusCode).toBe(201);
   expect(res.json()).toMatchObject({ creditsCost: 4, status: "confirmed", exclusive: true });
 });
 
 it("enforces the booking rules", async () => {
   const bad = async (start: Date, end: Date, extra: object = fields) =>
-    (await reserve(ana.cookie, roomId, start, end, extra)).statusCode;
+    (await reserve(ana.accessToken, roomId, start, end, extra)).statusCode;
   expect(await bad(at(3, "13:00"), at(3, "13:45"))).toBe(400); // not a multiple of the slot
   expect(await bad(at(3, "13:00"), at(3, "15:30"))).toBe(400); // five slots, max four
   expect(await bad(new Date(Date.now() + 10 * 60_000), new Date(Date.now() + 40 * 60_000))).toBe(
@@ -168,8 +173,12 @@ it("enforces the booking rules", async () => {
     400,
   );
   expect(
-    (await reserve(ana.cookie, roomId, at(3, "13:00"), at(3, "14:00"), { ...fields, seats: 2 }))
-      .statusCode,
+    (
+      await reserve(ana.accessToken, roomId, at(3, "13:00"), at(3, "14:00"), {
+        ...fields,
+        seats: 2,
+      })
+    ).statusCode,
   ).toBe(400);
 });
 
@@ -180,21 +189,21 @@ it("respects building closures", async () => {
     admin,
   );
   expect(
-    (await reserve(ana.cookie, roomId, at(6, "10:00"), at(6, "11:00"), fields)).statusCode,
+    (await reserve(ana.accessToken, roomId, at(6, "10:00"), at(6, "11:00"), fields)).statusCode,
   ).toBe(400);
 });
 
 it("only lets Members of an account that serves the building book", async () => {
   expect(
     (
-      await reserve(cy.cookie, roomId, at(4, "10:00"), at(4, "11:00"), {
+      await reserve(cy.accessToken, roomId, at(4, "10:00"), at(4, "11:00"), {
         ...fields,
         clientAccountId: globex,
       })
     ).statusCode,
   ).toBe(403);
   expect(
-    (await reserve(cy.cookie, roomId, at(4, "10:00"), at(4, "11:00"), fields)).statusCode,
+    (await reserve(cy.accessToken, roomId, at(4, "10:00"), at(4, "11:00"), fields)).statusCode,
   ).toBe(403); // not Acme's member
   expect((await reserve(adminB, roomId, at(4, "10:00"), at(4, "11:00"), fields)).statusCode).toBe(
     403,
@@ -219,18 +228,18 @@ it("only lets Members of an account that serves the building book", async () => 
 it("never double-books an exclusive resource, buffer included, even under concurrency", async () => {
   // Room A is held 10:00-11:00 on day 3, plus a ten-minute buffer.
   expect(
-    (await reserve(ben.cookie, roomId, at(3, "10:30"), at(3, "11:00"), fields)).statusCode,
+    (await reserve(ben.accessToken, roomId, at(3, "10:30"), at(3, "11:00"), fields)).statusCode,
   ).toBe(409);
   expect(
-    (await reserve(ben.cookie, roomId, at(3, "11:00"), at(3, "11:30"), fields)).statusCode,
+    (await reserve(ben.accessToken, roomId, at(3, "11:00"), at(3, "11:30"), fields)).statusCode,
   ).toBe(409); // inside the buffer
   expect(
-    (await reserve(ben.cookie, roomId, at(3, "11:10"), at(3, "11:40"), fields)).statusCode,
+    (await reserve(ben.accessToken, roomId, at(3, "11:10"), at(3, "11:40"), fields)).statusCode,
   ).toBe(201);
 
   const race = await Promise.all(
     Array.from({ length: 6 }, () =>
-      reserve(ben.cookie, roomId, at(5, "14:00"), at(5, "15:00"), fields),
+      reserve(ben.accessToken, roomId, at(5, "14:00"), at(5, "15:00"), fields),
     ),
   );
   expect(race.filter((r) => r.statusCode === 201)).toHaveLength(1);
@@ -251,25 +260,41 @@ it("is guarded by PostgreSQL itself, not only by the service", async () => {
 
 it("counts seats on a shared resource, even under concurrency", async () => {
   expect(
-    (await reserve(ana.cookie, hallId, at(7, "10:00"), at(7, "11:00"), { ...fields, seats: 6 }))
-      .statusCode,
+    (
+      await reserve(ana.accessToken, hallId, at(7, "10:00"), at(7, "11:00"), {
+        ...fields,
+        seats: 6,
+      })
+    ).statusCode,
   ).toBe(201);
   expect(
-    (await reserve(ben.cookie, hallId, at(7, "10:30"), at(7, "11:30"), { ...fields, seats: 5 }))
-      .statusCode,
+    (
+      await reserve(ben.accessToken, hallId, at(7, "10:30"), at(7, "11:30"), {
+        ...fields,
+        seats: 5,
+      })
+    ).statusCode,
   ).toBe(409);
   expect(
-    (await reserve(ben.cookie, hallId, at(7, "10:30"), at(7, "11:30"), { ...fields, seats: 4 }))
-      .statusCode,
+    (
+      await reserve(ben.accessToken, hallId, at(7, "10:30"), at(7, "11:30"), {
+        ...fields,
+        seats: 4,
+      })
+    ).statusCode,
   ).toBe(201);
   expect(
-    (await reserve(ben.cookie, hallId, at(7, "10:00"), at(7, "11:00"), { ...fields, seats: 11 }))
-      .statusCode,
+    (
+      await reserve(ben.accessToken, hallId, at(7, "10:00"), at(7, "11:00"), {
+        ...fields,
+        seats: 11,
+      })
+    ).statusCode,
   ).toBe(400);
 
   const race = await Promise.all(
     Array.from({ length: 4 }, () =>
-      reserve(ben.cookie, hallId, at(8, "10:00"), at(8, "11:00"), { ...fields, seats: 4 }),
+      reserve(ben.accessToken, hallId, at(8, "10:00"), at(8, "11:00"), { ...fields, seats: 4 }),
     ),
   );
   expect(race.filter((r) => r.statusCode === 201)).toHaveLength(2);
@@ -277,7 +302,7 @@ it("counts seats on a shared resource, even under concurrency", async () => {
 
 it("shows busy intervals without names, only to people tied to the organization", async () => {
   const url = `${base()}/resources/${roomId}/busy?from=${at(3, "00:00").toISOString()}&to=${at(4, "00:00").toISOString()}`;
-  const res = await c.get(url, ben.cookie);
+  const res = await c.get(url, ben.accessToken);
   expect(res.statusCode).toBe(200);
   expect(JSON.stringify(res.json())).not.toContain("ana");
   expect((res.json() as unknown[]).length).toBeGreaterThanOrEqual(1);
@@ -286,22 +311,22 @@ it("shows busy intervals without names, only to people tied to the organization"
 
 it("refunds by the cancellation tiers and frees the slot", async () => {
   const made = (
-    await reserve(ana.cookie, roomId, at(9, "10:00"), at(9, "11:00"), fields)
+    await reserve(ana.accessToken, roomId, at(9, "10:00"), at(9, "11:00"), fields)
   ).json() as { id: string };
-  expect((await c.post(`${base()}/reservations/${made.id}/cancel`, {}, cy.cookie)).statusCode).toBe(
-    403,
-  );
-  const cancelled = await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ana.cookie);
+  expect(
+    (await c.post(`${base()}/reservations/${made.id}/cancel`, {}, cy.accessToken)).statusCode,
+  ).toBe(403);
+  const cancelled = await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ana.accessToken);
   expect(cancelled.json()).toMatchObject({ status: "cancelled", creditsRefunded: 4 }); // 100%: days ahead
   expect(
-    (await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ana.cookie)).statusCode,
+    (await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ana.accessToken)).statusCode,
   ).toBe(409);
   expect(
-    (await reserve(ben.cookie, roomId, at(9, "10:00"), at(9, "11:00"), fields)).statusCode,
+    (await reserve(ben.accessToken, roomId, at(9, "10:00"), at(9, "11:00"), fields)).statusCode,
   ).toBe(201);
 
   const start = at(10, "10:00");
-  const next = (await reserve(ana.cookie, roomId, start, at(10, "11:00"), fields)).json() as {
+  const next = (await reserve(ana.accessToken, roomId, start, at(10, "11:00"), fields)).json() as {
     id: string;
   };
   const threeHours = new Date(start.getTime() - 3 * 3_600_000);
@@ -309,14 +334,14 @@ it("refunds by the cancellation tiers and frees the slot", async () => {
     creditsRefunded: 2,
   }); // 50%
   const late = (
-    await reserve(ana.cookie, roomId, at(11, "10:00"), at(11, "11:00"), fields)
+    await reserve(ana.accessToken, roomId, at(11, "10:00"), at(11, "11:00"), fields)
   ).json() as { id: string };
   const oneHour = new Date(at(11, "10:00").getTime() - 3_600_000);
   expect(await booking.cancel(orgA.id, adminPersonId, late.id, oneHour)).toMatchObject({
     creditsRefunded: 0,
   }); // staff may cancel
   const started = (
-    await reserve(ana.cookie, roomId, at(12, "10:00"), at(12, "11:00"), fields)
+    await reserve(ana.accessToken, roomId, at(12, "10:00"), at(12, "11:00"), fields)
   ).json() as { id: string };
   await expect(
     booking.cancel(orgA.id, ana.personId, started.id, at(12, "10:30")),
@@ -325,21 +350,21 @@ it("refunds by the cancellation tiers and frees the slot", async () => {
 
 it("lets the Account Owner cancel a colleague's reservation", async () => {
   const made = (
-    await reserve(ana.cookie, roomId, at(13, "10:00"), at(13, "11:00"), fields)
+    await reserve(ana.accessToken, roomId, at(13, "10:00"), at(13, "11:00"), fields)
   ).json() as { id: string };
   expect(
-    (await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ben.cookie)).statusCode,
+    (await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ben.accessToken)).statusCode,
   ).toBe(200);
 });
 
 it("issues short-lived access passes that reception validates once", async () => {
   const start = at(3, "10:00");
-  const [mine] = (await c.get("/me/reservations", ana.cookie)).json() as {
+  const [mine] = (await c.get("/me/reservations", ana.accessToken)).json() as {
     id: string;
     startsAt: string;
   }[];
   expect(mine).toBeTruthy();
-  const own = (await c.get("/me/reservations", ana.cookie)).json() as {
+  const own = (await c.get("/me/reservations", ana.accessToken)).json() as {
     id: string;
     startsAt: string;
     status: string;
@@ -349,13 +374,13 @@ it("issues short-lived access passes that reception validates once", async () =>
   )!;
   const passUrl = `${base()}/reservations/${reservation.id}/access-pass`;
 
-  expect((await c.get(passUrl, ben.cookie)).statusCode).toBe(403); // only the holder gets the code
-  const pass = (await c.get(passUrl, ana.cookie)).json() as { code: string };
+  expect((await c.get(passUrl, ben.accessToken)).statusCode).toBe(403); // only the holder gets the code
+  const pass = (await c.get(passUrl, ana.accessToken)).json() as { code: string };
   expect(pass.code).toContain(".");
 
-  const validate = (cookie: string, code: string) =>
-    c.post(`${base()}/access-passes/validate`, { code }, cookie);
-  expect((await validate(ana.cookie, pass.code)).statusCode).toBe(403); // not reception
+  const validate = (accessToken: string, code: string) =>
+    c.post(`${base()}/access-passes/validate`, { code }, accessToken);
+  expect((await validate(ana.accessToken, pass.code)).statusCode).toBe(403); // not reception
   expect((await validate(reception, pass.code)).statusCode).toBe(409); // days too early
   expect((await validate(reception, `${pass.code}x`)).statusCode).toBe(400); // forged
   expect((await validate(reception, "garbage")).statusCode).toBe(400);
@@ -401,11 +426,11 @@ it("issues short-lived access passes that reception validates once", async () =>
 
 it("refuses a pass for a cancelled reservation", async () => {
   const made = (
-    await reserve(ana.cookie, roomId, at(14, "10:00"), at(14, "11:00"), fields)
+    await reserve(ana.accessToken, roomId, at(14, "10:00"), at(14, "11:00"), fields)
   ).json() as { id: string };
-  await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ana.cookie);
+  await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ana.accessToken);
   expect(
-    (await c.get(`${base()}/reservations/${made.id}/access-pass`, ana.cookie)).statusCode,
+    (await c.get(`${base()}/reservations/${made.id}/access-pass`, ana.accessToken)).statusCode,
   ).toBe(409);
 });
 
@@ -413,8 +438,8 @@ it("lists reservations for staff with the permission only", async () => {
   expect((await c.get(`${base()}/reservations?serviceId=${serviceId}`, admin)).statusCode).toBe(
     200,
   );
-  expect((await c.get(`${base()}/reservations`, ana.cookie)).statusCode).toBe(403);
-  expect((await c.get("/me/reservations", ana.cookie)).json()).not.toEqual([]);
+  expect((await c.get(`${base()}/reservations`, ana.accessToken)).statusCode).toBe(403);
+  expect((await c.get("/me/reservations", ana.accessToken)).json()).not.toEqual([]);
 });
 
 it("reads wall-clock time in the building's zone", () => {

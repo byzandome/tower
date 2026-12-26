@@ -3,27 +3,26 @@ import { InvitationsService } from "../src/access/invitations.service.ts";
 import { OrganizationsService } from "../src/access/organizations.service.ts";
 import type { TestApp } from "./support.ts";
 
-export const PASSWORD = "a long enough password";
-const headers = { "content-type": "application/json", origin: "http://localhost:3001" };
+const headers = { "content-type": "application/json" };
 
 export interface TestOrganization {
   id: string;
   adminRoleId: string;
 }
 
-/** Small client over the in-process app: JSON requests with an optional session cookie. */
+/** Small client over the in-process app: JSON requests with an optional access token. */
 export function createClient(t: TestApp) {
   const call = (
     method: "POST" | "PUT" | "GET" | "DELETE",
     url: string,
     body?: unknown,
-    cookie?: string,
+    accessToken?: string,
   ) =>
     t.app.inject({
       method,
       url,
       payload: body === undefined ? undefined : JSON.stringify(body),
-      headers: cookie ? { ...headers, cookie } : headers,
+      headers: accessToken ? { ...headers, authorization: `Bearer ${accessToken}` } : headers,
     });
 
   const tokenFor = (email: string) =>
@@ -39,34 +38,41 @@ export function createClient(t: TestApp) {
     return { id: organization.id, adminRoleId: roles[0]!.id };
   }
 
-  async function signIn(email: string) {
-    const res = await call("POST", "/api/auth/sign-in/email", { email, password: PASSWORD });
-    expect(res.statusCode).toBe(200);
-    return res.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
-  }
+  /** What Keycloak would give the account with this email. */
+  const signIn = (email: string) => t.issuer.token({ email });
 
-  /** Invitation by the platform, accepted by the invited Person, then a session for them. */
+  /** Accepts the last Invitation sent to the email, signed in as its owner. */
+  const accept = async (email: string, name?: string) =>
+    call(
+      "POST",
+      "/invitations/accept",
+      { token: tokenFor(email) },
+      await t.issuer.token({ email, name }),
+    );
+
+  /** Invitation by the platform, accepted by the invited Person, then an access token for them. */
   async function onboard(org: TestOrganization, email: string, roleId = org.adminRoleId) {
     await t.app
       .get(InvitationsService)
       .invite({ organizationId: org.id, email, roleId, invitedBy: null });
-    const res = await call("POST", "/invitations/accept", {
-      token: tokenFor(email),
-      name: "Person",
-      password: PASSWORD,
-    });
+    const res = await accept(email, "Person");
     expect(res.statusCode).toBe(201);
-    return { personId: (res.json() as { personId: string }).personId, cookie: await signIn(email) };
+    return {
+      personId: (res.json() as { personId: string }).personId,
+      accessToken: await signIn(email),
+    };
   }
 
   return {
-    get: (url: string, cookie?: string) => call("GET", url, undefined, cookie),
-    post: (url: string, body: unknown, cookie?: string) => call("POST", url, body, cookie),
-    put: (url: string, body: unknown, cookie?: string) => call("PUT", url, body, cookie),
-    del: (url: string, cookie?: string) => call("DELETE", url, undefined, cookie),
+    get: (url: string, accessToken?: string) => call("GET", url, undefined, accessToken),
+    post: (url: string, body: unknown, accessToken?: string) =>
+      call("POST", url, body, accessToken),
+    put: (url: string, body: unknown, accessToken?: string) => call("PUT", url, body, accessToken),
+    del: (url: string, accessToken?: string) => call("DELETE", url, undefined, accessToken),
     tokenFor,
     newOrganization,
     signIn,
+    accept,
     onboard,
   };
 }

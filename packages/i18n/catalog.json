@@ -44,30 +44,6 @@
     "en": "News",
     "es": "Noticias"
   },
-  "mail.auth.reset_password.subject": {
-    "en": "Reset your Tower password",
-    "es": "Restablece tu contraseña de Tower"
-  },
-  "mail.auth.reset_password.body": {
-    "en": "Open this link to choose a new password: {link}",
-    "es": "Abre este enlace para elegir una nueva contraseña: {link}"
-  },
-  "mail.auth.verify_email.subject": {
-    "en": "Verify your Tower email",
-    "es": "Verifica tu correo de Tower"
-  },
-  "mail.auth.verify_email.body": {
-    "en": "Open this link to verify your email: {link}",
-    "es": "Abre este enlace para verificar tu correo: {link}"
-  },
-  "mail.auth.magic_link.subject": {
-    "en": "Your Tower sign-in link",
-    "es": "Tu enlace de acceso a Tower"
-  },
-  "mail.auth.magic_link.body": {
-    "en": "Open this link to sign in: {link}",
-    "es": "Abre este enlace para entrar: {link}"
-  },
   "mail.invitation.organization.subject": {
     "en": "You are invited to {organization} on Tower",
     "es": "Te han invitado a {organization} en Tower"

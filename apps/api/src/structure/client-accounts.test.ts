@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
+import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
 
@@ -21,15 +21,11 @@ const base = () => `/organizations/${orgA.id}/client-accounts`;
 async function joinAccount(inviter: string, email: string) {
   const invited = await c.post(`${base()}/${accountId}/invitations`, { email }, inviter);
   expect(invited.statusCode).toBe(201);
-  const accepted = await c.post("/invitations/accept", {
-    token: c.tokenFor(email),
-    name: email.split("@")[0],
-    password: PASSWORD,
-  });
+  const accepted = await c.accept(email);
   expect(accepted.statusCode).toBe(201);
   return {
     personId: (accepted.json() as { personId: string }).personId,
-    cookie: await c.signIn(email),
+    accessToken: await c.signIn(email),
   };
 }
 
@@ -39,12 +35,12 @@ beforeAll(async () => {
   c = createClient(t);
   orgA = await c.newOrganization("alpha");
   orgB = await c.newOrganization("beta");
-  admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
-  adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
+  admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
+  adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
   const viewerRole = await handle.db.roles.create({
     data: { organizationId: orgA.id, name: "Viewer", permissions: ["client_accounts.view"] },
   });
-  viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).cookie;
+  viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).accessToken;
 
   const building = { name: "Torre Mirador", type: "office", timeZone: "UTC" };
   buildingA = (
@@ -118,7 +114,7 @@ it("brings Members in by invitation and lets the Account Owner invite more", asy
   ).toBe(200);
 
   // The owner has no Organization role yet can invite into their own account.
-  const second = await joinAccount(first.cookie, "second@example.com");
+  const second = await joinAccount(first.accessToken, "second@example.com");
   const detail = (await c.get(`${base()}/${accountId}`, admin)).json() as {
     members: { personId: string; role: string }[];
   };
@@ -131,15 +127,16 @@ it("brings Members in by invitation and lets the Account Owner invite more", asy
       await c.post(
         `${base()}/${accountId}/invitations`,
         { email: "third@example.com" },
-        second.cookie,
+        second.accessToken,
       )
     ).statusCode,
   ).toBe(403);
   expect(
-    (await c.del(`${base()}/${accountId}/members/${first.personId}`, second.cookie)).statusCode,
+    (await c.del(`${base()}/${accountId}/members/${first.personId}`, second.accessToken))
+      .statusCode,
   ).toBe(403);
   // …and has no way into the Organization's data.
-  expect((await c.get(base(), second.cookie)).statusCode).toBe(403);
+  expect((await c.get(base(), second.accessToken)).statusCode).toBe(403);
 });
 
 it("keeps exactly one Account Owner and protects them from removal", async () => {
