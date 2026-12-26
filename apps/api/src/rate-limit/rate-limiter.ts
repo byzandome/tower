@@ -1,6 +1,6 @@
+import { type Database, instant } from "../db/client.ts";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
-import type { Database } from "../db/client.ts";
 
 export interface Verdict {
   allowed: boolean;
@@ -19,11 +19,14 @@ export class RateLimiter {
     const windowMs = windowSeconds * 1000;
     const start = Math.floor(now.getTime() / windowMs) * windowMs;
     // One atomic upsert, so concurrent hits across instances never lose a count.
-    const [row] = await this.db.$queryRaw<{ hits: number }[]>`
+    const hit = this.db.raw.sql`
       INSERT INTO rate_limit_buckets (key, window_start, hits)
-      VALUES (${key}, ${new Date(start)}, 1)
+      VALUES (${key}, ${instant(new Date(start))}, 1)
       ON CONFLICT (key, window_start) DO UPDATE SET hits = rate_limit_buckets.hits + 1
-      RETURNING hits`;
+      RETURNING hits`
+      .returnsRow({ hits: "pg/int4@1" })
+      .build();
+    const [row] = await this.db.query(hit);
     return {
       allowed: row!.hits <= limit,
       retryAfter: Math.max(1, Math.ceil((start + windowMs - now.getTime()) / 1000)),
@@ -32,9 +35,9 @@ export class RateLimiter {
 
   /** Removes windows that are over. The longest window is a day, so a day is enough. */
   async purge(now = new Date()) {
-    const gone = await this.db.rateLimitBuckets.deleteMany({
-      where: { windowStart: { lt: new Date(now.getTime() - 86_400_000) } },
-    });
-    return gone.count;
+    const gone = await this.db.orm.public.RateLimitBuckets.where((r) =>
+      r.windowStart.lt(new Date(now.getTime() - 86_400_000)),
+    ).deleteAndCount();
+    return gone;
   }
 }

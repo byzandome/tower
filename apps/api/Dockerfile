@@ -10,7 +10,7 @@ RUN bun install --frozen-lockfile --filter @tower/api
 COPY packages/i18n packages/i18n
 COPY apps/api apps/api
 # Ahead-of-time compiled executables (ADR 0016): the API and the migration script, each a single file.
-# `build` generates the Prisma client first.
+# `build` emits the Prisma contract first.
 RUN cd apps/api && bun run build
 
 # The executables embed Bun and every dependency; they only need the same libc as the build image.

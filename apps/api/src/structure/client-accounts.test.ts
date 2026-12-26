@@ -37,8 +37,10 @@ beforeAll(async () => {
   orgB = await c.newOrganization("beta");
   admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
-  const viewerRole = await handle.db.roles.create({
-    data: { organizationId: orgA.id, name: "Viewer", permissions: ["client_accounts.view"] },
+  const viewerRole = await handle.db.orm.public.Roles.create({
+    organizationId: orgA.id,
+    name: "Viewer",
+    permissions: ["client_accounts.view"],
   });
   viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).accessToken;
 
@@ -92,11 +94,13 @@ it("refuses a building of another Organization, in the API and in the schema", a
   const res = await c.put(`${base()}/${accountId}/buildings`, { buildingIds: [buildingB] }, admin);
   expect(res.statusCode).toBe(404);
   await expect(
-    handle.db.clientAccountBuildings.create({
-      data: { organizationId: orgA.id, clientAccountId: accountId, buildingId: buildingB },
+    handle.db.orm.public.ClientAccountBuildings.create({
+      organizationId: orgA.id,
+      clientAccountId: accountId,
+      buildingId: buildingB,
     }),
   ).rejects.toThrow();
-  const row = await handle.db.buildings.findFirst({ where: { id: buildingB } });
+  const row = await handle.db.orm.public.Buildings.where({ id: buildingB }).first();
   expect(row?.organizationId).toBe(orgB.id);
 });
 
@@ -150,22 +154,21 @@ it("keeps exactly one Account Owner and protects them from removal", async () =>
     409,
   );
   await expect(
-    handle.db.clientAccountMembers.create({
-      data: {
-        organizationId: orgA.id,
-        clientAccountId: accountId,
-        personId: other.personId,
-        role: "owner",
-      },
+    handle.db.orm.public.ClientAccountMembers.create({
+      organizationId: orgA.id,
+      clientAccountId: accountId,
+      personId: other.personId,
+      role: "owner",
     }),
   ).rejects.toThrow();
 
   expect(
     (await c.put(`${base()}/${accountId}/owner`, { personId: other.personId }, admin)).statusCode,
   ).toBe(200);
-  const after = await handle.db.clientAccountMembers.findMany({
-    where: { clientAccountId: accountId, role: "owner" },
-  });
+  const after = await handle.db.orm.public.ClientAccountMembers.where({
+    clientAccountId: accountId,
+    role: "owner",
+  }).all();
   expect(after.map((m) => m.personId)).toEqual([other.personId]);
 
   expect((await c.del(`${base()}/${accountId}/members/${owner.personId}`, admin)).statusCode).toBe(
@@ -187,7 +190,7 @@ it("refuses to invite someone who is already a Member", async () => {
 
 it("audits every change with references only", async () => {
   const actions = (
-    await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } })
+    await handle.db.orm.public.AuditRecords.where({ organizationId: orgA.id }).all()
   ).map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([

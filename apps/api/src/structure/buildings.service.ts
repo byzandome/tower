@@ -1,9 +1,8 @@
+import { type Database, mustExist } from "../db/client.ts";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
 import { BadRequestException, ConflictException, NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
-import { clockToDate, dateToClock, dateToDay, dayToDate } from "../db/calendar.ts";
-import type { Database } from "../db/client.ts";
 import type { BuildingType } from "../db/enums.ts";
 import { isUniqueViolation } from "../db/errors.ts";
 import { isRealDay, isTimeZone } from "./time.ts";
@@ -19,9 +18,10 @@ export class BuildingsService {
   async create(scope: Scope, input: { name: string; type: BuildingType; timeZone: string }) {
     if (!isTimeZone(input.timeZone)) throw new BadRequestException("Unknown time zone");
     try {
-      return await this.db.$transaction(async (tx) => {
-        const building = await tx.buildings.create({
-          data: { organizationId: scope.organizationId, ...input },
+      return await this.db.transaction(async (tx) => {
+        const building = await tx.orm.public.Buildings.create({
+          organizationId: scope.organizationId,
+          ...input,
         });
         await this.audit.record(tx, {
           organizationId: scope.organizationId,
@@ -39,25 +39,33 @@ export class BuildingsService {
   }
 
   list(organizationId: string) {
-    return this.db.buildings.findMany({ where: { organizationId }, orderBy: { name: "asc" } });
+    return this.db.orm.public.Buildings.where({ organizationId })
+      .orderBy((r) => r.name.asc())
+      .all();
   }
 
   /** One building with its week and closed days. Never returns another Organization's building. */
   async get(organizationId: string, buildingId: string) {
     const building = await this.find(organizationId, buildingId);
     const [openingHours, closures, levels] = await Promise.all([
-      this.db.buildingOpeningHours.findMany({ where: { buildingId }, orderBy: { weekday: "asc" } }),
-      this.db.buildingClosures.findMany({ where: { buildingId }, orderBy: { day: "asc" } }),
-      this.db.floors.findMany({ where: { buildingId }, orderBy: { level: "asc" } }),
+      this.db.orm.public.BuildingOpeningHours.where({ buildingId })
+        .orderBy((r) => r.weekday.asc())
+        .all(),
+      this.db.orm.public.BuildingClosures.where({ buildingId })
+        .orderBy((r) => r.day.asc())
+        .all(),
+      this.db.orm.public.Floors.where({ buildingId })
+        .orderBy((r) => r.level.asc())
+        .all(),
     ]);
     return {
       ...building,
       openingHours: openingHours.map((hours) => ({
         ...hours,
-        opensAt: dateToClock(hours.opensAt),
-        closesAt: dateToClock(hours.closesAt),
+        opensAt: hours.opensAt,
+        closesAt: hours.closesAt,
       })),
-      closures: closures.map((closure) => ({ ...closure, day: dateToDay(closure.day) })),
+      closures: closures.map((closure) => ({ ...closure, day: closure.day })),
       floors: levels,
     };
   }
@@ -75,18 +83,18 @@ export class BuildingsService {
     if (days.some((d) => d.opensAt >= d.closesAt)) {
       throw new BadRequestException("Opening time must be before closing time");
     }
-    await this.db.$transaction(async (tx) => {
-      await tx.buildingOpeningHours.deleteMany({ where: { buildingId } });
+    await this.db.transaction(async (tx) => {
+      await tx.orm.public.BuildingOpeningHours.where({ buildingId }).deleteAndCount();
       if (days.length > 0) {
-        await tx.buildingOpeningHours.createMany({
-          data: days.map((d) => ({
+        await tx.orm.public.BuildingOpeningHours.createAndCount(
+          days.map((d) => ({
             organizationId: scope.organizationId,
             buildingId,
             weekday: d.weekday,
-            opensAt: clockToDate(d.opensAt),
-            closesAt: clockToDate(d.closesAt),
+            opensAt: d.opensAt,
+            closesAt: d.closesAt,
           })),
-        });
+        );
       }
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
@@ -103,14 +111,12 @@ export class BuildingsService {
     await this.find(scope.organizationId, buildingId);
     if (!isRealDay(input.day)) throw new BadRequestException("day must be a real date, YYYY-MM-DD");
     try {
-      return await this.db.$transaction(async (tx) => {
-        const closure = await tx.buildingClosures.create({
-          data: {
-            organizationId: scope.organizationId,
-            buildingId,
-            day: dayToDate(input.day),
-            reason: input.reason ?? null,
-          },
+      return await this.db.transaction(async (tx) => {
+        const closure = await tx.orm.public.BuildingClosures.create({
+          organizationId: scope.organizationId,
+          buildingId,
+          day: input.day,
+          reason: input.reason ?? null,
         });
         await this.audit.record(tx, {
           organizationId: scope.organizationId,
@@ -119,7 +125,7 @@ export class BuildingsService {
           subject: { type: "building", id: buildingId },
           metadata: { day: input.day },
         });
-        return { ...closure, day: dateToDay(closure.day) };
+        return { ...closure, day: closure.day };
       });
     } catch (error) {
       if (isUniqueViolation(error))
@@ -130,16 +136,19 @@ export class BuildingsService {
 
   async removeClosure(scope: Scope, buildingId: string, closureId: string) {
     await this.find(scope.organizationId, buildingId);
-    await this.db.$transaction(async (tx) => {
-      const closure = await tx.buildingClosures.findFirst({ where: { id: closureId, buildingId } });
+    await this.db.transaction(async (tx) => {
+      const closure = await tx.orm.public.BuildingClosures.where({
+        id: closureId,
+        buildingId,
+      }).first();
       if (!closure) throw new NotFoundException("Closure not found");
-      await tx.buildingClosures.delete({ where: { id: closureId } });
+      mustExist(await tx.orm.public.BuildingClosures.where({ id: closureId }).deleteFirst());
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
         actor: { kind: "person", personId: scope.actorId },
         action: "building.closure_removed",
         subject: { type: "building", id: buildingId },
-        metadata: { day: dateToDay(closure.day) },
+        metadata: { day: closure.day },
       });
     });
   }
@@ -147,9 +156,11 @@ export class BuildingsService {
   async addFloor(scope: Scope, buildingId: string, input: { name: string; level: number }) {
     await this.find(scope.organizationId, buildingId);
     try {
-      return await this.db.$transaction(async (tx) => {
-        const floor = await tx.floors.create({
-          data: { organizationId: scope.organizationId, buildingId, ...input },
+      return await this.db.transaction(async (tx) => {
+        const floor = await tx.orm.public.Floors.create({
+          organizationId: scope.organizationId,
+          buildingId,
+          ...input,
         });
         await this.audit.record(tx, {
           organizationId: scope.organizationId,
@@ -168,9 +179,10 @@ export class BuildingsService {
   }
 
   private async find(organizationId: string, buildingId: string) {
-    const building = await this.db.buildings.findFirst({
-      where: { id: buildingId, organizationId },
-    });
+    const building = await this.db.orm.public.Buildings.where({
+      id: buildingId,
+      organizationId,
+    }).first();
     if (!building) throw new NotFoundException("Building not found");
     return building;
   }

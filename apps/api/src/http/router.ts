@@ -141,20 +141,18 @@ export function createFetch(routes: Route[], deps: RouterDeps) {
 
   /** A Keycloak account alone gives no access: anyone can register one (ADR 0018). */
   async function sessionOf(subject: string): Promise<UserSession> {
-    const person = await deps.db.people.findUnique({
-      where: { keycloakSub: subject },
-      select: { id: true },
-    });
+    const person = await deps.db.orm.public.People.whereUnique({ keycloakSub: subject })
+      .select("id")
+      .first();
     if (!person) throw new ForbiddenException("This account does not belong to anyone in Tower");
     return { user: person };
   }
 
   async function permit(permission: Permission, personId: string, organizationId: string) {
-    const row = await deps.db.memberships.findFirst({
-      where: { personId, organizationId },
-      select: { role: { select: { permissions: true } } },
-    });
-    if (!row?.role.permissions.includes(permission)) throw new ForbiddenException();
+    const row = await deps.db.orm.public.Memberships.where({ personId, organizationId })
+      .include("role", (r) => r.select("permissions"))
+      .first();
+    if (!row?.role!.permissions.includes(permission)) throw new ForbiddenException();
   }
 
   async function limit(

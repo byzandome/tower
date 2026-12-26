@@ -1,3 +1,4 @@
+import { type Database, mustExist } from "../db/client.ts";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
 import {
@@ -9,7 +10,6 @@ import {
 import { InvitationsService } from "../access/invitations.service.ts";
 import type { Permission } from "../access/permissions.ts";
 import { AuditService } from "../audit/audit.service.ts";
-import type { Database } from "../db/client.ts";
 import type { ClientAccountKind } from "../db/enums.ts";
 import { isUniqueViolation } from "../db/errors.ts";
 
@@ -24,9 +24,10 @@ export class ClientAccountsService {
 
   async create(scope: Scope, input: { name: string; kind: ClientAccountKind }) {
     try {
-      return await this.db.$transaction(async (tx) => {
-        const account = await tx.clientAccounts.create({
-          data: { organizationId: scope.organizationId, ...input },
+      return await this.db.transaction(async (tx) => {
+        const account = await tx.orm.public.ClientAccounts.create({
+          organizationId: scope.organizationId,
+          ...input,
         });
         await this.audit.record(tx, {
           organizationId: scope.organizationId,
@@ -44,30 +45,31 @@ export class ClientAccountsService {
   }
 
   list(organizationId: string) {
-    return this.db.clientAccounts.findMany({ where: { organizationId }, orderBy: { name: "asc" } });
+    return this.db.orm.public.ClientAccounts.where({ organizationId })
+      .orderBy((r) => r.name.asc())
+      .all();
   }
 
   /** One account with its Buildings and Members. Never returns another Organization's account. */
   async get(organizationId: string, clientAccountId: string) {
     const account = await this.find(organizationId, clientAccountId);
     const [links, memberRows] = await Promise.all([
-      this.db.clientAccountBuildings.findMany({
-        where: { clientAccountId },
-        select: { building: { select: { id: true, name: true, type: true } } },
-        orderBy: { building: { name: "asc" } },
-      }),
-      this.db.clientAccountMembers.findMany({
-        where: { clientAccountId },
-        select: { role: true, person: { select: { id: true, name: true } } },
-        orderBy: { person: { name: "asc" } },
-      }),
+      this.db.orm.public.ClientAccountBuildings.where({ clientAccountId })
+        .include("building", (r) => r.select("id", "name", "type"))
+        .orderBy((r) => r.building.name.asc())
+        .all(),
+      this.db.orm.public.ClientAccountMembers.where({ clientAccountId })
+        .select("role")
+        .include("person", (r) => r.select("id", "name"))
+        .orderBy((r) => r.person.name.asc())
+        .all(),
     ]);
     return {
       ...account,
       buildings: links.map((link) => link.building),
       members: memberRows.map((m) => ({
-        personId: m.person.id,
-        name: m.person.name,
+        personId: m.person!.id,
+        name: m.person!.name,
         role: m.role,
       })),
     };
@@ -78,21 +80,23 @@ export class ClientAccountsService {
     await this.find(scope.organizationId, clientAccountId);
     const unique = [...new Set(buildingIds)];
     if (unique.length > 0) {
-      const found = await this.db.buildings.count({
-        where: { organizationId: scope.organizationId, id: { in: unique } },
-      });
+      const found = (
+        await this.db.orm.public.Buildings.where({ organizationId: scope.organizationId })
+          .where((r) => r.id.in(unique))
+          .aggregate((agg) => ({ total: agg.count() }))
+      ).total;
       if (found !== unique.length) throw new NotFoundException("Building not found");
     }
-    await this.db.$transaction(async (tx) => {
-      await tx.clientAccountBuildings.deleteMany({ where: { clientAccountId } });
+    await this.db.transaction(async (tx) => {
+      await tx.orm.public.ClientAccountBuildings.where({ clientAccountId }).deleteAndCount();
       if (unique.length > 0) {
-        await tx.clientAccountBuildings.createMany({
-          data: unique.map((buildingId) => ({
+        await tx.orm.public.ClientAccountBuildings.createAndCount(
+          unique.map((buildingId) => ({
             organizationId: scope.organizationId,
             clientAccountId,
             buildingId,
           })),
-        });
+        );
       }
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
@@ -108,18 +112,23 @@ export class ClientAccountsService {
   /** Makes an existing Member the Account Owner; the previous owner becomes a plain Member. */
   async setOwner(scope: Scope, clientAccountId: string, personId: string) {
     await this.find(scope.organizationId, clientAccountId);
-    await this.db.$transaction(async (tx) => {
-      const member = await tx.clientAccountMembers.findFirst({
-        where: { clientAccountId, personId },
-      });
+    await this.db.transaction(async (tx) => {
+      const member = await tx.orm.public.ClientAccountMembers.where({
+        clientAccountId,
+        personId,
+      }).first();
       if (!member) throw new BadRequestException("The person is not a member of this account");
       if (member.role === "owner") return;
       // Demote first: a partial unique index allows only one owner per account.
-      await tx.clientAccountMembers.updateMany({
-        where: { clientAccountId, role: "owner" },
-        data: { role: "member" },
-      });
-      await tx.clientAccountMembers.update({ where: { id: member.id }, data: { role: "owner" } });
+      await tx.orm.public.ClientAccountMembers.where({
+        clientAccountId,
+        role: "owner",
+      }).updateAndCount({ role: "member" });
+      mustExist(
+        await tx.orm.public.ClientAccountMembers.where({ id: member.id }).updateFirst({
+          role: "owner",
+        }),
+      );
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
         actor: { kind: "person", personId: scope.actorId },
@@ -143,14 +152,15 @@ export class ClientAccountsService {
 
   async removeMember(scope: Scope, clientAccountId: string, personId: string) {
     await this.assertCanManage(scope, clientAccountId);
-    await this.db.$transaction(async (tx) => {
-      const member = await tx.clientAccountMembers.findFirst({
-        where: { clientAccountId, personId },
-      });
+    await this.db.transaction(async (tx) => {
+      const member = await tx.orm.public.ClientAccountMembers.where({
+        clientAccountId,
+        personId,
+      }).first();
       if (!member) throw new NotFoundException("Member not found");
       if (member.role === "owner")
         throw new ConflictException("Transfer ownership before removing the Account Owner");
-      await tx.clientAccountMembers.delete({ where: { id: member.id } });
+      mustExist(await tx.orm.public.ClientAccountMembers.where({ id: member.id }).deleteFirst());
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
         actor: { kind: "person", personId: scope.actorId },
@@ -164,23 +174,29 @@ export class ClientAccountsService {
   /** The Account Owner or anyone holding `client_accounts.manage` in the Organization. */
   private async assertCanManage(scope: Scope, clientAccountId: string) {
     await this.find(scope.organizationId, clientAccountId);
-    const owner = await this.db.clientAccountMembers.findFirst({
-      where: { clientAccountId, personId: scope.actorId, role: "owner" },
-      select: { id: true },
-    });
+    const owner = await this.db.orm.public.ClientAccountMembers.where({
+      clientAccountId,
+      personId: scope.actorId,
+      role: "owner",
+    })
+      .select("id")
+      .first();
     if (owner) return;
-    const staff = await this.db.memberships.findFirst({
-      where: { personId: scope.actorId, organizationId: scope.organizationId },
-      select: { role: { select: { permissions: true } } },
-    });
+    const staff = await this.db.orm.public.Memberships.where({
+      personId: scope.actorId,
+      organizationId: scope.organizationId,
+    })
+      .include("role", (r) => r.select("permissions"))
+      .first();
     const manage: Permission = "client_accounts.manage";
-    if (!staff?.role.permissions.includes(manage)) throw new ForbiddenException();
+    if (!staff?.role!.permissions.includes(manage)) throw new ForbiddenException();
   }
 
   private async find(organizationId: string, clientAccountId: string) {
-    const account = await this.db.clientAccounts.findFirst({
-      where: { id: clientAccountId, organizationId },
-    });
+    const account = await this.db.orm.public.ClientAccounts.where({
+      id: clientAccountId,
+      organizationId,
+    }).first();
     if (!account) throw new NotFoundException("Client account not found");
     return account;
   }

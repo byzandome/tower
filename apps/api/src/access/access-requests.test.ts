@@ -30,8 +30,10 @@ beforeAll(async () => {
   orgB = await c.newOrganization("beta");
   admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
-  const viewerRole = await handle.db.roles.create({
-    data: { organizationId: orgA.id, name: "Viewer", permissions: ["access_requests.view"] },
+  const viewerRole = await handle.db.orm.public.Roles.create({
+    organizationId: orgA.id,
+    name: "Viewer",
+    permissions: ["access_requests.view"],
   });
   viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).accessToken;
 
@@ -147,7 +149,7 @@ it("rejects, and lets the same person ask again later", async () => {
 });
 
 it("audits each step without storing the requester's email", async () => {
-  const records = await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } });
+  const records = await handle.db.orm.public.AuditRecords.where({ organizationId: orgA.id }).all();
   const actions = records.map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([
@@ -159,8 +161,8 @@ it("audits each step without storing the requester's email", async () => {
   expect(
     JSON.stringify(records.filter((r) => r.action.startsWith("access_request"))),
   ).not.toContain("@");
-  const stored = await handle.db.accessRequests.findMany({
-    where: { buildingId: otherBuildingId },
-  });
+  const stored = await handle.db.orm.public.AccessRequests.where({
+    buildingId: otherBuildingId,
+  }).all();
   expect(stored).toEqual([]);
 });

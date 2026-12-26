@@ -1,3 +1,4 @@
+import { runSql } from "../../test/sql.ts";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
@@ -128,9 +129,9 @@ beforeAll(async () => {
     email: "walkin@example.com",
   });
   expect(walkIn.statusCode).toBe(202);
-  const pending = await handle.db.accessRequests.findFirst({
-    where: { email: "walkin@example.com" },
-  });
+  const pending = await handle.db.orm.public.AccessRequests.where({
+    email: "walkin@example.com",
+  }).first();
   await c.post(`${base()}/access-requests/${pending!.id}/reject`, {}, admin);
 }, 180_000);
 
@@ -172,12 +173,10 @@ it("starts with the defaults and validates a new policy", async () => {
 });
 
 it("reports what it would erase without erasing anything", async () => {
-  await handle.db.notifications.create({
-    data: {
-      organizationId: orgA.id,
-      personId: ana.personId,
-      kind: "test",
-    },
+  await handle.db.orm.public.Notifications.create({
+    organizationId: orgA.id,
+    personId: ana.personId,
+    kind: "test",
   });
   const res = await c.post(`${base()}/retention/run`, {}, admin);
   expect(res.statusCode).toBe(200);
@@ -189,13 +188,21 @@ it("reports what it would erase without erasing anything", async () => {
     reservationDetails: 1,
     requestDetails: 1,
   });
-  const stillThere = await handle.db.notifications.count({ where: { organizationId: orgA.id } });
+  const stillThere = (
+    await handle.db.orm.public.Notifications.where({ organizationId: orgA.id }).aggregate(
+      (agg) => ({ total: agg.count() }),
+    )
+  ).total;
   expect(stillThere).toBe(3);
   expect((await c.post(`${base()}/retention/run`, {}, ana.accessToken)).statusCode).toBe(403);
 });
 
 it("erases what the policy lets go and keeps what it must keep", async () => {
-  const ledgerBefore = await handle.db.ledgerEntries.count({ where: { organizationId: orgA.id } });
+  const ledgerBefore = (
+    await handle.db.orm.public.LedgerEntries.where({ organizationId: orgA.id }).aggregate(
+      (agg) => ({ total: agg.count() }),
+    )
+  ).total;
   const result = await retention.run(orgA.id, system, { dryRun: false, now: years(3) });
   expect(result).toMatchObject({
     dryRun: false,
@@ -207,23 +214,31 @@ it("erases what the policy lets go and keeps what it must keep", async () => {
   });
   expect(result.invitations).toBeGreaterThan(0);
 
-  const reservation = await handle.db.reservations.findFirst({
-    where: { organizationId: orgA.id },
-  });
+  const reservation = await handle.db.orm.public.Reservations.where({
+    organizationId: orgA.id,
+  }).first();
   expect(reservation).toMatchObject({ fields: {}, status: "confirmed", personId: ana.personId });
-  const request = await handle.db.serviceRequests.findFirst({ where: { organizationId: orgA.id } });
+  const request = await handle.db.orm.public.ServiceRequests.where({
+    organizationId: orgA.id,
+  }).first();
   expect(request).toMatchObject({ fields: {}, note: null, status: "delivered" });
-  expect(await handle.db.accessRequests.findMany({ where: { organizationId: orgA.id } })).toEqual(
+  expect(
+    await handle.db.orm.public.AccessRequests.where({ organizationId: orgA.id }).all(),
+  ).toEqual([]);
+  expect(await handle.db.orm.public.Invitations.where({ organizationId: orgA.id }).all()).toEqual(
     [],
   );
-  expect(await handle.db.invitations.findMany({ where: { organizationId: orgA.id } })).toEqual([]);
-  const ledgerAfter = await handle.db.ledgerEntries.count({ where: { organizationId: orgA.id } });
+  const ledgerAfter = (
+    await handle.db.orm.public.LedgerEntries.where({ organizationId: orgA.id }).aggregate(
+      (agg) => ({ total: agg.count() }),
+    )
+  ).total;
   expect(ledgerAfter).toBe(ledgerBefore); // the ledger is financial history
 
-  const ran = await handle.db.auditRecords.findFirst({
-    where: { organizationId: orgA.id, action: "retention.ran" },
-    take: 1,
-  });
+  const ran = await handle.db.orm.public.AuditRecords.where({
+    organizationId: orgA.id,
+    action: "retention.ran",
+  }).first();
   expect(ran).toMatchObject({ actorKind: "system" });
   // A second run finds nothing left to erase.
   expect(await retention.run(orgA.id, system, { dryRun: false, now: years(3) })).toMatchObject({
@@ -235,7 +250,11 @@ it("erases what the policy lets go and keeps what it must keep", async () => {
 });
 
 it("leaves another organization's data alone", async () => {
-  const other = await handle.db.invitations.count({ where: { organizationId: orgB.id } });
+  const other = (
+    await handle.db.orm.public.Invitations.where({ organizationId: orgB.id }).aggregate((agg) => ({
+      total: agg.count(),
+    }))
+  ).total;
   expect(other).toBeGreaterThan(0);
 });
 
@@ -252,11 +271,15 @@ it("purges old audit records only when the policy says so, and never the newer o
       occurredAt: at,
     };
   };
-  await handle.db.auditRecords.createMany({
-    data: [old(orgA.id, 30), old(orgA.id, 20), old(orgA.id, 6), old(orgB.id, 30)],
-  });
-  const count = (organizationId: string) =>
-    handle.db.auditRecords.count({ where: { organizationId, action: "test.old" } });
+  await handle.db.orm.public.AuditRecords.createAndCount([
+    old(orgA.id, 30),
+    old(orgA.id, 20),
+    old(orgA.id, 6),
+    old(orgB.id, 30),
+  ]);
+  const count = async (organizationId: string) =>
+    (await handle.db.orm.public.AuditRecords.where({ organizationId, action: "test.old" }).all())
+      .length;
 
   // Without a retention period for audit, nothing goes.
   await retention.run(orgA.id, system, { dryRun: false });
@@ -284,7 +307,7 @@ it("purges old audit records only when the policy says so, and never the newer o
 });
 
 it("keeps the database's own guard on audit records", async () => {
-  const run = (statement: string) => handle.db.$executeRawUnsafe(statement);
+  const run = (statement: string) => runSql(handle.db, statement);
   await expect(run("delete from audit_records")).rejects.toThrow(/append-only/);
   await expect(run("update audit_records set action = 'x'")).rejects.toThrow(/append-only/);
   await expect(run("truncate audit_records")).rejects.toThrow(/append-only/);
@@ -294,9 +317,9 @@ it("keeps the database's own guard on audit records", async () => {
     "update audit_records set action = 'x'",
   ]) {
     await expect(
-      handle.db.$transaction(async (tx) => {
-        await tx.$queryRaw`select set_config('tower.audit_purge', 'on', true)`;
-        await tx.$executeRawUnsafe(statement);
+      handle.db.transaction(async (tx) => {
+        await runSql(tx, "select set_config('tower.audit_purge', 'on', true)");
+        await runSql(tx, statement);
       }),
     ).rejects.toThrow(/append-only/);
   }

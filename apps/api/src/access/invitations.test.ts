@@ -32,7 +32,7 @@ afterAll(async () => {
 });
 
 it("creates an Organization with its Administrator role holding the whole catalog", async () => {
-  const admin = await handle.db.roles.findFirst({ where: { id: orgA.adminRoleId } });
+  const admin = await handle.db.orm.public.Roles.where({ id: orgA.adminRoleId }).first();
   expect(admin).toMatchObject({ name: "Administrator", isBase: true });
   expect(admin!.permissions).toContain("people.invite");
 });
@@ -51,12 +51,12 @@ it("lets an Administrator invite, and the invited Person joins with their own ac
     name: "New Comer",
   });
   expect(accepted.statusCode).toBe(201);
-  const person = await handle.db.people.findFirst({ where: { email: "newcomer@example.com" } });
+  const person = await handle.db.orm.public.People.where({ email: "newcomer@example.com" }).first();
   expect(person).toMatchObject({
     name: "New Comer",
     keycloakSub: t.issuer.subjectOf("newcomer@example.com"),
   });
-  const rows = await handle.db.memberships.findMany({ where: { personId: person!.id } });
+  const rows = await handle.db.orm.public.Memberships.where({ personId: person!.id }).all();
   expect(rows).toMatchObject([{ organizationId: orgA.id, roleId: orgA.adminRoleId }]);
   expect((await c.get("/me", await c.signIn("newcomer@example.com"))).statusCode).toBe(200);
 });
@@ -78,9 +78,8 @@ it("rejects an expired invitation", async () => {
     { email: "late@example.com", roleId: orgA.adminRoleId },
     adminToken,
   );
-  await handle.db.invitations.updateMany({
-    where: { email: "late@example.com" },
-    data: { expiresAt: new Date(Date.now() - 1000) },
+  await handle.db.orm.public.Invitations.where({ email: "late@example.com" }).updateAndCount({
+    expiresAt: new Date(Date.now() - 1000),
   });
   const res = await accept(c.tokenFor("late@example.com"), {
     email: "late@example.com",
@@ -143,8 +142,8 @@ it("accepts only the invited email, verified, and creates nobody otherwise", asy
   const token = c.tokenFor(email);
   expect((await accept(token, { email: "thief@example.com" })).statusCode).toBe(403);
   expect((await accept(token, { email, emailVerified: false })).statusCode).toBe(403);
-  const people = { where: { email: { in: [email, "thief@example.com"] } } };
-  expect(await handle.db.people.count(people)).toBe(0);
+  const people = handle.db.orm.public.People.where((r) => r.email.in([email, "thief@example.com"]));
+  expect(await people.all()).toHaveLength(0);
   expect((await accept(token, { email: "Careful@Example.com", subject: "s-1" })).statusCode).toBe(
     201,
   );
@@ -174,7 +173,7 @@ it("lets an existing Person join another Organization only with the invited emai
 
   const ok = await accept(token, { email: "admin-a@example.com" });
   expect(ok.statusCode).toBe(201);
-  const person = await handle.db.people.findFirst({ where: { email: "admin-a@example.com" } });
-  const rows = await handle.db.memberships.findMany({ where: { personId: person!.id } });
+  const person = await handle.db.orm.public.People.where({ email: "admin-a@example.com" }).first();
+  const rows = await handle.db.orm.public.Memberships.where({ personId: person!.id }).all();
   expect(rows.map((r) => r.organizationId).sort()).toEqual([orgA.id, orgB.id].sort());
 });

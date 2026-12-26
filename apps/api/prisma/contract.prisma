@@ -1,0 +1,881 @@
+// use prisma-8
+capabilities {
+  conn.interactiveTransactions
+  db.checkConstraint
+  db.defaultInInsert
+  db.distinctOn
+  db.forKeyShare
+  db.forNoKeyUpdate
+  db.forShare
+  db.forUpdate
+  db.fullJoin
+  db.indexNullsOrder
+  db.insertOnConflictSkip
+  db.insertOnConflictTarget
+  db.insertOnConflictWithoutTarget
+  db.jsonAgg
+  db.jsonAggWithoutTruncation
+  db.lateral
+  db.lockNowait
+  db.lockOf
+  db.lockSkipLocked
+  db.outerReferencesInDerivedTables
+  db.returning
+  db.rightJoin
+  db.scalarList
+}
+
+namespace public {
+  model Organizations {
+    id                  Uuid                   @id @default(sql`gen_random_uuid()`)
+    name                String
+    slug                String
+    createdAt           DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    defaultLocale       String                 @default("en") @map("default_locale")
+    accessRequests      AccessRequests[]
+    auditRecords        AuditRecords[]
+    buildings           Buildings[]
+    clientAccounts      ClientAccounts[]
+    dataSubjectRequests DataSubjectRequests[]
+    invitations         Invitations[]
+    memberships         Memberships[]
+    messages            Messages[]
+    newsPosts           NewsPosts[]
+    notifications       Notifications[]
+    privacyNotices      PrivacyNotices[]
+    reservations        Reservations[]
+    retentionPolicies   RetentionPolicies?
+    roles               Roles[]
+    serviceRequests     ServiceRequests[]
+    services            Services[]
+    wallets             Wallets[]
+
+    @@unique([slug], map: "organizations_slug_unique")
+    @@check(expression: sql`default_locale = ANY (ARRAY['en'::text, 'es'::text])`, name: "organizations_locale_supported")
+    @@map("organizations")
+  }
+
+  model Buildings {
+    id                     Uuid                     @id @default(sql`gen_random_uuid()`)
+    organizationId         Uuid                     @map("organization_id")
+    name                   String
+    type                   pg.enum(BuildingType)
+    timeZone               String                   @map("time_zone")
+    createdAt              DateTime(precision: 6)   @default(now()) @onCreate(now()) @map("created_at")
+    accessRequests         AccessRequests[]
+    buildingClosures       BuildingClosures[]
+    buildingOpeningHours   BuildingOpeningHours[]
+    clientAccountBuildings ClientAccountBuildings[]
+    floors                 Floors[]
+    newsPosts              NewsPosts[]
+    services               Services[]
+    organization           Organizations            @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "buildings_organization_id_organizations_id_fk", index: "buildings_organizationId_name_unique")
+
+    @@unique([id, organizationId], map: "buildings_id_organizationId_unique")
+    @@unique([organizationId, name], map: "buildings_organizationId_name_unique")
+    @@map("buildings")
+  }
+
+  model People {
+    id                                 Uuid                                       @id @default(sql`gen_random_uuid()`)
+    name                               String
+    email                              String
+    keycloakSub                        String?                                    @map("keycloak_sub")
+    createdAt                          DateTime(storage: timestamp, precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    updatedAt                          DateTime(storage: timestamp, precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    locale                             String                                     @default("en")
+    accessRequests                     AccessRequests[]
+    allocations                        Allocations[]
+    auditRecords                       AuditRecords[]
+    clientAccountMembers               ClientAccountMembers[]
+    consents                           Consents[]
+    fulfillmentTeamMembers             FulfillmentTeamMembers[]
+    invitations                        Invitations[]
+    ledgerEntries                      LedgerEntries[]
+    memberships                        Memberships[]
+    messages                           Messages[]
+    newsPosts                          NewsPosts[]
+    notificationPreferences            NotificationPreferences?
+    notifications                      Notifications[]
+    privacyNotices                     PrivacyNotices[]
+    pushDevices                        PushDevices[]
+    requestEvents                      RequestEvents[]
+    reservations                       Reservations[]
+    serviceRequests                    ServiceRequests[]
+    creditRequestsByDecidedByRel       CreditRequests[]                           @relation(name: "CreditRequests_decidedByRel")
+    creditRequestsByPerson             CreditRequests[]                           @relation(name: "CreditRequests_person")
+    dataSubjectRequestsByPerson        DataSubjectRequests[]                      @relation(name: "DataSubjectRequests_person")
+    dataSubjectRequestsByResolvedByRel DataSubjectRequests[]                      @relation(name: "DataSubjectRequests_resolvedByRel")
+
+    @@unique([email], map: "people_email_unique")
+    @@unique([keycloakSub], map: "people_keycloak_sub_unique")
+    @@check(expression: sql`locale = ANY (ARRAY['en'::text, 'es'::text])`, name: "people_locale_supported")
+    @@map("people")
+  }
+
+  model AccessRequests {
+    id             Uuid                         @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                         @map("organization_id")
+    buildingId     Uuid                         @map("building_id")
+    name           String
+    email          String
+    message        String?
+    status         pg.enum(AccessRequestStatus) @default("pending")
+    decidedBy      Uuid?                        @map("decided_by")
+    decidedAt      DateTime(precision: 6)?      @map("decided_at")
+    createdAt      DateTime(precision: 6)       @default(now()) @onCreate(now()) @map("created_at")
+    building       Buildings                    @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "access_requests_building_fk", index: false)
+    decidedByRel   People?                      @relation(fields: [decidedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "access_requests_decided_by_people_id_fk", index: false)
+    organization   Organizations                @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "access_requests_organization_id_organizations_id_fk", index: "access_requests_organization_id_status_index")
+
+    @@index([organizationId, status], map: "access_requests_organization_id_status_index")
+    @@index([buildingId, email], unique: true, where: sql`status = 'pending'::access_request_status`, name: "access_requests_one_pending")
+    @@map("access_requests")
+  }
+
+  model ClientAccounts {
+    id                     Uuid                       @id @default(sql`gen_random_uuid()`)
+    organizationId         Uuid                       @map("organization_id")
+    name                   String
+    kind                   pg.enum(ClientAccountKind)
+    createdAt              DateTime(precision: 6)     @default(now()) @onCreate(now()) @map("created_at")
+    clientAccountBuildings ClientAccountBuildings[]
+    clientAccountMembers   ClientAccountMembers[]
+    invitations            Invitations[]
+    reservations           Reservations[]
+    serviceRequests        ServiceRequests[]
+    wallets                Wallets[]
+    organization           Organizations              @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "client_accounts_organization_id_organizations_id_fk", index: "client_accounts_organizationId_name_unique")
+
+    @@unique([id, organizationId], map: "client_accounts_id_organizationId_unique")
+    @@unique([organizationId, name], map: "client_accounts_organizationId_name_unique")
+    @@map("client_accounts")
+  }
+
+  model Wallets {
+    id              Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId  Uuid                   @map("organization_id")
+    clientAccountId Uuid                   @map("client_account_id")
+    monthlyRecharge Int                    @default(0) @map("monthly_recharge")
+    createdAt       DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    allocations     Allocations[]
+    creditRequests  CreditRequests[]
+    ledgerEntries   LedgerEntries[]
+    clientAccount   ClientAccounts         @relation(fields: [clientAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "wallets_account_fk", index: false)
+    organization    Organizations          @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallets_organization_id_organizations_id_fk", index: false)
+
+    @@unique([id, organizationId], map: "wallets_id_organizationId_unique")
+    @@unique([clientAccountId], map: "wallets_clientAccountId_unique")
+    @@check(expression: sql`monthly_recharge >= 0`, name: "wallets_recharge_not_negative")
+    @@map("wallets")
+  }
+
+  model Allocations {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    walletId       Uuid                   @map("wallet_id")
+    personId       Uuid                   @map("person_id")
+    monthlyLimit   Int                    @map("monthly_limit")
+    updatedAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("updated_at")
+    person         People                 @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "allocations_person_id_people_id_fk", index: false)
+    wallet         Wallets                @relation(fields: [walletId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "allocations_wallet_fk", index: false)
+
+    @@unique([walletId, personId], map: "allocations_walletId_personId_unique")
+    @@check(expression: sql`monthly_limit >= 0`, name: "allocations_limit_not_negative")
+    @@map("allocations")
+  }
+
+  model AuditRecords {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid?                  @map("organization_id")
+    actorKind      String                 @map("actor_kind")
+    actorPersonId  Uuid?                  @map("actor_person_id")
+    action         String
+    subjectType    String                 @map("subject_type")
+    subjectId      Uuid                   @map("subject_id")
+    metadata       Json(storage: jsonb)   @default(json`{}`)
+    occurredAt     DateTime(precision: 6) @default(now()) @onCreate(now()) @map("occurred_at")
+    actorPerson    People?                @relation(fields: [actorPersonId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "audit_records_actor_person_id_people_id_fk", index: false)
+    organization   Organizations?         @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "audit_records_organization_id_organizations_id_fk", index: "audit_records_organization_id_occurred_at_index")
+
+    @@index([organizationId, occurredAt], map: "audit_records_organization_id_occurred_at_index")
+    @@map("audit_records")
+  }
+
+  model BuildingClosures {
+    id             Uuid      @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid      @map("organization_id")
+    buildingId     Uuid      @map("building_id")
+    day            Date
+    reason         String?
+    building       Buildings @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "building_closures_building_fk", index: false)
+
+    @@unique([buildingId, day], map: "building_closures_buildingId_day_unique")
+    @@map("building_closures")
+  }
+
+  model BuildingOpeningHours {
+    id             Uuid               @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid               @map("organization_id")
+    buildingId     Uuid               @map("building_id")
+    weekday        Int(storage: int2)
+    opensAt        Time(precision: 6) @map("opens_at")
+    closesAt       Time(precision: 6) @map("closes_at")
+    building       Buildings          @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "building_opening_hours_building_fk", index: false)
+
+    @@unique([buildingId, weekday], map: "building_opening_hours_buildingId_weekday_unique")
+    @@check(expression: sql`opens_at < closes_at`, name: "opens_before_closes")
+    @@check(expression: sql`(weekday >= 0) AND (weekday <= 6)`, name: "weekday_range")
+    @@map("building_opening_hours")
+  }
+
+  model Services {
+    id                     Uuid                     @id @default(sql`gen_random_uuid()`)
+    organizationId         Uuid                     @map("organization_id")
+    buildingId             Uuid                     @map("building_id")
+    name                   String
+    description            String?
+    reservable             Boolean                  @default(false)
+    requestable            Boolean                  @default(false)
+    active                 Boolean                  @default(true)
+    slotMinutes            Int?                     @map("slot_minutes")
+    creditsPerSlot         Int?                     @map("credits_per_slot")
+    minSlots               Int?                     @map("min_slots")
+    maxSlots               Int?                     @map("max_slots")
+    advanceDays            Int?                     @map("advance_days")
+    leadMinutes            Int?                     @map("lead_minutes")
+    bufferMinutes          Int?                     @map("buffer_minutes")
+    createdAt              DateTime(precision: 6)   @default(now()) @onCreate(now()) @map("created_at")
+    cancellationTiers      CancellationTiers[]
+    catalogItems           CatalogItems[]
+    fulfillmentTeamMembers FulfillmentTeamMembers[]
+    requestStates          RequestStates[]
+    reservations           Reservations[]
+    resources              Resources[]
+    serviceCustomFields    ServiceCustomFields[]
+    serviceRequests        ServiceRequests[]
+    building               Buildings                @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "services_building_fk", index: false)
+    organization           Organizations            @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "services_organization_id_organizations_id_fk", index: false)
+
+    @@unique([buildingId, name], map: "services_buildingId_name_unique")
+    @@unique([id, organizationId], map: "services_id_organizationId_unique")
+    @@check(expression: sql`(NOT reservable) OR ((slot_minutes > 0) AND (credits_per_slot >= 0) AND (min_slots >= 1) AND (max_slots >= min_slots) AND (advance_days >= 0) AND (lead_minutes >= 0) AND (buffer_minutes >= 0))`, name: "services_booking_rules")
+    @@check(expression: sql`reservable OR requestable`, name: "services_has_a_kind")
+    @@map("services")
+  }
+
+  model CancellationTiers {
+    id             Uuid               @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid               @map("organization_id")
+    serviceId      Uuid               @map("service_id")
+    hoursBefore    Int                @map("hours_before")
+    refundPercent  Int(storage: int2) @map("refund_percent")
+    service        Services           @relation(fields: [serviceId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "cancellation_tiers_service_fk", index: false)
+
+    @@unique([serviceId, hoursBefore], map: "cancellation_tiers_serviceId_hoursBefore_unique")
+    @@check(expression: sql`(hours_before >= 0) AND ((refund_percent >= 0) AND (refund_percent <= 100))`, name: "cancellation_tiers_range")
+    @@map("cancellation_tiers")
+  }
+
+  model CatalogItems {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    serviceId      Uuid                   @map("service_id")
+    name           String
+    description    String?
+    priceCredits   Int                    @map("price_credits")
+    dailyStock     Int?                   @map("daily_stock")
+    stockRemaining Int?                   @map("stock_remaining")
+    lastResetOn    Date?                  @map("last_reset_on")
+    active         Boolean                @default(true)
+    createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    requestItems   RequestItems[]
+    service        Services               @relation(fields: [serviceId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "catalog_items_service_fk", index: false)
+
+    @@unique([id, organizationId], map: "catalog_items_id_organizationId_unique")
+    @@unique([serviceId, name], map: "catalog_items_serviceId_name_unique")
+    @@check(expression: sql`price_credits >= 0`, name: "catalog_items_price")
+    @@check(expression: sql`((daily_stock IS NULL) AND (stock_remaining IS NULL)) OR ((daily_stock >= 0) AND ((stock_remaining >= 0) AND (stock_remaining <= daily_stock)))`, name: "catalog_items_stock")
+    @@map("catalog_items")
+  }
+
+  model ClientAccountBuildings {
+    organizationId  Uuid                   @map("organization_id")
+    clientAccountId Uuid                   @map("client_account_id")
+    buildingId      Uuid                   @map("building_id")
+    createdAt       DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    clientAccount   ClientAccounts         @relation(fields: [clientAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "client_account_buildings_account_fk", index: false)
+    building        Buildings              @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "client_account_buildings_building_fk", index: false)
+
+    @@id([clientAccountId, buildingId], map: "client_account_buildings_client_account_id_building_id_pk")
+    @@map("client_account_buildings")
+  }
+
+  model ClientAccountMembers {
+    id              Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId  Uuid                   @map("organization_id")
+    clientAccountId Uuid                   @map("client_account_id")
+    personId        Uuid                   @map("person_id")
+    role            pg.enum(MemberRole)    @default("member")
+    createdAt       DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    clientAccount   ClientAccounts         @relation(fields: [clientAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "client_account_members_account_fk", index: false)
+    person          People                 @relation(fields: [personId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "client_account_members_person_id_people_id_fk")
+
+    @@unique([clientAccountId, personId], map: "client_account_members_clientAccountId_personId_unique")
+    @@index([personId], map: "client_account_members_person_id_index")
+    @@index([clientAccountId], unique: true, where: sql`role = 'owner'::member_role`, name: "client_account_members_one_owner")
+    @@map("client_account_members")
+  }
+
+  model PrivacyNotices {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    version        Int
+    content        String
+    publishedBy    Uuid?                  @map("published_by")
+    publishedAt    DateTime(precision: 6) @default(now()) @onCreate(now()) @map("published_at")
+    consents       Consents[]
+    organization   Organizations          @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "privacy_notices_organization_id_organizations_id_fk", index: "privacy_notices_organizationId_version_unique")
+    publishedByRel People?                @relation(fields: [publishedBy], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "privacy_notices_published_by_people_id_fk", index: false)
+
+    @@unique([id, organizationId], map: "privacy_notices_id_organizationId_unique")
+    @@unique([organizationId, version], map: "privacy_notices_organizationId_version_unique")
+    @@map("privacy_notices")
+  }
+
+  model Consents {
+    id              Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId  Uuid                   @map("organization_id")
+    privacyNoticeId Uuid                   @map("privacy_notice_id")
+    personId        Uuid                   @map("person_id")
+    acceptedAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("accepted_at")
+    privacyNotice   PrivacyNotices         @relation(fields: [privacyNoticeId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "consents_notice_fk", index: false)
+    person          People                 @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "consents_person_id_people_id_fk")
+
+    @@unique([privacyNoticeId, personId], map: "consents_privacyNoticeId_personId_unique")
+    @@index([personId], map: "consents_person_id_index")
+    @@map("consents")
+  }
+
+  model CreditRequests {
+    id             Uuid                         @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                         @map("organization_id")
+    walletId       Uuid                         @map("wallet_id")
+    personId       Uuid                         @map("person_id")
+    amount         Int
+    reason         String?
+    status         pg.enum(CreditRequestStatus) @default("pending")
+    period         String?
+    decidedBy      Uuid?                        @map("decided_by")
+    decidedAt      DateTime(precision: 6)?      @map("decided_at")
+    createdAt      DateTime(precision: 6)       @default(now()) @onCreate(now()) @map("created_at")
+    decidedByRel   People?                      @relation(name: "CreditRequests_decidedByRel", fields: [decidedBy], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "credit_requests_decided_by_people_id_fk", index: false)
+    person         People                       @relation(name: "CreditRequests_person", fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "credit_requests_person_id_people_id_fk", index: false)
+    wallet         Wallets                      @relation(fields: [walletId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "credit_requests_wallet_fk", index: false)
+
+    @@index([walletId, status], map: "credit_requests_wallet_id_status_index")
+    @@check(expression: sql`amount > 0`, name: "credit_requests_amount_positive")
+    @@map("credit_requests")
+  }
+
+  model DataSubjectRequests {
+    id             Uuid                              @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                              @map("organization_id")
+    personId       Uuid                              @map("person_id")
+    type           pg.enum(DataSubjectRequestType)
+    status         pg.enum(DataSubjectRequestStatus) @default("pending")
+    details        String?
+    resolutionNote String?                           @map("resolution_note")
+    resolvedBy     Uuid?                             @map("resolved_by")
+    resolvedAt     DateTime(precision: 6)?           @map("resolved_at")
+    createdAt      DateTime(precision: 6)            @default(now()) @onCreate(now()) @map("created_at")
+    organization   Organizations                     @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "data_subject_requests_organization_id_organizations_id_fk", index: "data_subject_requests_organization_id_status_index")
+    person         People                            @relation(name: "DataSubjectRequests_person", fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "data_subject_requests_person_id_people_id_fk")
+    resolvedByRel  People?                           @relation(name: "DataSubjectRequests_resolvedByRel", fields: [resolvedBy], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "data_subject_requests_resolved_by_people_id_fk", index: false)
+
+    @@index([organizationId, status], map: "data_subject_requests_organization_id_status_index")
+    @@index([personId], map: "data_subject_requests_person_id_index")
+    @@map("data_subject_requests")
+  }
+
+  model Floors {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    buildingId     Uuid                   @map("building_id")
+    name           String
+    level          Int
+    createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    building       Buildings              @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "floors_building_fk", index: false)
+
+    @@unique([buildingId, level], map: "floors_buildingId_level_unique")
+    @@unique([id, organizationId], map: "floors_id_organizationId_unique")
+    @@map("floors")
+  }
+
+  model FulfillmentTeamMembers {
+    organizationId Uuid                   @map("organization_id")
+    serviceId      Uuid                   @map("service_id")
+    personId       Uuid                   @map("person_id")
+    createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    person         People                 @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fulfillment_team_members_person_id_people_id_fk", index: false)
+    service        Services               @relation(fields: [serviceId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "fulfillment_team_service_fk", index: false)
+
+    @@id([serviceId, personId], map: "fulfillment_team_members_service_id_person_id_pk")
+    @@map("fulfillment_team_members")
+  }
+
+  model Roles {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    name           String
+    permissions    String[]
+    isBase         Boolean                @default(false) @map("is_base")
+    createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    invitations    Invitations[]
+    memberships    Memberships[]
+    organization   Organizations          @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "roles_organization_id_organizations_id_fk", index: "roles_organizationId_name_unique")
+
+    @@unique([organizationId, name], map: "roles_organizationId_name_unique")
+    @@map("roles")
+  }
+
+  model Invitations {
+    id              Uuid                    @id @default(sql`gen_random_uuid()`)
+    organizationId  Uuid                    @map("organization_id")
+    email           String
+    roleId          Uuid?                   @map("role_id")
+    tokenHash       String                  @map("token_hash")
+    invitedBy       Uuid?                   @map("invited_by")
+    expiresAt       DateTime(precision: 6)  @map("expires_at")
+    acceptedAt      DateTime(precision: 6)? @map("accepted_at")
+    revokedAt       DateTime(precision: 6)? @map("revoked_at")
+    createdAt       DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("created_at")
+    clientAccountId Uuid?                   @map("client_account_id")
+    clientAccount   ClientAccounts?         @relation(fields: [clientAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "invitations_client_account_fk", index: false)
+    invitedByRel    People?                 @relation(fields: [invitedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "invitations_invited_by_people_id_fk", index: false)
+    organization    Organizations           @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invitations_organization_id_organizations_id_fk", index: "invitations_organization_id_email_index")
+    role            Roles?                  @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "invitations_role_id_roles_id_fk", index: false)
+
+    @@unique([tokenHash], map: "invitations_tokenHash_unique")
+    @@index([organizationId, email], map: "invitations_organization_id_email_index")
+    @@check(expression: sql`(role_id IS NULL) <> (client_account_id IS NULL)`, name: "invitations_one_target")
+    @@map("invitations")
+  }
+
+  model Resources {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    serviceId      Uuid                   @map("service_id")
+    name           String
+    capacity       Int                    @default(1)
+    active         Boolean                @default(true)
+    createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    reservations   Reservations[]
+    service        Services               @relation(fields: [serviceId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "resources_service_fk", index: false)
+
+    @@unique([id, organizationId], map: "resources_id_organizationId_unique")
+    @@unique([serviceId, name], map: "resources_serviceId_name_unique")
+    @@check(expression: sql`capacity >= 1`, name: "resources_capacity")
+    @@map("resources")
+  }
+
+  model Reservations {
+    id                  Uuid                       @id @default(sql`gen_random_uuid()`)
+    organizationId      Uuid                       @map("organization_id")
+    serviceId           Uuid                       @map("service_id")
+    resourceId          Uuid                       @map("resource_id")
+    clientAccountId     Uuid                       @map("client_account_id")
+    personId            Uuid                       @map("person_id")
+    startsAt            DateTime(precision: 6)     @map("starts_at")
+    endsAt              DateTime(precision: 6)     @map("ends_at")
+    blockedUntil        DateTime(precision: 6)     @map("blocked_until")
+    seats               Int                        @default(1)
+    exclusive           Boolean
+    status              pg.enum(ReservationStatus) @default("confirmed")
+    creditsCost         Int                        @map("credits_cost")
+    creditsRefunded     Int?                       @map("credits_refunded")
+    fields              Json(storage: jsonb)       @default(json`{}`)
+    checkedInAt         DateTime(precision: 6)?    @map("checked_in_at")
+    cancelledAt         DateTime(precision: 6)?    @map("cancelled_at")
+    createdAt           DateTime(precision: 6)     @default(now()) @onCreate(now()) @map("created_at")
+    startReminderSentAt DateTime(precision: 6)?    @map("start_reminder_sent_at")
+    endReminderSentAt   DateTime(precision: 6)?    @map("end_reminder_sent_at")
+    ledgerEntries       LedgerEntries[]
+    clientAccount       ClientAccounts             @relation(fields: [clientAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "reservations_account_fk", index: false)
+    organization        Organizations              @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "reservations_organization_id_organizations_id_fk", index: "reservations_organization_id_starts_at_index")
+    person              People                     @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "reservations_person_id_people_id_fk", index: "reservations_person_id_starts_at_index")
+    resource            Resources                  @relation(fields: [resourceId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "reservations_resource_fk", index: false)
+    service             Services                   @relation(fields: [serviceId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "reservations_service_fk", index: false)
+
+    @@index([organizationId, startsAt], map: "reservations_organization_id_starts_at_index")
+    @@index([personId, startsAt], map: "reservations_person_id_starts_at_index")
+    @@index([resourceId, startsAt], map: "reservations_resource_id_starts_at_index")
+    @@check(expression: sql`seats >= 1`, name: "reservations_seats")
+    @@check(expression: sql`(starts_at < ends_at) AND (ends_at <= blocked_until)`, name: "reservations_time_order")
+    @@map("reservations")
+  }
+
+  model RequestStates {
+    id              Uuid              @id @default(sql`gen_random_uuid()`)
+    organizationId  Uuid              @map("organization_id")
+    serviceId       Uuid              @map("service_id")
+    position        Int
+    name            String
+    serviceRequests ServiceRequests[]
+    service         Services          @relation(fields: [serviceId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "request_states_service_fk", index: false)
+
+    @@unique([id, organizationId], map: "request_states_id_organizationId_unique")
+    @@unique([serviceId, position], map: "request_states_serviceId_position_unique")
+    @@check(expression: sql`"position" >= 0`, name: "request_states_position")
+    @@map("request_states")
+  }
+
+  model ServiceRequests {
+    id              Uuid                    @id @default(sql`gen_random_uuid()`)
+    organizationId  Uuid                    @map("organization_id")
+    serviceId       Uuid                    @map("service_id")
+    clientAccountId Uuid                    @map("client_account_id")
+    personId        Uuid                    @map("person_id")
+    stateId         Uuid                    @map("state_id")
+    status          pg.enum(RequestStatus)  @default("open")
+    note            String?
+    fields          Json(storage: jsonb)    @default(json`{}`)
+    creditsCost     Int                     @map("credits_cost")
+    creditsRefunded Int?                    @map("credits_refunded")
+    createdAt       DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("created_at")
+    updatedAt       DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("updated_at")
+    closedAt        DateTime(precision: 6)? @map("closed_at")
+    ledgerEntries   LedgerEntries[]
+    requestEvents   RequestEvents[]
+    requestItems    RequestItems[]
+    clientAccount   ClientAccounts          @relation(fields: [clientAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "service_requests_account_fk", index: false)
+    organization    Organizations           @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "service_requests_organization_id_organizations_id_fk", index: false)
+    person          People                  @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "service_requests_person_id_people_id_fk", index: "service_requests_person_id_created_at_index")
+    service         Services                @relation(fields: [serviceId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "service_requests_service_fk", index: false)
+    state           RequestStates           @relation(fields: [stateId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "service_requests_state_fk", index: false)
+
+    @@unique([id, organizationId], map: "service_requests_id_organizationId_unique")
+    @@index([personId, createdAt], map: "service_requests_person_id_created_at_index")
+    @@index([serviceId, status, createdAt], map: "service_requests_service_id_status_created_at_index")
+    @@check(expression: sql`credits_cost >= 0`, name: "service_requests_cost")
+    @@map("service_requests")
+  }
+
+  model LedgerEntries {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    walletId       Uuid                   @map("wallet_id")
+    amount         Int
+    kind           pg.enum(LedgerKind)
+    personId       Uuid?                  @map("person_id")
+    reservationId  Uuid?                  @map("reservation_id")
+    period         String?
+    note           String?
+    createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    requestId      Uuid?                  @map("request_id")
+    person         People?                @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ledger_entries_person_id_people_id_fk", index: "ledger_entries_person_id_created_at_index")
+    request        ServiceRequests?       @relation(fields: [requestId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ledger_entries_request_id_service_requests_id_fk", index: false)
+    reservation    Reservations?          @relation(fields: [reservationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ledger_entries_reservation_id_reservations_id_fk", index: false)
+    wallet         Wallets                @relation(fields: [walletId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "ledger_entries_wallet_fk", index: false)
+
+    @@index([personId, createdAt], map: "ledger_entries_person_id_created_at_index")
+    @@index([walletId, createdAt], map: "ledger_entries_wallet_id_created_at_index")
+    @@check(expression: sql`amount <> 0`, name: "ledger_entries_amount_not_zero")
+    @@index([requestId, kind], unique: true, where: sql`request_id IS NOT NULL`, name: "ledger_entries_one_per_request")
+    @@index([reservationId, kind], unique: true, where: sql`reservation_id IS NOT NULL`, name: "ledger_entries_one_per_reservation")
+    @@index([walletId, period], unique: true, where: sql`kind = 'recharge'::ledger_kind`, name: "ledger_entries_one_recharge_per_period")
+    @@map("ledger_entries")
+  }
+
+  model Memberships {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    personId       Uuid                   @map("person_id")
+    roleId         Uuid                   @map("role_id")
+    createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    organization   Organizations          @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "memberships_organization_id_organizations_id_fk", index: "memberships_organizationId_personId_unique")
+    person         People                 @relation(fields: [personId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "memberships_person_id_people_id_fk")
+    role           Roles                  @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "memberships_role_id_roles_id_fk", index: false)
+
+    @@unique([organizationId, personId], map: "memberships_organizationId_personId_unique")
+    @@index([personId], map: "memberships_person_id_index")
+    @@map("memberships")
+  }
+
+  model Messages {
+    id                Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId    Uuid?                  @map("organization_id")
+    personId          Uuid?                  @map("person_id")
+    kind              String
+    locale            String
+    data              Json(storage: jsonb)   @default(json`{}`)
+    createdAt         DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    messageDeliveries MessageDeliveries[]
+    organization      Organizations?         @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "messages_organization_id_organizations_id_fk", index: "messages_organization_id_created_at_index")
+    person            People?                @relation(fields: [personId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "messages_person_id_people_id_fk")
+
+    @@index([organizationId, createdAt], map: "messages_organization_id_created_at_index")
+    @@index([personId], map: "messages_person_id_index")
+    @@map("messages")
+  }
+
+  model MessageDeliveries {
+    id        Uuid                    @id @default(sql`gen_random_uuid()`)
+    messageId Uuid                    @map("message_id")
+    channel   pg.enum(MessageChannel)
+    status    pg.enum(DeliveryStatus)
+    error     String?
+    at        DateTime(precision: 6)  @default(now()) @onCreate(now())
+    message   Messages                @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "message_deliveries_message_id_messages_id_fk")
+
+    @@index([messageId], map: "message_deliveries_message_id_index")
+    @@map("message_deliveries")
+  }
+
+  model NewsPosts {
+    id             Uuid                    @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                    @map("organization_id")
+    buildingId     Uuid?                   @map("building_id")
+    title          String
+    body           String
+    pinned         Boolean                 @default(false)
+    publishedAt    DateTime(precision: 6)? @map("published_at")
+    archivedAt     DateTime(precision: 6)? @map("archived_at")
+    createdBy      Uuid?                   @map("created_by")
+    createdAt      DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("created_at")
+    updatedAt      DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("updated_at")
+    building       Buildings?              @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "news_posts_building_fk", index: false)
+    createdByRel   People?                 @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "news_posts_created_by_people_id_fk", index: false)
+    organization   Organizations           @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "news_posts_organization_id_organizations_id_fk", index: "news_posts_organization_id_published_at_index")
+
+    @@index([organizationId, publishedAt], map: "news_posts_organization_id_published_at_index")
+    @@map("news_posts")
+  }
+
+  model NotificationPreferences {
+    personId  Uuid                   @id @map("person_id")
+    push      Boolean                @default(true)
+    email     Boolean                @default(false)
+    updatedAt DateTime(precision: 6) @default(now()) @onCreate(now()) @map("updated_at")
+    person    People                 @relation(fields: [personId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "notification_preferences_person_id_people_id_fk")
+
+    @@map("notification_preferences")
+  }
+
+  model Notifications {
+    id             Uuid                    @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                    @map("organization_id")
+    personId       Uuid                    @map("person_id")
+    kind           String
+    data           Json(storage: jsonb)    @default(json`{}`)
+    readAt         DateTime(precision: 6)? @map("read_at")
+    createdAt      DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("created_at")
+    organization   Organizations           @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "notifications_organization_id_organizations_id_fk", index: false)
+    person         People                  @relation(fields: [personId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "notifications_person_id_people_id_fk", index: "notifications_person_id_created_at_index")
+
+    @@index([personId, createdAt], map: "notifications_person_id_created_at_index")
+    @@map("notifications")
+  }
+
+  model PushDevices {
+    id        Uuid                   @id @default(sql`gen_random_uuid()`)
+    personId  Uuid                   @map("person_id")
+    platform  pg.enum(PushPlatform)
+    token     String
+    createdAt DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    locale    String                 @default("en")
+    person    People                 @relation(fields: [personId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "push_devices_person_id_people_id_fk")
+
+    @@unique([token], map: "push_devices_token_unique")
+    @@index([personId], map: "push_devices_person_id_index")
+    @@check(expression: sql`locale = ANY (ARRAY['en'::text, 'es'::text])`, name: "push_devices_locale_supported")
+    @@map("push_devices")
+  }
+
+  model RateLimitBuckets {
+    key         String
+    windowStart DateTime(precision: 6) @map("window_start")
+    hits        Int                    @default(0)
+
+    @@id([key, windowStart], map: "rate_limit_buckets_key_window_start_pk")
+    @@index([windowStart], map: "rate_limit_buckets_window_start_index")
+    @@map("rate_limit_buckets")
+  }
+
+  model RequestEvents {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    requestId      Uuid                   @map("request_id")
+    stateId        Uuid?                  @map("state_id")
+    status         pg.enum(RequestStatus)
+    actorId        Uuid?                  @map("actor_id")
+    occurredAt     DateTime(precision: 6) @default(now()) @onCreate(now()) @map("occurred_at")
+    actor          People?                @relation(fields: [actorId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "request_events_actor_id_people_id_fk", index: false)
+    request        ServiceRequests        @relation(fields: [requestId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "request_events_request_fk", index: false)
+
+    @@index([requestId, occurredAt], map: "request_events_request_id_occurred_at_index")
+    @@map("request_events")
+  }
+
+  model RequestItems {
+    id             Uuid            @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid            @map("organization_id")
+    requestId      Uuid            @map("request_id")
+    catalogItemId  Uuid            @map("catalog_item_id")
+    name           String
+    quantity       Int
+    unitCredits    Int             @map("unit_credits")
+    catalogItem    CatalogItems    @relation(fields: [catalogItemId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "request_items_item_fk", index: false)
+    request        ServiceRequests @relation(fields: [requestId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "request_items_request_fk", index: false)
+
+    @@unique([requestId, catalogItemId], map: "request_items_requestId_catalogItemId_unique")
+    @@check(expression: sql`(quantity >= 1) AND (unit_credits >= 0)`, name: "request_items_quantity")
+    @@map("request_items")
+  }
+
+  model RetentionPolicies {
+    organizationId       Uuid                    @id @map("organization_id")
+    notificationsDays    Int                     @default(180) @map("notifications_days")
+    accessRequestsDays   Int                     @default(365) @map("access_requests_days")
+    invitationsDays      Int                     @default(90) @map("invitations_days")
+    bookingDetailsMonths Int                     @default(24) @map("booking_details_months")
+    auditMonths          Int?                    @map("audit_months")
+    lastRunAt            DateTime(precision: 6)? @map("last_run_at")
+    updatedAt            DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("updated_at")
+    messagesDays         Int                     @default(180) @map("messages_days")
+    organization         Organizations           @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "retention_policies_organization_id_organizations_id_fk")
+
+    @@check(expression: sql`((notifications_days >= 30) AND (notifications_days <= 3650)) AND ((access_requests_days >= 30) AND (access_requests_days <= 3650)) AND ((invitations_days >= 7) AND (invitations_days <= 3650)) AND ((messages_days >= 30) AND (messages_days <= 3650)) AND ((booking_details_months >= 6) AND (booking_details_months <= 120)) AND ((audit_months IS NULL) OR ((audit_months >= 12) AND (audit_months <= 120)))`, name: "retention_policies_ranges")
+    @@map("retention_policies")
+  }
+
+  model ServiceCustomFields {
+    id             Uuid                     @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                     @map("organization_id")
+    serviceId      Uuid                     @map("service_id")
+    key            String
+    label          String
+    type           pg.enum(CustomFieldType)
+    required       Boolean                  @default(false)
+    options        String[]                 @default([])
+    position       Int                      @default(0)
+    service        Services                 @relation(fields: [serviceId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "service_custom_fields_service_fk", index: false)
+
+    @@unique([serviceId, key], map: "service_custom_fields_serviceId_key_unique")
+    @@check(expression: sql`(type <> 'select'::custom_field_type) OR (COALESCE(array_length(options, 1), 0) > 0)`, name: "service_custom_fields_select_options")
+    @@map("service_custom_fields")
+  }
+
+  native_enum AccessRequestStatus {
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"
+
+    @@map("access_request_status")
+  }
+
+  native_enum BuildingType {
+    office = "office"
+    residential = "residential"
+
+    @@map("building_type")
+  }
+
+  native_enum ClientAccountKind {
+    company = "company"
+    residential_unit = "residential_unit"
+
+    @@map("client_account_kind")
+  }
+
+  native_enum CreditRequestStatus {
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"
+
+    @@map("credit_request_status")
+  }
+
+  native_enum CustomFieldType {
+    text = "text"
+    number = "number"
+    boolean = "boolean"
+    select = "select"
+
+    @@map("custom_field_type")
+  }
+
+  native_enum DataSubjectRequestStatus {
+    pending = "pending"
+    completed = "completed"
+    rejected = "rejected"
+
+    @@map("data_subject_request_status")
+  }
+
+  native_enum DataSubjectRequestType {
+    access = "access"
+    export = "export"
+    correction = "correction"
+    deletion = "deletion"
+    objection = "objection"
+
+    @@map("data_subject_request_type")
+  }
+
+  native_enum DeliveryStatus {
+    sent = "sent"
+    failed = "failed"
+    skipped = "skipped"
+
+    @@map("delivery_status")
+  }
+
+  native_enum LedgerKind {
+    adjustment = "adjustment"
+    recharge = "recharge"
+    reservation = "reservation"
+    refund = "refund"
+    request = "request"
+    request_refund = "request_refund"
+
+    @@map("ledger_kind")
+  }
+
+  native_enum MemberRole {
+    owner = "owner"
+    member = "member"
+
+    @@map("member_role")
+  }
+
+  native_enum MessageChannel {
+    email = "email"
+    push = "push"
+    inbox = "inbox"
+
+    @@map("message_channel")
+  }
+
+  native_enum PushPlatform {
+    ios = "ios"
+    android = "android"
+
+    @@map("push_platform")
+  }
+
+  native_enum RequestStatus {
+    open = "open"
+    delivered = "delivered"
+    cancelled = "cancelled"
+
+    @@map("request_status")
+  }
+
+  native_enum ReservationStatus {
+    confirmed = "confirmed"
+    cancelled = "cancelled"
+
+    @@map("reservation_status")
+  }
+}

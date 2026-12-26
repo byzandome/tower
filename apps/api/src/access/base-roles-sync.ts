@@ -16,9 +16,8 @@ export class BaseRolesSync {
 
   async sync() {
     for (const role of BASE_ROLES) {
-      await this.db.roles.updateMany({
-        where: { isBase: true, name: role.name },
-        data: { permissions: [...role.permissions] },
+      await this.db.orm.public.Roles.where({ isBase: true, name: role.name }).updateAndCount({
+        permissions: [...role.permissions],
       });
     }
   }

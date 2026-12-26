@@ -72,8 +72,10 @@ beforeAll(async () => {
   admin = a.accessToken;
   adminPersonId = a.personId;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
-  const receptionRole = await handle.db.roles.create({
-    data: { organizationId: orgA.id, name: "Reception", permissions: ["reservations.validate"] },
+  const receptionRole = await handle.db.orm.public.Roles.create({
+    organizationId: orgA.id,
+    name: "Reception",
+    permissions: ["reservations.validate"],
   });
   reception = (await c.onboard(orgA, "reception@example.com", receptionRole!.id)).accessToken;
 
@@ -247,13 +249,13 @@ it("never double-books an exclusive resource, buffer included, even under concur
 });
 
 it("is guarded by PostgreSQL itself, not only by the service", async () => {
-  const existing = await handle.db.reservations.findFirst({
-    where: { resourceId: roomId },
-    take: 1,
-  });
+  const existing = await handle.db.orm.public.Reservations.where({ resourceId: roomId }).first();
   await expect(
-    handle.db.reservations.create({
-      data: { ...existing!, id: undefined, checkedInAt: null, fields: {} },
+    handle.db.orm.public.Reservations.create({
+      ...existing!,
+      id: undefined,
+      checkedInAt: null,
+      fields: {},
     }),
   ).rejects.toThrow();
 });
@@ -457,7 +459,7 @@ it("reads wall-clock time in the building's zone", () => {
 
 it("audits bookings, cancellations and check-ins", async () => {
   const actions = (
-    await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } })
+    await handle.db.orm.public.AuditRecords.where({ organizationId: orgA.id }).all()
   ).map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([

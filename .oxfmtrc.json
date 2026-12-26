@@ -10,6 +10,7 @@
     "packages/design-tokens/generated",
     "packages/i18n/generated",
     "**/CHANGELOG.md",
-    "apps/api/src/db/generated"
+    "apps/api/src/db/generated",
+    "apps/api/prisma/migrations"
   ]
 }

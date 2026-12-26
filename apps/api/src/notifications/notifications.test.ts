@@ -204,7 +204,7 @@ it("pushes to registered devices, honours preferences and drops dead tokens", as
   await publish({ title: "Second", body: "again", buildingId: towerId });
   await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
   await vi.waitFor(async () => {
-    const left = await handle.db.pushDevices.findMany({ where: { token: "ios-token-ana-1" } });
+    const left = await handle.db.orm.public.PushDevices.where({ token: "ios-token-ana-1" }).all();
     expect(left).toEqual([]);
   });
 });
@@ -286,14 +286,12 @@ it("reminds once before a reservation starts and once before it ends", async () 
     creditsCost: 0,
     exclusive: false,
   });
-  const [soon, later, running, cancelled] = await handle.db.reservations.createManyAndReturn({
-    data: [
-      row(10, 40), // starts within 15 minutes
-      row(120, 150), // not yet
-      row(-20, 5), // running, ends within 10 minutes
-      { ...row(5, 35), status: "cancelled" as const },
-    ],
-  });
+  const [soon, later, running, cancelled] = await handle.db.orm.public.Reservations.createAll([
+    row(10, 40), // starts within 15 minutes
+    row(120, 150), // not yet
+    row(-20, 5), // running, ends within 10 minutes
+    { ...row(5, 35), status: "cancelled" as const },
+  ]);
 
   const reminders = t.app.get(RemindersService);
   expect(await reminders.sendDue(now)).toEqual({ starting: 1, ending: 1 });
@@ -318,7 +316,7 @@ it("runs every job in a round without letting one failure stop the others", asyn
 });
 
 it("audits publishing and archiving", async () => {
-  const actions = (await handle.db.auditRecords.findMany()).map((r) => r.action);
+  const actions = (await handle.db.orm.public.AuditRecords.all()).map((r) => r.action);
   for (const action of ["news.created", "news.updated", "news.published", "news.archived"])
     expect(actions).toContain(action);
 });

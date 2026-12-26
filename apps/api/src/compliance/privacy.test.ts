@@ -1,3 +1,4 @@
+import { all } from "@prisma/orm-postgres/orm-client";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
@@ -27,8 +28,10 @@ beforeAll(async () => {
   admin = a.accessToken;
   adminPersonId = a.personId;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
-  const plain = await handle.db.roles.create({
-    data: { organizationId: orgA.id, name: "Plain", permissions: [] },
+  const plain = await handle.db.orm.public.Roles.create({
+    organizationId: orgA.id,
+    name: "Plain",
+    permissions: [],
   });
   staff = (await c.onboard(orgA, "staff@example.com", plain!.id)).accessToken;
 
@@ -96,7 +99,9 @@ it("records consent once and refuses a version that is not current", async () =>
     403,
   );
   expect((await c.get(`${base()}/privacy-notice`, staff)).json()).toMatchObject({ accepted: true });
-  expect(await handle.db.consents.findMany({ where: { organizationId: orgA.id } })).toHaveLength(1);
+  expect(await handle.db.orm.public.Consents.where({ organizationId: orgA.id }).all()).toHaveLength(
+    1,
+  );
   expect((await c.get("/me/pending-consents", staff)).json()).toEqual([]);
 });
 
@@ -113,24 +118,24 @@ it("asks again when a new version is published", async () => {
   expect((await c.post(`${base()}/privacy-notice/accept`, { version: 2 }, member)).statusCode).toBe(
     204,
   );
-  expect(await handle.db.consents.findMany({ where: { personId: memberPersonId } })).toHaveLength(
-    1,
-  );
+  expect(
+    await handle.db.orm.public.Consents.where({ personId: memberPersonId }).all(),
+  ).toHaveLength(1);
 });
 
 it("cannot rewrite or delete notices and consents, even with SQL", async () => {
   await expect(
-    handle.db.privacyNotices.updateMany({ data: { content: "changed" } }),
+    handle.db.orm.public.PrivacyNotices.where(all()).updateAndCount({ content: "changed" }),
   ).rejects.toThrow();
-  await expect(handle.db.privacyNotices.deleteMany()).rejects.toThrow();
+  await expect(handle.db.orm.public.PrivacyNotices.where(all()).deleteAndCount()).rejects.toThrow();
   await expect(
-    handle.db.consents.updateMany({ data: { personId: adminPersonId } }),
+    handle.db.orm.public.Consents.where(all()).updateAndCount({ personId: adminPersonId }),
   ).rejects.toThrow();
-  await expect(handle.db.consents.deleteMany()).rejects.toThrow();
+  await expect(handle.db.orm.public.Consents.where(all()).deleteAndCount()).rejects.toThrow();
 });
 
 it("audits publishing and consent without personal data", async () => {
-  const records = await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } });
+  const records = await handle.db.orm.public.AuditRecords.where({ organizationId: orgA.id }).all();
   const actions = records.map((r) => r.action);
   expect(actions).toEqual(expect.arrayContaining(["privacy_notice.published", "consent.recorded"]));
 });

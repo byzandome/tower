@@ -7,7 +7,7 @@ export async function assertCustomFields(
   serviceId: string,
   values: Record<string, unknown>,
 ) {
-  const defined = await db.serviceCustomFields.findMany({ where: { serviceId } });
+  const defined = await db.orm.public.ServiceCustomFields.where({ serviceId }).all();
   const known = new Set(defined.map((f) => f.key));
   const unknown = Object.keys(values).filter((k) => !known.has(k));
   if (unknown.length > 0) throw new BadRequestException(`Unknown fields: ${unknown.join(", ")}`);

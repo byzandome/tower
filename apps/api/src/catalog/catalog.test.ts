@@ -36,8 +36,10 @@ beforeAll(async () => {
   orgB = await c.newOrganization("beta");
   admin = (await c.onboard(orgA, "admin-a@example.com")).accessToken;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).accessToken;
-  const viewerRole = await handle.db.roles.create({
-    data: { organizationId: orgA.id, name: "Viewer", permissions: ["catalog.view"] },
+  const viewerRole = await handle.db.orm.public.Roles.create({
+    organizationId: orgA.id,
+    name: "Viewer",
+    permissions: ["catalog.view"],
   });
   viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).accessToken;
 
@@ -148,8 +150,11 @@ it("adds resources only to reservable services, and the schema refuses another O
       .statusCode,
   ).toBe(400);
   await expect(
-    handle.db.resources.create({
-      data: { organizationId: orgB.id, serviceId: roomsId, name: "Sneaky", capacity: 1 },
+    handle.db.orm.public.Resources.create({
+      organizationId: orgB.id,
+      serviceId: roomsId,
+      name: "Sneaky",
+      capacity: 1,
     }),
   ).rejects.toThrow();
   const detail = (await c.get(`${base()}/${roomsId}`, admin)).json() as {
@@ -256,12 +261,14 @@ it("manages catalog items with daily stock that refills at the building's local 
   ).toBe(400);
 
   // Simulate a day of sales, then check the reset follows the Building's own calendar.
-  await handle.db.catalogItems.updateMany({ where: { id: item.id }, data: { stockRemaining: 1 } });
+  await handle.db.orm.public.CatalogItems.where({ id: item.id }).updateAndCount({
+    stockRemaining: 1,
+  });
   const now = new Date();
   expect(await catalog.resetDueStock(now)).toBe(0); // same local day: untouched
   const tomorrow = new Date(now.getTime() + 36 * 3600 * 1000);
   expect(await catalog.resetDueStock(tomorrow)).toBe(1);
-  const after = await handle.db.catalogItems.findFirst({ where: { id: item.id } });
+  const after = await handle.db.orm.public.CatalogItems.where({ id: item.id }).first();
   expect(after?.stockRemaining).toBe(5);
   expect(await catalog.resetDueStock(tomorrow)).toBe(0); // idempotent
 
@@ -286,7 +293,7 @@ it("manages catalog items with daily stock that refills at the building's local 
 
 it("audits every change", async () => {
   const actions = (
-    await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } })
+    await handle.db.orm.public.AuditRecords.where({ organizationId: orgA.id }).all()
   ).map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([

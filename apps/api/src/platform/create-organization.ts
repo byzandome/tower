@@ -43,9 +43,10 @@ const { organization } = await new OrganizationsService(db, audit).create({
   slug: values.slug,
   defaultLocale: values.locale,
 });
-const administrator = await db.roles.findFirstOrThrow({
-  where: { organizationId: organization.id, name: "Administrator" },
-});
+const administrator = await db.orm.public.Roles.where({
+  organizationId: organization.id,
+  name: "Administrator",
+}).firstOrThrow();
 await new InvitationsService(
   db,
   new Messages(db, mailer, new LoggingPushProvider()),

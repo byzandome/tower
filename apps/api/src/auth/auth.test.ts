@@ -52,7 +52,13 @@ it("rejects a token that is forged, expired, from another realm or for another A
 
 it("gives nothing to an account that belongs to no Person, and never creates one", async () => {
   expect((await me({ email: "stranger@example.com" })).statusCode).toBe(403);
-  expect(await handle.db.people.count({ where: { email: "stranger@example.com" } })).toBe(0);
+  expect(
+    (
+      await handle.db.orm.public.People.where({ email: "stranger@example.com" }).aggregate(
+        (agg) => ({ total: agg.count() }),
+      )
+    ).total,
+  ).toBe(0);
 });
 
 it("recognises a Person by the account, not by the email", async () => {

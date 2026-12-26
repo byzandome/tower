@@ -134,7 +134,7 @@ it("never leaves the Organization without an Administrator", async () => {
 
 it("audits role changes", async () => {
   const actions = (
-    await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } })
+    await handle.db.orm.public.AuditRecords.where({ organizationId: orgA.id }).all()
   ).map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([

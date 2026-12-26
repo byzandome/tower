@@ -117,7 +117,7 @@ it("erases a Member: detaches and anonymises, keeping the rows other data depend
   const done = await c.post(`${dsr()}/${filed.id}/complete`, {}, admin);
   expect(done.json()).toEqual({ anonymised: true });
 
-  const row = await handle.db.people.findFirst({ where: { id: member.personId } });
+  const row = await handle.db.orm.public.People.where({ id: member.personId }).first();
   expect(row).toMatchObject({
     name: "Anonymised",
     email: `anonymised-${member.personId}@anonymised.invalid`,
@@ -125,7 +125,7 @@ it("erases a Member: detaches and anonymises, keeping the rows other data depend
   expect(row?.keycloakSub).toBeNull();
   expect(t.issuer.deleted).toEqual([t.issuer.subjectOf("ed@example.com")]);
   expect(
-    await handle.db.clientAccountMembers.findMany({ where: { personId: member.personId } }),
+    await handle.db.orm.public.ClientAccountMembers.where({ personId: member.personId }).all(),
   ).toEqual([]);
   // A token issued before the erasure gives access to nothing.
   expect((await c.get("/me", member.accessToken)).statusCode).toBe(403);
@@ -177,7 +177,7 @@ it("keeps the identity when the Person still belongs to another Organization", a
   expect((await c.post(`${dsr()}/${filed.id}/complete`, {}, admin)).json()).toEqual({
     anonymised: false,
   });
-  const row = await handle.db.people.findFirst({ where: { id: member.personId } });
+  const row = await handle.db.orm.public.People.where({ id: member.personId }).first();
   expect(row?.email).toBe("flo@example.com");
 });
 
@@ -189,7 +189,7 @@ it("refuses to erase an Account Owner or the last Administrator", async () => {
   };
   expect((await c.post(`${dsr()}/${filed.id}/complete`, {}, admin)).statusCode).toBe(409);
 
-  const role = await handle.db.roles.findFirst({ where: { organizationId: orgA.id } });
+  const role = await handle.db.orm.public.Roles.where({ organizationId: orgA.id }).first();
   expect(role?.isBase).toBe(true);
   const own = (await c.post(dsr(), { type: "deletion" }, admin)).json() as { id: string };
   expect((await c.post(`${dsr()}/${own.id}/complete`, {}, admin)).statusCode).toBe(409);
@@ -197,7 +197,7 @@ it("refuses to erase an Account Owner or the last Administrator", async () => {
 });
 
 it("audits every step without personal data", async () => {
-  const records = await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } });
+  const records = await handle.db.orm.public.AuditRecords.where({ organizationId: orgA.id }).all();
   const actions = records.map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([
