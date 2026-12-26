@@ -9,7 +9,8 @@ COPY packages/i18n/package.json packages/i18n/
 RUN bun install --frozen-lockfile --filter @tower/api
 COPY packages/i18n packages/i18n
 COPY apps/api apps/api
-# Ahead-of-time compiled executables (ADR 0016): the API and the migration script, each a single file.
+# Ahead-of-time compiled executables (ADR 0016): the API, the migration script and the command that
+# creates an Organization, each a single file.
 # `build` emits the Prisma contract first.
 RUN cd apps/api && bun run build
 
@@ -17,7 +18,7 @@ RUN cd apps/api && bun run build
 FROM oven/bun:1.5.0-slim
 ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=build /repo/apps/api/dist/tower-api /repo/apps/api/dist/tower-migrate ./
+COPY --from=build /repo/apps/api/dist/tower-api /repo/apps/api/dist/tower-migrate /repo/apps/api/dist/tower-create-organization ./
 COPY --from=build /repo/apps/api/prisma/migrations ./migrations
 ENV MIGRATIONS_DIR=/app/migrations
 USER bun
