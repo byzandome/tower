@@ -1,8 +1,6 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { invitations, memberships, people, roles } from "../db/schema/index.ts";
 import { InvitationsService } from "./invitations.service.ts";
 import { OrganizationsService } from "./organizations.service.ts";
 
@@ -64,12 +62,12 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
 it("creates an Organization with its Administrator role holding the whole catalog", async () => {
-  const [admin] = await handle.db.select().from(roles).where(eq(roles.id, orgA.adminRoleId));
+  const admin = await handle.db.roles.findFirst({ where: { id: orgA.adminRoleId } });
   expect(admin).toMatchObject({ name: "Administrator", isBase: true });
   expect(admin!.permissions).toContain("people.invite");
 });
@@ -89,15 +87,9 @@ it("lets an Administrator invite, and the invited Person joins with a verified a
     password: PASSWORD,
   });
   expect(accept.statusCode).toBe(201);
-  const [person] = await handle.db
-    .select()
-    .from(people)
-    .where(eq(people.email, "newcomer@example.com"));
+  const person = await handle.db.people.findFirst({ where: { email: "newcomer@example.com" } });
   expect(person?.emailVerified).toBe(true);
-  const rows = await handle.db
-    .select()
-    .from(memberships)
-    .where(eq(memberships.personId, person!.id));
+  const rows = await handle.db.memberships.findMany({ where: { personId: person!.id } });
   expect(rows).toMatchObject([{ organizationId: orgA.id, roleId: orgA.adminRoleId }]);
   await signIn("newcomer@example.com");
 });
@@ -123,10 +115,10 @@ it("rejects an expired invitation", async () => {
     { email: "late@example.com", roleId: orgA.adminRoleId },
     adminCookie,
   );
-  await handle.db
-    .update(invitations)
-    .set({ expiresAt: new Date(Date.now() - 1000) })
-    .where(eq(invitations.email, "late@example.com"));
+  await handle.db.invitations.updateMany({
+    where: { email: "late@example.com" },
+    data: { expiresAt: new Date(Date.now() - 1000) },
+  });
   const res = await post("/invitations/accept", {
     token: lastTokenFor("late@example.com"),
     name: "Late",
@@ -209,13 +201,7 @@ it("lets an existing Person join another Organization only with the invited emai
 
   const ok = await post("/invitations/join", { token }, adminCookie);
   expect(ok.statusCode).toBe(201);
-  const [person] = await handle.db
-    .select()
-    .from(people)
-    .where(eq(people.email, "admin-a@example.com"));
-  const rows = await handle.db
-    .select()
-    .from(memberships)
-    .where(eq(memberships.personId, person!.id));
+  const person = await handle.db.people.findFirst({ where: { email: "admin-a@example.com" } });
+  const rows = await handle.db.memberships.findMany({ where: { personId: person!.id } });
   expect(rows.map((r) => r.organizationId).sort()).toEqual([orgA.id, orgB.id].sort());
 });

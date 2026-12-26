@@ -14,10 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm contracts:check
-      - run: pnpm tokens:check
-      - run: pnpm i18n:check
-      - run: pnpm test
+      - run: bun install --frozen-lockfile
+      - run: bun run format:check
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run contracts:check
+      - run: bun run tokens:check
+      - run: bun run i18n:check
+      - run: bun run test

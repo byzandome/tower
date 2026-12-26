@@ -1,13 +1,12 @@
 import { fileURLToPath } from "node:url";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
-import type { NestFastifyApplication } from "@nestjs/platform-fastify";
-import { createApp } from "../src/app.ts";
+import { type App, createApp } from "../src/app.ts";
 import type { Env } from "../src/config/env.ts";
-import { createDb, runMigrations } from "../src/db/client.ts";
+import { runMigrations } from "../src/db/migrations.ts";
 import type { Mailer } from "../src/mail/mailer.ts";
 
 export interface TestApp {
-  app: NestFastifyApplication;
+  app: App;
   mails: Parameters<Mailer["send"]>[0][];
   databaseUrl: string;
   stop(): Promise<void>;
@@ -19,9 +18,7 @@ export async function startTestApp(): Promise<TestApp> {
     "postgres:17",
   ).start();
   const databaseUrl = container.getConnectionUri();
-  const migrator = createDb(databaseUrl);
-  await runMigrations(migrator.db, fileURLToPath(new URL("../drizzle", import.meta.url)));
-  await migrator.pool.end();
+  await runMigrations(databaseUrl, fileURLToPath(new URL("../prisma/migrations", import.meta.url)));
 
   const mails: TestApp["mails"] = [];
   const env: Env = {
@@ -37,9 +34,8 @@ export async function startTestApp(): Promise<TestApp> {
     jobsEnabled: false,
     trustProxy: false,
   };
-  const app = await createApp({ env, mailer: { send: async (m) => void mails.push(m) } });
+  const app = createApp({ env, mailer: { send: async (m) => void mails.push(m) } });
   await app.init();
-  await app.getHttpAdapter().getInstance().ready();
   return {
     app,
     mails,

@@ -1,13 +1,8 @@
+import { inject } from "@needle-di/core";
+import { DB, MAILER, PUSH_PROVIDER } from "../di.ts";
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
 import type { Database } from "../db/client.ts";
-import {
-  type MessageChannel,
-  messageDeliveries,
-  messages,
-  organizations,
-  people,
-} from "../db/schema/index.ts";
+import type { MessageChannel } from "../db/enums.ts";
 import { DEFAULT_LOCALE, isLocale, type Locale, renderNotification, t } from "../i18n/i18n.ts";
 import type { Mailer } from "../mail/mailer.ts";
 import type { PushDevice, PushProvider } from "../notifications/push-provider.ts";
@@ -28,14 +23,14 @@ export interface MessageRecord extends NewMessage {
 type Delivery = { status: "sent" | "failed" | "skipped"; error?: string };
 
 /**
- * Sends and records every message Tower writes to a Person (ADR 0015). It is a plain class, not a
- * Nest provider, because Better Auth needs it before Nest exists.
+ * Sends and records every message Tower writes to a Person (ADR 0015). It is a plain class that
+ * Better Auth needs before the rest of the app is built.
  */
 export class Messages {
   constructor(
-    private readonly db: Database,
-    private readonly mailer: Mailer,
-    private readonly push: PushProvider,
+    private readonly db: Database = inject(DB),
+    private readonly mailer: Mailer = inject(MAILER),
+    private readonly push: PushProvider = inject(PUSH_PROVIDER),
   ) {}
 
   /** The language for a Person, or for an address that may belong to one, or for an Organization. */
@@ -44,21 +39,21 @@ export class Messages {
     email?: string;
     organizationId?: string | null;
   }): Promise<Locale> {
-    const lookup = target.personId
-      ? eq(people.id, target.personId)
+    const where = target.personId
+      ? { id: target.personId }
       : target.email
-        ? eq(people.email, target.email.trim().toLowerCase())
+        ? { email: target.email.trim().toLowerCase() }
         : undefined;
-    if (lookup) {
-      const [person] = await this.db.select({ locale: people.locale }).from(people).where(lookup);
+    if (where) {
+      const person = await this.db.people.findFirst({ where, select: { locale: true } });
       if (person && isLocale(person.locale)) return person.locale;
     }
     if (target.organizationId) {
-      const [organization] = await this.db
-        .select({ locale: organizations.defaultLocale })
-        .from(organizations)
-        .where(eq(organizations.id, target.organizationId));
-      if (organization && isLocale(organization.locale)) return organization.locale;
+      const organization = await this.db.organizations.findUnique({
+        where: { id: target.organizationId },
+        select: { defaultLocale: true },
+      });
+      if (organization && isLocale(organization.defaultLocale)) return organization.defaultLocale;
     }
     return DEFAULT_LOCALE;
   }
@@ -67,16 +62,20 @@ export class Messages {
   async record(items: NewMessage[]): Promise<MessageRecord[]> {
     if (items.length === 0) return [];
     const rows = items.map((item) => ({ ...item, id: randomUUID() }));
-    await this.db.insert(messages).values(rows);
+    await this.db.messages.createMany({
+      data: rows.map((row) => ({ ...row, data: row.data as object })),
+    });
     return rows;
   }
 
   async delivered(messageId: string, channel: MessageChannel, delivery: Delivery) {
-    await this.db.insert(messageDeliveries).values({
-      messageId,
-      channel,
-      status: delivery.status,
-      error: delivery.error?.slice(0, 500) ?? null,
+    await this.db.messageDeliveries.create({
+      data: {
+        messageId,
+        channel,
+        status: delivery.status,
+        error: delivery.error?.slice(0, 500) ?? null,
+      },
     });
   }
 
@@ -97,11 +96,11 @@ export class Messages {
       "email" in input.to
         ? input.to.email
         : (
-            await this.db
-              .select({ email: people.email })
-              .from(people)
-              .where(eq(people.id, input.to.personId))
-          )[0]?.email;
+            await this.db.people.findUnique({
+              where: { id: input.to.personId },
+              select: { email: true },
+            })
+          )?.email;
     if (!email) throw new Error("The recipient has no address");
     const locale = await this.localeFor({ ...input.to, organizationId });
     const [message] = await this.record([
@@ -173,10 +172,10 @@ export class Messages {
   }
 
   private async personIdOf(email: string) {
-    const [person] = await this.db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.email, email.trim().toLowerCase()));
+    const person = await this.db.people.findFirst({
+      where: { email: email.trim().toLowerCase() },
+      select: { id: true },
+    });
     return person?.id ?? null;
   }
 }

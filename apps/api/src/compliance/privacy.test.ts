@@ -1,9 +1,7 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { auditRecords, consents, privacyNotices, roles } from "../db/schema/index.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;
@@ -29,10 +27,9 @@ beforeAll(async () => {
   admin = a.cookie;
   adminPersonId = a.personId;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
-  const [plain] = await handle.db
-    .insert(roles)
-    .values({ organizationId: orgA.id, name: "Plain", permissions: [] })
-    .returning();
+  const plain = await handle.db.roles.create({
+    data: { organizationId: orgA.id, name: "Plain", permissions: [] },
+  });
   staff = (await c.onboard(orgA, "staff@example.com", plain!.id)).cookie;
 
   const account = (
@@ -53,7 +50,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -103,9 +100,7 @@ it("records consent once and refuses a version that is not current", async () =>
     403,
   );
   expect((await c.get(`${base()}/privacy-notice`, staff)).json()).toMatchObject({ accepted: true });
-  expect(
-    await handle.db.select().from(consents).where(eq(consents.organizationId, orgA.id)),
-  ).toHaveLength(1);
+  expect(await handle.db.consents.findMany({ where: { organizationId: orgA.id } })).toHaveLength(1);
   expect((await c.get("/me/pending-consents", staff)).json()).toEqual([]);
 });
 
@@ -122,23 +117,24 @@ it("asks again when a new version is published", async () => {
   expect((await c.post(`${base()}/privacy-notice/accept`, { version: 2 }, member)).statusCode).toBe(
     204,
   );
-  expect(
-    await handle.db.select().from(consents).where(eq(consents.personId, memberPersonId)),
-  ).toHaveLength(1);
+  expect(await handle.db.consents.findMany({ where: { personId: memberPersonId } })).toHaveLength(
+    1,
+  );
 });
 
 it("cannot rewrite or delete notices and consents, even with SQL", async () => {
-  await expect(handle.db.update(privacyNotices).set({ content: "changed" })).rejects.toThrow();
-  await expect(handle.db.delete(privacyNotices)).rejects.toThrow();
-  await expect(handle.db.update(consents).set({ personId: adminPersonId })).rejects.toThrow();
-  await expect(handle.db.delete(consents)).rejects.toThrow();
+  await expect(
+    handle.db.privacyNotices.updateMany({ data: { content: "changed" } }),
+  ).rejects.toThrow();
+  await expect(handle.db.privacyNotices.deleteMany()).rejects.toThrow();
+  await expect(
+    handle.db.consents.updateMany({ data: { personId: adminPersonId } }),
+  ).rejects.toThrow();
+  await expect(handle.db.consents.deleteMany()).rejects.toThrow();
 });
 
 it("audits publishing and consent without personal data", async () => {
-  const records = await handle.db
-    .select()
-    .from(auditRecords)
-    .where(eq(auditRecords.organizationId, orgA.id));
+  const records = await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } });
   const actions = records.map((r) => r.action);
   expect(actions).toEqual(expect.arrayContaining(["privacy_notice.published", "consent.recorded"]));
 });

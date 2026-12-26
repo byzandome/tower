@@ -1,9 +1,7 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { auditRecords, reservations, roles } from "../db/schema/index.ts";
 import { BookingService } from "./booking.service.ts";
 import { signAccessPass } from "./access-pass.ts";
 import { localParts } from "./local-time.ts";
@@ -69,10 +67,9 @@ beforeAll(async () => {
   admin = a.cookie;
   adminPersonId = a.personId;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
-  const [receptionRole] = await handle.db
-    .insert(roles)
-    .values({ organizationId: orgA.id, name: "Reception", permissions: ["reservations.validate"] })
-    .returning();
+  const receptionRole = await handle.db.roles.create({
+    data: { organizationId: orgA.id, name: "Reception", permissions: ["reservations.validate"] },
+  });
   reception = (await c.onboard(orgA, "reception@example.com", receptionRole!.id)).cookie;
 
   const post = async (url: string, body: unknown) =>
@@ -141,7 +138,7 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -241,13 +238,14 @@ it("never double-books an exclusive resource, buffer included, even under concur
 });
 
 it("is guarded by PostgreSQL itself, not only by the service", async () => {
-  const [existing] = await handle.db
-    .select()
-    .from(reservations)
-    .where(eq(reservations.resourceId, roomId))
-    .limit(1);
+  const existing = await handle.db.reservations.findFirst({
+    where: { resourceId: roomId },
+    take: 1,
+  });
   await expect(
-    handle.db.insert(reservations).values({ ...existing!, id: undefined, checkedInAt: null }),
+    handle.db.reservations.create({
+      data: { ...existing!, id: undefined, checkedInAt: null, fields: {} },
+    }),
   ).rejects.toThrow();
 });
 
@@ -434,7 +432,7 @@ it("reads wall-clock time in the building's zone", () => {
 
 it("audits bookings, cancellations and check-ins", async () => {
   const actions = (
-    await handle.db.select().from(auditRecords).where(eq(auditRecords.organizationId, orgA.id))
+    await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } })
   ).map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([

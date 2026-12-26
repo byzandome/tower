@@ -1,15 +1,18 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
-import pg from "pg";
-import * as schema from "./schema/index.ts";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Prisma, PrismaClient } from "./generated/client.ts";
 
+export { Prisma };
+
+/** One client per process: it owns a connection pool, which `close` ends. */
 export function createDb(connectionString: string) {
-  const pool = new pg.Pool({ connectionString });
-  return { pool, db: drizzle(pool, { schema, casing: "snake_case" }) };
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  return { db, close: () => db.$disconnect() };
 }
 
-export type Database = ReturnType<typeof createDb>["db"];
+export type Database = PrismaClient;
 
-export function runMigrations(db: Database, migrationsFolder: string) {
-  return migrate(db, { migrationsFolder });
-}
+/** What a callback of `db.$transaction` receives: the same queries, inside the transaction. */
+export type Tx = Prisma.TransactionClient;
+
+/** For code that works the same inside or outside a transaction. */
+export type Executor = Database | Tx;

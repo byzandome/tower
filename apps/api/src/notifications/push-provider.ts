@@ -1,4 +1,4 @@
-import { Logger } from "@nestjs/common";
+import { Logger } from "../http/logger.ts";
 
 export interface PushMessage {
   title: string;
@@ -18,8 +18,6 @@ export interface PushDevice {
 export interface PushProvider {
   send(device: PushDevice, message: PushMessage): Promise<"sent" | "invalid">;
 }
-
-export const PUSH_PROVIDER = Symbol("PUSH_PROVIDER");
 
 /** Used until the APNs and FCM credentials exist: it only records that a push would go out. */
 export class LoggingPushProvider implements PushProvider {

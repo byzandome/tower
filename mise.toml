@@ -1,6 +1,6 @@
 [tools]
 node = "lts"
-pnpm = "latest"
+bun = "1.5.0"
 python = "latest" # runtime for crapper, dryer, mutator
 java = "lts" # uml-viewer needs Java 21+
 clojure = "latest" # uml-viewer needs the Clojure CLI
@@ -53,12 +53,12 @@ run = "docker compose down -v"
 
 [tasks.lint]
 description = "Lint the workspace"
-run = "pnpm lint"
+run = "bun run lint"
 
 [tasks.format]
 description = "Format the workspace"
-run = "pnpm format"
+run = "bun run format"
 
 [tasks.test]
 description = "Run the workspace tests"
-run = "pnpm test"
+run = "bun run test"

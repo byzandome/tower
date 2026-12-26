@@ -1,10 +1,8 @@
-import { eq } from "drizzle-orm";
 import { firstValueFrom } from "rxjs";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { auditRecords, catalogItems, roles } from "../db/schema/index.ts";
 import { RequestEvents } from "./request-events.ts";
 
 let t: TestApp;
@@ -38,7 +36,7 @@ const balance = async () =>
   ((await c.get(`${base()}/client-accounts/${acme}/wallet`, admin)).json() as { balance: number })
     .balance;
 const stock = async () => {
-  const [row] = await handle.db.select().from(catalogItems).where(eq(catalogItems.id, coffeeId));
+  const row = await handle.db.catalogItems.findFirst({ where: { id: coffeeId } });
   return row!.stockRemaining;
 };
 const advance = (id: string, cookie: string) =>
@@ -62,10 +60,9 @@ beforeAll(async () => {
   orgB = await c.newOrganization("beta");
   admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
-  const [kitchen] = await handle.db
-    .insert(roles)
-    .values({ organizationId: orgA.id, name: "Kitchen", permissions: ["requests.fulfil"] })
-    .returning();
+  const kitchen = await handle.db.roles.create({
+    data: { organizationId: orgA.id, name: "Kitchen", permissions: ["requests.fulfil"] },
+  });
   chef = await c.onboard(orgA, "chef@example.com", kitchen!.id);
   bartender = await c.onboard(orgA, "bar@example.com", kitchen!.id);
 
@@ -118,7 +115,7 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -227,10 +224,7 @@ it("rolls everything back when the wallet cannot pay", async () => {
 });
 
 it("lets only as many simultaneous orders succeed as there is stock", async () => {
-  await handle.db
-    .update(catalogItems)
-    .set({ stockRemaining: 2 })
-    .where(eq(catalogItems.id, coffeeId));
+  await handle.db.catalogItems.updateMany({ where: { id: coffeeId }, data: { stockRemaining: 2 } });
   const results = await Promise.all([1, 2, 3, 4, 5].map(() => order(ana.cookie, coffees())));
   expect(results.filter((r) => r.statusCode === 201)).toHaveLength(2);
   expect(results.filter((r) => r.statusCode === 409)).toHaveLength(3);
@@ -250,10 +244,7 @@ it("cancels an untouched request: credits and stock come back, once", async () =
   expect(await balance()).toBe(before.credits);
 
   // A coffee returns to the stock, never above the daily amount.
-  await handle.db
-    .update(catalogItems)
-    .set({ stockRemaining: 2 })
-    .where(eq(catalogItems.id, coffeeId));
+  await handle.db.catalogItems.updateMany({ where: { id: coffeeId }, data: { stockRemaining: 2 } });
   const coffee = await order(ana.cookie, coffees(1));
   expect(await stock()).toBe(1);
   await c.post(`${base()}/requests/${(coffee.json() as { id: string }).id}/cancel`, {}, ben.cookie);
@@ -359,9 +350,7 @@ it("will not remove a state that requests still use", async () => {
 });
 
 it("audits the lifecycle", async () => {
-  const actions = (await handle.db.select({ action: auditRecords.action }).from(auditRecords)).map(
-    (r) => r.action,
-  );
+  const actions = (await handle.db.auditRecords.findMany()).map((r) => r.action);
   for (const action of [
     "request.created",
     "request.advanced",

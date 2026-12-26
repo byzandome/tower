@@ -1,13 +1,11 @@
-import "reflect-metadata";
 import { writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { buildOpenApiDocument, createApp } from "./app.ts";
+import { createApp } from "./app.ts";
 
 // Writes the OpenAPI document that packages/contracts turns into the TypeScript client.
-const out = fileURLToPath(new URL("../../../packages/contracts/openapi.json", import.meta.url));
+const out = new URL("../../../packages/contracts/openapi.json", import.meta.url);
 
 // The document does not depend on the environment, so placeholders are enough; no connection is opened.
-const app = await createApp({
+const app = createApp({
   env: {
     port: 0,
     databaseUrl: "postgres://localhost/unused",
@@ -22,5 +20,5 @@ const app = await createApp({
     trustProxy: false,
   },
 });
-await writeFile(out, `${JSON.stringify(buildOpenApiDocument(app), null, 2)}\n`);
+await writeFile(out, `${JSON.stringify(app.openApi(), null, 2)}\n`);
 await app.close();

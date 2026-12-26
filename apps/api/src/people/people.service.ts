@@ -1,36 +1,35 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
+import { NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
-import { DB } from "../core/tokens.ts";
 import type { Database } from "../db/client.ts";
-import { people } from "../db/schema/index.ts";
 import type { Locale } from "../i18n/i18n.ts";
 
-@Injectable()
 export class PeopleService {
   constructor(
-    @Inject(DB) private readonly db: Database,
-    private readonly audit: AuditService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
   ) {}
 
   async me(personId: string) {
-    const [person] = await this.db
-      .select({ id: people.id, name: people.name, email: people.email, locale: people.locale })
-      .from(people)
-      .where(eq(people.id, personId));
+    const person = await this.db.people.findUnique({
+      where: { id: personId },
+      select: { id: true, name: true, email: true, locale: true },
+    });
     if (!person) throw new NotFoundException("Person not found");
     return person;
   }
 
   /** The language of the account: the apps adopt it, and every message is written in it. */
   async setLocale(personId: string, locale: Locale) {
-    return this.db.transaction(async (tx) => {
-      const [person] = await tx
-        .update(people)
-        .set({ locale })
-        .where(eq(people.id, personId))
-        .returning({ locale: people.locale });
+    return this.db.$transaction(async (tx) => {
+      const person = await tx.people.findUnique({ where: { id: personId }, select: { id: true } });
       if (!person) throw new NotFoundException("Person not found");
+      const updated = await tx.people.update({
+        where: { id: personId },
+        data: { locale },
+        select: { locale: true },
+      });
       await this.audit.record(tx, {
         organizationId: null,
         actor: { kind: "person", personId },
@@ -38,7 +37,7 @@ export class PeopleService {
         subject: { type: "person", id: personId },
         metadata: { locale },
       });
-      return person;
+      return updated;
     });
   }
 }

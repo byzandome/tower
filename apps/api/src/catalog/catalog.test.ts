@@ -1,9 +1,7 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { auditRecords, catalogItems, resources, roles } from "../db/schema/index.ts";
 import { CatalogService } from "./catalog.service.ts";
 
 let t: TestApp;
@@ -38,10 +36,9 @@ beforeAll(async () => {
   orgB = await c.newOrganization("beta");
   admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
-  const [viewerRole] = await handle.db
-    .insert(roles)
-    .values({ organizationId: orgA.id, name: "Viewer", permissions: ["catalog.view"] })
-    .returning();
+  const viewerRole = await handle.db.roles.create({
+    data: { organizationId: orgA.id, name: "Viewer", permissions: ["catalog.view"] },
+  });
   viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).cookie;
 
   const building = (name: string, timeZone: string) => ({ name, type: "office", timeZone });
@@ -77,7 +74,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -151,9 +148,9 @@ it("adds resources only to reservable services, and the schema refuses another O
       .statusCode,
   ).toBe(400);
   await expect(
-    handle.db
-      .insert(resources)
-      .values({ organizationId: orgB.id, serviceId: roomsId, name: "Sneaky", capacity: 1 }),
+    handle.db.resources.create({
+      data: { organizationId: orgB.id, serviceId: roomsId, name: "Sneaky", capacity: 1 },
+    }),
   ).rejects.toThrow();
   const detail = (await c.get(`${base()}/${roomsId}`, admin)).json() as {
     resources: { id: string; name: string }[];
@@ -259,15 +256,12 @@ it("manages catalog items with daily stock that refills at the building's local 
   ).toBe(400);
 
   // Simulate a day of sales, then check the reset follows the Building's own calendar.
-  await handle.db
-    .update(catalogItems)
-    .set({ stockRemaining: 1 })
-    .where(eq(catalogItems.id, item.id));
+  await handle.db.catalogItems.updateMany({ where: { id: item.id }, data: { stockRemaining: 1 } });
   const now = new Date();
   expect(await catalog.resetDueStock(now)).toBe(0); // same local day: untouched
   const tomorrow = new Date(now.getTime() + 36 * 3600 * 1000);
   expect(await catalog.resetDueStock(tomorrow)).toBe(1);
-  const [after] = await handle.db.select().from(catalogItems).where(eq(catalogItems.id, item.id));
+  const after = await handle.db.catalogItems.findFirst({ where: { id: item.id } });
   expect(after?.stockRemaining).toBe(5);
   expect(await catalog.resetDueStock(tomorrow)).toBe(0); // idempotent
 
@@ -292,7 +286,7 @@ it("manages catalog items with daily stock that refills at the building's local 
 
 it("audits every change", async () => {
   const actions = (
-    await handle.db.select().from(auditRecords).where(eq(auditRecords.organizationId, orgA.id))
+    await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } })
   ).map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([

@@ -1,9 +1,8 @@
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { prismaAdapter } from "better-auth/adapters/prisma";
 import { magicLink } from "better-auth/plugins";
 import type { Database } from "../db/client.ts";
-import * as schema from "../db/schema/index.ts";
 import type { Messages } from "../messages/messages.ts";
 
 export interface AuthOptions {
@@ -25,7 +24,7 @@ export function createAuth(options: AuthOptions) {
     baseURL: options.baseURL,
     secret: options.secret,
     trustedOrigins: options.trustedOrigins,
-    database: drizzleAdapter(db, { provider: "pg", schema }),
+    database: prismaAdapter(db, { provider: "postgresql" }),
     advanced: { database: { generateId: "uuid" } },
     user: {
       modelName: "people",

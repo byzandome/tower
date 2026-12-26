@@ -1,21 +1,8 @@
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
-import { DB } from "../core/tokens.ts";
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
+import { BadRequestException } from "../http/errors.ts";
 import type { Database } from "../db/client.ts";
-import {
-  auditRecords,
-  buildingClosures,
-  buildingOpeningHours,
-  clientAccounts,
-  ledgerEntries,
-  people,
-  requestItems,
-  reservations,
-  resources,
-  serviceRequests,
-  services,
-  wallets,
-} from "../db/schema/index.ts";
+import { dateToClock, dateToDay } from "../db/calendar.ts";
 import { type Cell, toCsv } from "./csv.ts";
 
 const DAY = 86_400_000;
@@ -31,9 +18,8 @@ const minutes = (time: string) => {
   return h! * 60 + m!;
 };
 
-@Injectable()
 export class ReportsService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(private readonly db: Database = inject(DB)) {}
 
   /** `from` is included and `to` is not. Reports cover at most a year, the dashboard a quarter. */
   checkRange(range: Range, maxDays: number) {
@@ -46,53 +32,51 @@ export class ReportsService {
 
   async dashboard(organizationId: string, range: Range) {
     this.checkRange(range, 93);
-    const inRange = (column: Parameters<typeof gte>[0]) =>
-      and(gte(column, range.from), lt(column, range.to));
-
-    const booked = await this.db
-      .select({
-        serviceId: reservations.serviceId,
-        name: services.name,
-        buildingId: services.buildingId,
-        confirmed: sql<number>`count(*) filter (where ${reservations.status} = 'confirmed')::int`,
-        cancelled: sql<number>`count(*) filter (where ${reservations.status} = 'cancelled')::int`,
-        minutes: sql<number>`coalesce(sum(extract(epoch from ${reservations.endsAt} - ${reservations.startsAt}) / 60) filter (where ${reservations.status} = 'confirmed'), 0)::int`,
-        exclusiveMinutes: sql<number>`coalesce(sum(extract(epoch from ${reservations.endsAt} - ${reservations.startsAt}) / 60) filter (where ${reservations.status} = 'confirmed' and ${reservations.exclusive}), 0)::int`,
-      })
-      .from(reservations)
-      .innerJoin(services, eq(services.id, reservations.serviceId))
-      .where(and(eq(reservations.organizationId, organizationId), inRange(reservations.startsAt)))
-      .groupBy(reservations.serviceId, services.name, services.buildingId);
+    const booked = await this.db.$queryRaw<
+      {
+        serviceId: string;
+        name: string;
+        buildingId: string;
+        confirmed: number;
+        cancelled: number;
+        minutes: number;
+        exclusiveMinutes: number;
+      }[]
+    >`
+      SELECT r.service_id AS "serviceId", s.name, s.building_id AS "buildingId",
+        (count(*) FILTER (WHERE r.status = 'confirmed'))::int AS confirmed,
+        (count(*) FILTER (WHERE r.status = 'cancelled'))::int AS cancelled,
+        (coalesce(sum(extract(epoch FROM r.ends_at - r.starts_at) / 60)
+          FILTER (WHERE r.status = 'confirmed'), 0))::int AS minutes,
+        (coalesce(sum(extract(epoch FROM r.ends_at - r.starts_at) / 60)
+          FILTER (WHERE r.status = 'confirmed' AND r.exclusive), 0))::int AS "exclusiveMinutes"
+      FROM reservations r JOIN services s ON s.id = r.service_id
+      WHERE r.organization_id = ${organizationId}::uuid
+        AND r.starts_at >= ${range.from} AND r.starts_at < ${range.to}
+      GROUP BY r.service_id, s.name, s.building_id`;
 
     const occupancy = await this.occupancy(organizationId, range, booked);
 
-    const ledger = await this.db
-      .select({
-        kind: ledgerEntries.kind,
-        total: sql<number>`coalesce(sum(${ledgerEntries.amount}), 0)::int`,
-      })
-      .from(ledgerEntries)
-      .where(
-        and(eq(ledgerEntries.organizationId, organizationId), inRange(ledgerEntries.createdAt)),
-      )
-      .groupBy(ledgerEntries.kind);
+    const grouped = await this.db.ledgerEntries.groupBy({
+      by: ["kind"],
+      where: { organizationId, createdAt: { gte: range.from, lt: range.to } },
+      _sum: { amount: true },
+    });
+    const ledger = grouped.map((g) => ({ kind: g.kind as string, total: g._sum.amount ?? 0 }));
     const total = (...kinds: string[]) =>
       ledger.filter((l) => kinds.includes(l.kind)).reduce((sum, l) => sum + l.total, 0);
 
-    const asked = await this.db
-      .select({
-        serviceId: serviceRequests.serviceId,
-        name: services.name,
-        open: sql<number>`count(*) filter (where ${serviceRequests.status} = 'open')::int`,
-        delivered: sql<number>`count(*) filter (where ${serviceRequests.status} = 'delivered')::int`,
-        cancelled: sql<number>`count(*) filter (where ${serviceRequests.status} = 'cancelled')::int`,
-      })
-      .from(serviceRequests)
-      .innerJoin(services, eq(services.id, serviceRequests.serviceId))
-      .where(
-        and(eq(serviceRequests.organizationId, organizationId), inRange(serviceRequests.createdAt)),
-      )
-      .groupBy(serviceRequests.serviceId, services.name);
+    const asked = await this.db.$queryRaw<
+      { serviceId: string; name: string; open: number; delivered: number; cancelled: number }[]
+    >`
+      SELECT q.service_id AS "serviceId", s.name,
+        (count(*) FILTER (WHERE q.status = 'open'))::int AS open,
+        (count(*) FILTER (WHERE q.status = 'delivered'))::int AS delivered,
+        (count(*) FILTER (WHERE q.status = 'cancelled'))::int AS cancelled
+      FROM service_requests q JOIN services s ON s.id = q.service_id
+      WHERE q.organization_id = ${organizationId}::uuid
+        AND q.created_at >= ${range.from} AND q.created_at < ${range.to}
+      GROUP BY q.service_id, s.name`;
 
     const sum = <T>(rows: T[], pick: (row: T) => number) =>
       rows.reduce((acc, row) => acc + pick(row), 0);
@@ -139,29 +123,23 @@ export class ReportsService {
     const result = new Map<string, number | null>();
     if (booked.length === 0) return result;
     const buildingIds = [...new Set(booked.map((b) => b.buildingId))];
-    const hours = await this.db
-      .select()
-      .from(buildingOpeningHours)
-      .where(inArray(buildingOpeningHours.buildingId, buildingIds));
-    const closures = await this.db
-      .select()
-      .from(buildingClosures)
-      .where(inArray(buildingClosures.buildingId, buildingIds));
-    const counts = await this.db
-      .select({ serviceId: resources.serviceId, count: sql<number>`count(*)::int` })
-      .from(resources)
-      .where(
-        and(
-          eq(resources.organizationId, organizationId),
-          eq(resources.capacity, 1),
-          eq(resources.active, true),
-          inArray(
-            resources.serviceId,
-            booked.map((b) => b.serviceId),
-          ),
-        ),
-      )
-      .groupBy(resources.serviceId);
+    const hours = await this.db.buildingOpeningHours.findMany({
+      where: { buildingId: { in: buildingIds } },
+    });
+    const closures = await this.db.buildingClosures.findMany({
+      where: { buildingId: { in: buildingIds } },
+    });
+    const grouped = await this.db.resources.groupBy({
+      by: ["serviceId"],
+      where: {
+        organizationId,
+        capacity: 1,
+        active: true,
+        serviceId: { in: booked.map((b) => b.serviceId) },
+      },
+      _count: { _all: true },
+    });
+    const counts = grouped.map((g) => ({ serviceId: g.serviceId, count: g._count._all }));
 
     const days: string[] = [];
     for (let t = Math.floor(range.from.getTime() / DAY) * DAY; t < range.to.getTime(); t += DAY)
@@ -171,10 +149,10 @@ export class ReportsService {
     for (const buildingId of buildingIds) {
       let open = 0;
       for (const day of days) {
-        if (closures.some((c) => c.buildingId === buildingId && c.day === day)) continue;
+        if (closures.some((c) => c.buildingId === buildingId && dateToDay(c.day) === day)) continue;
         const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
         const h = hours.find((x) => x.buildingId === buildingId && x.weekday === weekday);
-        if (h) open += minutes(h.closesAt) - minutes(h.opensAt);
+        if (h) open += minutes(dateToClock(h.closesAt)) - minutes(dateToClock(h.opensAt));
       }
       openMinutes.set(buildingId, open);
     }
@@ -194,36 +172,28 @@ export class ReportsService {
 
   async reservationsCsv(organizationId: string, range: Range, serviceId?: string) {
     this.checkRange(range, 366);
-    const rows = await this.db
-      .select({
-        id: reservations.id,
-        service: services.name,
-        resource: resources.name,
-        account: clientAccounts.name,
-        person: people.name,
-        startsAt: reservations.startsAt,
-        endsAt: reservations.endsAt,
-        seats: reservations.seats,
-        status: reservations.status,
-        creditsCost: reservations.creditsCost,
-        creditsRefunded: reservations.creditsRefunded,
-        checkedInAt: reservations.checkedInAt,
-      })
-      .from(reservations)
-      .innerJoin(services, eq(services.id, reservations.serviceId))
-      .innerJoin(resources, eq(resources.id, reservations.resourceId))
-      .innerJoin(clientAccounts, eq(clientAccounts.id, reservations.clientAccountId))
-      .innerJoin(people, eq(people.id, reservations.personId))
-      .where(
-        and(
-          eq(reservations.organizationId, organizationId),
-          gte(reservations.startsAt, range.from),
-          lt(reservations.startsAt, range.to),
-          serviceId ? eq(reservations.serviceId, serviceId) : undefined,
-        ),
-      )
-      .orderBy(asc(reservations.startsAt))
-      .limit(ROW_LIMIT);
+    const found = await this.db.reservations.findMany({
+      where: {
+        organizationId,
+        startsAt: { gte: range.from, lt: range.to },
+        ...(serviceId ? { serviceId } : {}),
+      },
+      include: {
+        service: { select: { name: true } },
+        resource: { select: { name: true } },
+        clientAccount: { select: { name: true } },
+        person: { select: { name: true } },
+      },
+      orderBy: { startsAt: "asc" },
+      take: ROW_LIMIT,
+    });
+    const rows = found.map((r) => ({
+      ...r,
+      service: r.service.name,
+      resource: r.resource.name,
+      account: r.clientAccount.name,
+      person: r.person.name,
+    }));
     return toCsv(
       [
         "id",
@@ -259,31 +229,21 @@ export class ReportsService {
   /** Every movement of Credits, so consumption by account and Member can be added up. */
   async creditsCsv(organizationId: string, range: Range) {
     this.checkRange(range, 366);
-    const rows = await this.db
-      .select({
-        id: ledgerEntries.id,
-        at: ledgerEntries.createdAt,
-        account: clientAccounts.name,
-        person: people.name,
-        kind: ledgerEntries.kind,
-        amount: ledgerEntries.amount,
-        reservationId: ledgerEntries.reservationId,
-        requestId: ledgerEntries.requestId,
-        note: ledgerEntries.note,
-      })
-      .from(ledgerEntries)
-      .innerJoin(wallets, eq(wallets.id, ledgerEntries.walletId))
-      .innerJoin(clientAccounts, eq(clientAccounts.id, wallets.clientAccountId))
-      .leftJoin(people, eq(people.id, ledgerEntries.personId))
-      .where(
-        and(
-          eq(ledgerEntries.organizationId, organizationId),
-          gte(ledgerEntries.createdAt, range.from),
-          lt(ledgerEntries.createdAt, range.to),
-        ),
-      )
-      .orderBy(asc(ledgerEntries.createdAt))
-      .limit(ROW_LIMIT);
+    const found = await this.db.ledgerEntries.findMany({
+      where: { organizationId, createdAt: { gte: range.from, lt: range.to } },
+      include: {
+        wallet: { select: { clientAccount: { select: { name: true } } } },
+        person: { select: { name: true } },
+      },
+      orderBy: { createdAt: "asc" },
+      take: ROW_LIMIT,
+    });
+    const rows = found.map((r) => ({
+      ...r,
+      at: r.createdAt,
+      account: r.wallet.clientAccount.name,
+      person: r.person?.name ?? null,
+    }));
     return toCsv(
       [
         "id",
@@ -313,35 +273,35 @@ export class ReportsService {
   /** One row per item of each Request (food, valet, stationery), or one blank-item row without. */
   async requestsCsv(organizationId: string, range: Range, serviceId?: string) {
     this.checkRange(range, 366);
-    const rows = await this.db
-      .select({
-        id: serviceRequests.id,
-        service: services.name,
-        account: clientAccounts.name,
-        person: people.name,
-        createdAt: serviceRequests.createdAt,
-        closedAt: serviceRequests.closedAt,
-        status: serviceRequests.status,
-        creditsCost: serviceRequests.creditsCost,
-        item: requestItems.name,
-        quantity: requestItems.quantity,
-        unitCredits: requestItems.unitCredits,
-      })
-      .from(serviceRequests)
-      .innerJoin(services, eq(services.id, serviceRequests.serviceId))
-      .innerJoin(clientAccounts, eq(clientAccounts.id, serviceRequests.clientAccountId))
-      .innerJoin(people, eq(people.id, serviceRequests.personId))
-      .leftJoin(requestItems, eq(requestItems.requestId, serviceRequests.id))
-      .where(
-        and(
-          eq(serviceRequests.organizationId, organizationId),
-          gte(serviceRequests.createdAt, range.from),
-          lt(serviceRequests.createdAt, range.to),
-          serviceId ? eq(serviceRequests.serviceId, serviceId) : undefined,
-        ),
+    const found = await this.db.serviceRequests.findMany({
+      where: {
+        organizationId,
+        createdAt: { gte: range.from, lt: range.to },
+        ...(serviceId ? { serviceId } : {}),
+      },
+      include: {
+        service: { select: { name: true } },
+        clientAccount: { select: { name: true } },
+        person: { select: { name: true } },
+        requestItems: { orderBy: { name: "asc" } },
+      },
+      orderBy: { createdAt: "asc" },
+      take: ROW_LIMIT,
+    });
+    // One row per item, or a single row with blank item columns when there are none.
+    const rows = found
+      .flatMap((r) =>
+        (r.requestItems.length > 0 ? r.requestItems : [null]).map((item) => ({
+          ...r,
+          service: r.service.name,
+          account: r.clientAccount.name,
+          person: r.person.name,
+          item: item?.name ?? null,
+          quantity: item?.quantity ?? null,
+          unitCredits: item?.unitCredits ?? null,
+        })),
       )
-      .orderBy(asc(serviceRequests.createdAt), asc(requestItems.name))
-      .limit(ROW_LIMIT);
+      .slice(0, ROW_LIMIT);
     return toCsv(
       [
         "id",
@@ -374,18 +334,11 @@ export class ReportsService {
 
   async auditCsv(organizationId: string, range: Range) {
     this.checkRange(range, 366);
-    const rows = await this.db
-      .select()
-      .from(auditRecords)
-      .where(
-        and(
-          eq(auditRecords.organizationId, organizationId),
-          gte(auditRecords.occurredAt, range.from),
-          lt(auditRecords.occurredAt, range.to),
-        ),
-      )
-      .orderBy(asc(auditRecords.occurredAt), asc(auditRecords.id))
-      .limit(ROW_LIMIT);
+    const rows = await this.db.auditRecords.findMany({
+      where: { organizationId, occurredAt: { gte: range.from, lt: range.to } },
+      orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
+      take: ROW_LIMIT,
+    });
     return toCsv(
       [
         "id",

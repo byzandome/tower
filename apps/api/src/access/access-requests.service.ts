@@ -1,30 +1,18 @@
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from "@nestjs/common";
-import { and, desc, eq } from "drizzle-orm";
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
+import { ConflictException, NotFoundException, BadRequestException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
-import { DB } from "../core/tokens.ts";
 import type { Database } from "../db/client.ts";
-import {
-  type AccessRequestStatus,
-  accessRequests,
-  buildings,
-  clientAccountBuildings,
-} from "../db/schema/index.ts";
+import type { AccessRequestStatus } from "../db/enums.ts";
 import { InvitationsService } from "./invitations.service.ts";
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
-@Injectable()
 export class AccessRequestsService {
   constructor(
-    @Inject(DB) private readonly db: Database,
-    private readonly audit: AuditService,
-    private readonly invitations: InvitationsService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
+    private readonly invitations: InvitationsService = inject(InvitationsService),
   ) {}
 
   /**
@@ -32,23 +20,20 @@ export class AccessRequestsService {
    * so the endpoint cannot be used to probe Buildings or emails.
    */
   async submit(input: { buildingId: string; name: string; email: string; message?: string }) {
-    const [building] = await this.db
-      .select({ id: buildings.id, organizationId: buildings.organizationId })
-      .from(buildings)
-      .where(eq(buildings.id, input.buildingId));
+    const building = await this.db.buildings.findUnique({
+      where: { id: input.buildingId },
+      select: { id: true, organizationId: true },
+    });
     if (!building) return;
-    await this.db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(accessRequests)
-        .values({
-          organizationId: building.organizationId,
-          buildingId: building.id,
-          name: input.name.trim(),
-          email: normalizeEmail(input.email),
-          message: input.message?.trim() || null,
-        })
-        .onConflictDoNothing()
-        .returning({ id: accessRequests.id });
+    await this.db.$transaction(async (tx) => {
+      // A raw INSERT: a duplicate pending request is skipped by the unique index, without
+      // failing the transaction the way a thrown error would.
+      const [created] = await tx.$queryRaw<{ id: string }[]>`
+        INSERT INTO access_requests (organization_id, building_id, name, email, message)
+        VALUES (${building.organizationId}::uuid, ${building.id}::uuid, ${input.name.trim()},
+                ${normalizeEmail(input.email)}, ${input.message?.trim() || null})
+        ON CONFLICT DO NOTHING
+        RETURNING id`;
       if (!created) return;
       await this.audit.record(tx, {
         organizationId: building.organizationId,
@@ -61,16 +46,10 @@ export class AccessRequestsService {
   }
 
   list(organizationId: string, status?: AccessRequestStatus) {
-    return this.db
-      .select()
-      .from(accessRequests)
-      .where(
-        and(
-          eq(accessRequests.organizationId, organizationId),
-          status ? eq(accessRequests.status, status) : undefined,
-        ),
-      )
-      .orderBy(desc(accessRequests.createdAt));
+    return this.db.accessRequests.findMany({
+      where: { organizationId, ...(status ? { status } : {}) },
+      orderBy: { createdAt: "desc" },
+    });
   }
 
   /** Approving sends the Invitation to join the chosen Client Account; the Person is created on acceptance. */
@@ -80,16 +59,13 @@ export class AccessRequestsService {
     clientAccountId: string,
   ) {
     const request = await this.findPending(scope.organizationId, requestId);
-    const [link] = await this.db
-      .select()
-      .from(clientAccountBuildings)
-      .where(
-        and(
-          eq(clientAccountBuildings.clientAccountId, clientAccountId),
-          eq(clientAccountBuildings.buildingId, request.buildingId),
-          eq(clientAccountBuildings.organizationId, scope.organizationId),
-        ),
-      );
+    const link = await this.db.clientAccountBuildings.findFirst({
+      where: {
+        clientAccountId,
+        buildingId: request.buildingId,
+        organizationId: scope.organizationId,
+      },
+    });
     if (!link)
       throw new BadRequestException(
         "The client account does not consume services in that building",
@@ -115,14 +91,13 @@ export class AccessRequestsService {
     status: "approved" | "rejected",
     metadata: Record<string, unknown>,
   ) {
-    await this.db.transaction(async (tx) => {
+    await this.db.$transaction(async (tx) => {
       // The conditional update makes a decision final even under concurrent requests.
-      const claimed = await tx
-        .update(accessRequests)
-        .set({ status, decidedBy: scope.actorId, decidedAt: new Date() })
-        .where(and(eq(accessRequests.id, requestId), eq(accessRequests.status, "pending")))
-        .returning({ id: accessRequests.id });
-      if (claimed.length === 0) throw new ConflictException("The request was already decided");
+      const claimed = await tx.accessRequests.updateMany({
+        where: { id: requestId, status: "pending" },
+        data: { status, decidedBy: scope.actorId, decidedAt: new Date() },
+      });
+      if (claimed.count === 0) throw new ConflictException("The request was already decided");
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
         actor: { kind: "person", personId: scope.actorId },
@@ -134,12 +109,9 @@ export class AccessRequestsService {
   }
 
   private async findPending(organizationId: string, requestId: string) {
-    const [request] = await this.db
-      .select()
-      .from(accessRequests)
-      .where(
-        and(eq(accessRequests.id, requestId), eq(accessRequests.organizationId, organizationId)),
-      );
+    const request = await this.db.accessRequests.findFirst({
+      where: { id: requestId, organizationId },
+    });
     if (!request) throw new NotFoundException("Access request not found");
     if (request.status !== "pending")
       throw new ConflictException("The request was already decided");

@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createDb, runMigrations } from "./client.ts";
-import { organizations } from "./schema/index.ts";
+import { createDb } from "./client.ts";
+import { runMigrations } from "./migrations.ts";
 
 let container: StartedPostgreSqlContainer;
 let handle: ReturnType<typeof createDb>;
@@ -10,26 +10,26 @@ let handle: ReturnType<typeof createDb>;
 beforeAll(async () => {
   container = await new PostgreSqlContainer("postgres:17").start();
   handle = createDb(container.getConnectionUri());
-  await runMigrations(handle.db, fileURLToPath(new URL("../../drizzle", import.meta.url)));
+  await runMigrations(
+    container.getConnectionUri(),
+    fileURLToPath(new URL("../../prisma/migrations", import.meta.url)),
+  );
 }, 120_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await container?.stop();
 });
 
 it("stores an organization with generated id and timestamp", async () => {
-  const [org] = await handle.db
-    .insert(organizations)
-    .values({ name: "Acme Realty", slug: "acme" })
-    .returning();
+  const org = await handle.db.organizations.create({ data: { name: "Acme Realty", slug: "acme" } });
   expect(org?.id).toMatch(/^[0-9a-f-]{36}$/);
   expect(org?.createdAt).toBeInstanceOf(Date);
 });
 
 it("rejects a duplicate slug", async () => {
-  await handle.db.insert(organizations).values({ name: "One", slug: "dup" });
+  await handle.db.organizations.create({ data: { name: "One", slug: "dup" } });
   await expect(
-    handle.db.insert(organizations).values({ name: "Two", slug: "dup" }),
+    handle.db.organizations.create({ data: { name: "Two", slug: "dup" } }),
   ).rejects.toThrow();
 });

@@ -1,9 +1,7 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import { auditRecords, ledgerEntries } from "../db/schema/index.ts";
 import { CreditsService } from "./credits.service.ts";
 
 let t: TestApp;
@@ -122,7 +120,7 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -185,26 +183,31 @@ it("lets only one of many simultaneous bookings spend the last credits", async (
 });
 
 it("keeps the ledger append-only", async () => {
-  await expect(handle.pool.query("update ledger_entries set amount = 1000")).rejects.toThrow(
+  await expect(
+    handle.db.$executeRawUnsafe("update ledger_entries set amount = 1000"),
+  ).rejects.toThrow(/append-only/);
+  await expect(handle.db.$executeRawUnsafe("delete from ledger_entries")).rejects.toThrow(
     /append-only/,
   );
-  await expect(handle.pool.query("delete from ledger_entries")).rejects.toThrow(/append-only/);
-  await expect(handle.pool.query("truncate ledger_entries")).rejects.toThrow(/append-only/);
+  await expect(handle.db.$executeRawUnsafe("truncate ledger_entries")).rejects.toThrow(
+    /append-only/,
+  );
 });
 
 it("records at most one charge and one refund per reservation", async () => {
-  const [charge] = await handle.db
-    .select()
-    .from(ledgerEntries)
-    .where(eq(ledgerEntries.kind, "reservation"))
-    .limit(1);
+  const charge = await handle.db.ledgerEntries.findFirst({
+    where: { kind: "reservation" },
+    take: 1,
+  });
   await expect(
-    handle.db.insert(ledgerEntries).values({
-      organizationId: charge!.organizationId,
-      walletId: charge!.walletId,
-      amount: -1,
-      kind: "reservation",
-      reservationId: charge!.reservationId,
+    handle.db.ledgerEntries.create({
+      data: {
+        organizationId: charge!.organizationId,
+        walletId: charge!.walletId,
+        amount: -1,
+        kind: "reservation",
+        reservationId: charge!.reservationId,
+      },
     }),
   ).rejects.toThrow();
 });
@@ -332,9 +335,7 @@ it("keeps wallets private to their account and organization", async () => {
 });
 
 it("audits adjustments, allocations and decisions", async () => {
-  const actions = (await handle.db.select({ action: auditRecords.action }).from(auditRecords)).map(
-    (r) => r.action,
-  );
+  const actions = (await handle.db.auditRecords.findMany()).map((r) => r.action);
   for (const action of [
     "wallet.adjusted",
     "wallet.recharge_set",

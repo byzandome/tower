@@ -1,16 +1,8 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
+import { ConflictException, NotFoundException } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
-import { DB } from "../core/tokens.ts";
 import type { Database } from "../db/client.ts";
-import {
-  buildings,
-  clientAccountBuildings,
-  clientAccountMembers,
-  clientAccounts,
-  newsPosts,
-  organizations,
-} from "../db/schema/index.ts";
 import { NotificationsService } from "../notifications/notifications.service.ts";
 
 type Scope = { organizationId: string; actorId: string };
@@ -22,35 +14,33 @@ export interface NewsInput {
   pinned?: boolean;
 }
 
-@Injectable()
 export class NewsService {
   constructor(
-    @Inject(DB) private readonly db: Database,
-    private readonly audit: AuditService,
-    private readonly notifications: NotificationsService,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
+    private readonly notifications: NotificationsService = inject(NotificationsService),
   ) {}
 
   async create(scope: Scope, input: NewsInput) {
     await this.assertBuilding(scope.organizationId, input.buildingId ?? null);
-    return this.db.transaction(async (tx) => {
-      const [post] = await tx
-        .insert(newsPosts)
-        .values({
+    return this.db.$transaction(async (tx) => {
+      const post = await tx.newsPosts.create({
+        data: {
           organizationId: scope.organizationId,
           buildingId: input.buildingId ?? null,
           title: input.title,
           body: input.body,
           pinned: input.pinned ?? false,
           createdBy: scope.actorId,
-        })
-        .returning();
+        },
+      });
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
         actor: { kind: "person", personId: scope.actorId },
         action: "news.created",
-        subject: { type: "news_post", id: post!.id },
+        subject: { type: "news_post", id: post.id },
       });
-      return post!;
+      return post;
     });
   }
 
@@ -61,51 +51,43 @@ export class NewsService {
     // Once published, the audience is fixed: changing it would leave people who saw it unannounced.
     if (post.publishedAt && (input.buildingId ?? null) !== post.buildingId)
       throw new ConflictException("A published post keeps its building");
-    return this.db.transaction(async (tx) => {
-      const [updated] = await tx
-        .update(newsPosts)
-        .set({
+    return this.db.$transaction(async (tx) => {
+      const updated = await tx.newsPosts.update({
+        where: { id: postId },
+        data: {
           buildingId: input.buildingId ?? null,
           title: input.title,
           body: input.body,
           pinned: input.pinned ?? post.pinned,
           updatedAt: new Date(),
-        })
-        .where(eq(newsPosts.id, postId))
-        .returning();
+        },
+      });
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
         actor: { kind: "person", personId: scope.actorId },
         action: "news.updated",
         subject: { type: "news_post", id: postId },
       });
-      return updated!;
+      return updated;
     });
   }
 
   /** Publishes a draft once and tells every Member of the audience. */
   async publish(scope: Scope, postId: string, now = new Date()) {
     await this.find(scope.organizationId, postId);
-    const published = await this.db.transaction(async (tx) => {
-      const [post] = await tx
-        .update(newsPosts)
-        .set({ publishedAt: now, updatedAt: now })
-        .where(
-          and(
-            eq(newsPosts.id, postId),
-            isNull(newsPosts.publishedAt),
-            isNull(newsPosts.archivedAt),
-          ),
-        )
-        .returning();
-      if (!post) throw new ConflictException("Only a draft can be published");
+    const published = await this.db.$transaction(async (tx) => {
+      const claimed = await tx.newsPosts.updateMany({
+        where: { id: postId, publishedAt: null, archivedAt: null },
+        data: { publishedAt: now, updatedAt: now },
+      });
+      if (claimed.count === 0) throw new ConflictException("Only a draft can be published");
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
         actor: { kind: "person", personId: scope.actorId },
         action: "news.published",
         subject: { type: "news_post", id: postId },
       });
-      return post;
+      return tx.newsPosts.findUniqueOrThrow({ where: { id: postId } });
     });
     const audience = await this.audience(scope.organizationId, published.buildingId);
     const { delivery } = await this.notifications.notify({
@@ -124,69 +106,69 @@ export class NewsService {
 
   async archive(scope: Scope, postId: string, now = new Date()) {
     await this.find(scope.organizationId, postId);
-    return this.db.transaction(async (tx) => {
-      const [post] = await tx
-        .update(newsPosts)
-        .set({ archivedAt: now, updatedAt: now })
-        .where(and(eq(newsPosts.id, postId), isNull(newsPosts.archivedAt)))
-        .returning();
-      if (!post) throw new ConflictException("Already archived");
+    return this.db.$transaction(async (tx) => {
+      const claimed = await tx.newsPosts.updateMany({
+        where: { id: postId, archivedAt: null },
+        data: { archivedAt: now, updatedAt: now },
+      });
+      if (claimed.count === 0) throw new ConflictException("Already archived");
       await this.audit.record(tx, {
         organizationId: scope.organizationId,
         actor: { kind: "person", personId: scope.actorId },
         action: "news.archived",
         subject: { type: "news_post", id: postId },
       });
-      return post;
+      return tx.newsPosts.findUniqueOrThrow({ where: { id: postId } });
     });
   }
 
   /** Everything the Organization wrote, drafts included, for the people who manage content. */
   list(organizationId: string) {
-    return this.db
-      .select()
-      .from(newsPosts)
-      .where(eq(newsPosts.organizationId, organizationId))
-      .orderBy(desc(newsPosts.createdAt));
+    return this.db.newsPosts.findMany({
+      where: { organizationId },
+      orderBy: { createdAt: "desc" },
+    });
   }
 
   /** What a Member reads: published posts for the buildings of their accounts, pinned first. */
   async forPerson(personId: string) {
-    const links = await this.db
-      .select({
-        organizationId: clientAccounts.organizationId,
-        buildingId: clientAccountBuildings.buildingId,
-      })
-      .from(clientAccountMembers)
-      .innerJoin(clientAccounts, eq(clientAccounts.id, clientAccountMembers.clientAccountId))
-      .leftJoin(
-        clientAccountBuildings,
-        eq(clientAccountBuildings.clientAccountId, clientAccounts.id),
-      )
-      .where(eq(clientAccountMembers.personId, personId));
-    if (links.length === 0) return [];
-    const orgIds = [...new Set(links.map((l) => l.organizationId))];
-    const rows = await this.db
-      .select({ post: newsPosts, organization: organizations.name })
-      .from(newsPosts)
-      .innerJoin(organizations, eq(organizations.id, newsPosts.organizationId))
-      .where(
-        and(
-          inArray(newsPosts.organizationId, orgIds),
-          isNotNull(newsPosts.publishedAt),
-          isNull(newsPosts.archivedAt),
-        ),
-      )
-      .orderBy(desc(newsPosts.pinned), desc(newsPosts.publishedAt));
+    const memberships = await this.db.clientAccountMembers.findMany({
+      where: { personId },
+      select: {
+        clientAccount: {
+          select: {
+            organizationId: true,
+            clientAccountBuildings: { select: { buildingId: true } },
+          },
+        },
+      },
+    });
+    if (memberships.length === 0) return [];
+    const links = memberships.flatMap(({ clientAccount }) =>
+      clientAccount.clientAccountBuildings.map((b) => ({
+        organizationId: clientAccount.organizationId,
+        buildingId: b.buildingId,
+      })),
+    );
+    const orgIds = [...new Set(memberships.map((m) => m.clientAccount.organizationId))];
+    const rows = await this.db.newsPosts.findMany({
+      where: {
+        organizationId: { in: orgIds },
+        publishedAt: { not: null },
+        archivedAt: null,
+      },
+      include: { organization: { select: { name: true } } },
+      orderBy: [{ pinned: "desc" }, { publishedAt: "desc" }],
+    });
     return rows
       .filter(
-        ({ post }) =>
+        (post) =>
           post.buildingId === null ||
           links.some(
             (l) => l.organizationId === post.organizationId && l.buildingId === post.buildingId,
           ),
       )
-      .map(({ post, organization }) => ({ ...post, organization }));
+      .map(({ organization, ...post }) => ({ ...post, organization: organization.name }));
   }
 
   async get(scope: { organizationId: string }, postId: string) {
@@ -197,37 +179,30 @@ export class NewsService {
 
   /** The Members the post is for: those of accounts in the building, or of any account. */
   private async audience(organizationId: string, buildingId: string | null) {
-    const rows = await this.db
-      .selectDistinct({ personId: clientAccountMembers.personId })
-      .from(clientAccountMembers)
-      .innerJoin(clientAccounts, eq(clientAccounts.id, clientAccountMembers.clientAccountId))
-      .leftJoin(
-        clientAccountBuildings,
-        eq(clientAccountBuildings.clientAccountId, clientAccounts.id),
-      )
-      .where(
-        and(
-          eq(clientAccounts.organizationId, organizationId),
-          buildingId ? eq(clientAccountBuildings.buildingId, buildingId) : undefined,
-        ),
-      );
+    const rows = await this.db.clientAccountMembers.findMany({
+      where: {
+        clientAccount: {
+          organizationId,
+          ...(buildingId ? { clientAccountBuildings: { some: { buildingId } } } : {}),
+        },
+      },
+      select: { personId: true },
+      distinct: ["personId"],
+    });
     return rows.map((r) => r.personId);
   }
 
   private async assertBuilding(organizationId: string, buildingId: string | null) {
     if (!buildingId) return;
-    const [building] = await this.db
-      .select({ id: buildings.id })
-      .from(buildings)
-      .where(and(eq(buildings.id, buildingId), eq(buildings.organizationId, organizationId)));
+    const building = await this.db.buildings.findFirst({
+      where: { id: buildingId, organizationId },
+      select: { id: true },
+    });
     if (!building) throw new NotFoundException("Building not found");
   }
 
   private async find(organizationId: string, postId: string) {
-    const [post] = await this.db
-      .select()
-      .from(newsPosts)
-      .where(and(eq(newsPosts.id, postId), eq(newsPosts.organizationId, organizationId)));
+    const post = await this.db.newsPosts.findFirst({ where: { id: postId, organizationId } });
     if (!post) throw new NotFoundException("News post not found");
     return post;
   }

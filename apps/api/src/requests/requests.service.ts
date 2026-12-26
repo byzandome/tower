@@ -1,35 +1,18 @@
+import { inject } from "@needle-di/core";
+import { DB } from "../di.ts";
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
-  Inject,
-  Injectable,
   NotFoundException,
-} from "@nestjs/common";
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+} from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import { CatalogService } from "../catalog/catalog.service.ts";
 import { assertCustomFields } from "../catalog/custom-fields.ts";
-import { DB } from "../core/tokens.ts";
 import { CreditsService } from "../credits/credits.service.ts";
-import type { Database } from "../db/client.ts";
-import {
-  catalogItems,
-  clientAccountBuildings,
-  clientAccountMembers,
-  fulfillmentTeamMembers,
-  memberships,
-  people,
-  requestEvents,
-  requestItems,
-  requestStates,
-  roles,
-  serviceRequests,
-  services,
-} from "../db/schema/index.ts";
+import type { Database, Tx } from "../db/client.ts";
+import type { CatalogItems } from "../db/generated/client.ts";
 import { RequestEvents } from "./request-events.ts";
-
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export const DEFAULT_STATES = ["Requested", "Accepted", "Delivered"];
 
@@ -41,21 +24,20 @@ export interface CreateRequestInput {
   fields: Record<string, unknown>;
 }
 
-@Injectable()
 export class RequestsService {
   constructor(
-    @Inject(DB) private readonly db: Database,
-    private readonly audit: AuditService,
-    private readonly credits: CreditsService,
-    private readonly catalog: CatalogService,
-    private readonly events: RequestEvents,
+    private readonly db: Database = inject(DB),
+    private readonly audit: AuditService = inject(AuditService),
+    private readonly credits: CreditsService = inject(CreditsService),
+    private readonly catalog: CatalogService = inject(CatalogService),
+    private readonly events: RequestEvents = inject(RequestEvents),
   ) {}
 
   // ---- States and teams -----------------------------------------------------------------
 
   async states(organizationId: string, serviceId: string) {
     await this.requestable(organizationId, serviceId);
-    return this.db.transaction((tx) => this.ensureStates(tx, organizationId, serviceId));
+    return this.db.$transaction((tx) => this.ensureStates(tx, organizationId, serviceId));
   }
 
   /** The steps are named by position: renaming keeps the Requests where they are. */
@@ -66,49 +48,30 @@ export class RequestsService {
       throw new BadRequestException("Give between 2 and 8 named states");
     if (new Set(trimmed.map((n) => n.toLowerCase())).size !== trimmed.length)
       throw new BadRequestException("State names must be different");
-    return this.db.transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       const current = await this.ensureStates(tx, organizationId, serviceId);
       for (const [position, name] of trimmed.entries()) {
         const existing = current.find((s) => s.position === position);
         if (existing) {
-          await tx.update(requestStates).set({ name }).where(eq(requestStates.id, existing.id));
+          await tx.requestStates.update({ where: { id: existing.id }, data: { name } });
         } else {
-          await tx.insert(requestStates).values({ organizationId, serviceId, position, name });
+          await tx.requestStates.create({ data: { organizationId, serviceId, position, name } });
         }
       }
       const dropped = current.filter((s) => s.position >= trimmed.length);
       if (dropped.length > 0) {
-        const [used] = await tx
-          .select({ id: serviceRequests.id })
-          .from(serviceRequests)
-          .where(
-            and(
-              inArray(
-                serviceRequests.stateId,
-                dropped.map((s) => s.id),
-              ),
-              eq(serviceRequests.status, "open"),
-            ),
-          )
-          .limit(1);
+        const droppedIds = dropped.map((s) => s.id);
+        const used = await tx.serviceRequests.findFirst({
+          where: { stateId: { in: droppedIds }, status: "open" },
+          select: { id: true },
+        });
         if (used) throw new ConflictException("Open requests are still in a state you remove");
-        const [history] = await tx
-          .select({ id: serviceRequests.id })
-          .from(serviceRequests)
-          .where(
-            inArray(
-              serviceRequests.stateId,
-              dropped.map((s) => s.id),
-            ),
-          )
-          .limit(1);
+        const history = await tx.serviceRequests.findFirst({
+          where: { stateId: { in: droppedIds } },
+          select: { id: true },
+        });
         if (history) throw new ConflictException("Delivered requests ended in a state you remove");
-        await tx.delete(requestStates).where(
-          inArray(
-            requestStates.id,
-            dropped.map((s) => s.id),
-          ),
-        );
+        await tx.requestStates.deleteMany({ where: { id: { in: droppedIds } } });
       }
       await this.audit.record(tx, {
         organizationId,
@@ -117,22 +80,18 @@ export class RequestsService {
         subject: { type: "service", id: serviceId },
         metadata: { count: trimmed.length },
       });
-      return tx
-        .select()
-        .from(requestStates)
-        .where(eq(requestStates.serviceId, serviceId))
-        .orderBy(asc(requestStates.position));
+      return tx.requestStates.findMany({ where: { serviceId }, orderBy: { position: "asc" } });
     });
   }
 
   async team(organizationId: string, serviceId: string) {
     await this.requestable(organizationId, serviceId);
-    return this.db
-      .select({ personId: fulfillmentTeamMembers.personId, name: people.name })
-      .from(fulfillmentTeamMembers)
-      .innerJoin(people, eq(people.id, fulfillmentTeamMembers.personId))
-      .where(eq(fulfillmentTeamMembers.serviceId, serviceId))
-      .orderBy(asc(people.name));
+    const rows = await this.db.fulfillmentTeamMembers.findMany({
+      where: { serviceId },
+      select: { personId: true, person: { select: { name: true } } },
+      orderBy: { person: { name: "asc" } },
+    });
+    return rows.map((r) => ({ personId: r.personId, name: r.person.name }));
   }
 
   /** Replaces the whole team. Only Staff of the Organization can be on it. */
@@ -140,26 +99,18 @@ export class RequestsService {
     await this.requestable(organizationId, serviceId);
     const unique = [...new Set(personIds)];
     if (unique.length > 0) {
-      const staff = await this.db
-        .select({ personId: memberships.personId })
-        .from(memberships)
-        .where(
-          and(
-            eq(memberships.organizationId, organizationId),
-            inArray(memberships.personId, unique),
-          ),
-        );
-      if (staff.length !== unique.length)
+      const staff = await this.db.memberships.count({
+        where: { organizationId, personId: { in: unique } },
+      });
+      if (staff !== unique.length)
         throw new BadRequestException("Everyone on the team must be staff of the organization");
     }
-    await this.db.transaction(async (tx) => {
-      await tx
-        .delete(fulfillmentTeamMembers)
-        .where(eq(fulfillmentTeamMembers.serviceId, serviceId));
+    await this.db.$transaction(async (tx) => {
+      await tx.fulfillmentTeamMembers.deleteMany({ where: { serviceId } });
       if (unique.length > 0)
-        await tx
-          .insert(fulfillmentTeamMembers)
-          .values(unique.map((personId) => ({ organizationId, serviceId, personId })));
+        await tx.fulfillmentTeamMembers.createMany({
+          data: unique.map((personId) => ({ organizationId, serviceId, personId })),
+        });
       await this.audit.record(tx, {
         organizationId,
         actor: { kind: "person", personId: actorId },
@@ -182,26 +133,15 @@ export class RequestsService {
     const service = await this.requestable(organizationId, input.serviceId);
     if (!service.active) throw new BadRequestException("This service is not available");
 
-    const [member] = await this.db
-      .select({ id: clientAccountMembers.id })
-      .from(clientAccountMembers)
-      .where(
-        and(
-          eq(clientAccountMembers.organizationId, organizationId),
-          eq(clientAccountMembers.clientAccountId, input.clientAccountId),
-          eq(clientAccountMembers.personId, personId),
-        ),
-      );
+    const member = await this.db.clientAccountMembers.findFirst({
+      where: { organizationId, clientAccountId: input.clientAccountId, personId },
+      select: { id: true },
+    });
     if (!member) throw new ForbiddenException("You are not a member of that account");
-    const [serves] = await this.db
-      .select({ id: clientAccountBuildings.buildingId })
-      .from(clientAccountBuildings)
-      .where(
-        and(
-          eq(clientAccountBuildings.clientAccountId, input.clientAccountId),
-          eq(clientAccountBuildings.buildingId, service.buildingId),
-        ),
-      );
+    const serves = await this.db.clientAccountBuildings.findFirst({
+      where: { clientAccountId: input.clientAccountId, buildingId: service.buildingId },
+      select: { buildingId: true },
+    });
     if (!serves)
       throw new ForbiddenException("This account does not consume services in that building");
 
@@ -210,90 +150,78 @@ export class RequestsService {
     await assertCustomFields(this.db, service.id, input.fields);
     await this.catalog.resetDueStock(now, service.id);
 
-    const created = await this.db.transaction(async (tx) => {
+    const created = await this.db.$transaction(async (tx) => {
       const states = await this.ensureStates(tx, organizationId, service.id);
       const first = states[0]!;
 
-      const lines: { item: typeof catalogItems.$inferSelect; quantity: number }[] = [];
+      const lines: { item: CatalogItems; quantity: number }[] = [];
       for (const wanted of input.items) {
-        const [item] = await tx
-          .select()
-          .from(catalogItems)
-          .where(
-            and(
-              eq(catalogItems.id, wanted.catalogItemId),
-              eq(catalogItems.serviceId, service.id),
-              eq(catalogItems.organizationId, organizationId),
-            ),
-          );
+        const item = await tx.catalogItems.findFirst({
+          where: { id: wanted.catalogItemId, serviceId: service.id, organizationId },
+        });
         if (!item || !item.active) throw new BadRequestException("An item is not available");
         // The conditional update takes the stock or fails, so two orders cannot take the last one.
-        const [taken] = await tx
-          .update(catalogItems)
-          .set({ stockRemaining: sql`${catalogItems.stockRemaining} - ${wanted.quantity}` })
-          .where(
-            and(
-              eq(catalogItems.id, item.id),
-              sql`(${catalogItems.stockRemaining} is null or ${catalogItems.stockRemaining} >= ${wanted.quantity})`,
-            ),
-          )
-          .returning({ id: catalogItems.id });
-        if (!taken) throw new ConflictException(`Not enough ${item.name} left`);
+        const taken = await tx.$executeRaw`
+          UPDATE catalog_items SET stock_remaining = stock_remaining - ${wanted.quantity}
+          WHERE id = ${item.id}::uuid
+            AND (stock_remaining IS NULL OR stock_remaining >= ${wanted.quantity})`;
+        if (taken === 0) throw new ConflictException(`Not enough ${item.name} left`);
         lines.push({ item, quantity: wanted.quantity });
       }
       const creditsCost = lines.reduce((sum, l) => sum + l.item.priceCredits * l.quantity, 0);
 
-      const [request] = await tx
-        .insert(serviceRequests)
-        .values({
+      const request = await tx.serviceRequests.create({
+        data: {
           organizationId,
           serviceId: service.id,
           clientAccountId: input.clientAccountId,
           personId,
           stateId: first.id,
           note: input.note ?? null,
-          fields: input.fields,
+          fields: input.fields as object,
           creditsCost,
-        })
-        .returning();
+        },
+      });
       if (lines.length > 0)
-        await tx.insert(requestItems).values(
-          lines.map((l) => ({
+        await tx.requestItems.createMany({
+          data: lines.map((l) => ({
             organizationId,
-            requestId: request!.id,
+            requestId: request.id,
             catalogItemId: l.item.id,
             name: l.item.name,
             quantity: l.quantity,
             unitCredits: l.item.priceCredits,
           })),
-        );
+        });
       await this.credits.charge(
         tx,
         {
           organizationId,
           clientAccountId: input.clientAccountId,
           personId,
-          requestId: request!.id,
+          requestId: request.id,
           amount: creditsCost,
         },
         now,
       );
-      await tx.insert(requestEvents).values({
-        organizationId,
-        requestId: request!.id,
-        stateId: first.id,
-        status: "open",
-        actorId: personId,
-        occurredAt: now,
+      await tx.requestEvents.create({
+        data: {
+          organizationId,
+          requestId: request.id,
+          stateId: first.id,
+          status: "open",
+          actorId: personId,
+          occurredAt: now,
+        },
       });
       await this.audit.record(tx, {
         organizationId,
         actor: { kind: "person", personId },
         action: "request.created",
-        subject: { type: "request", id: request!.id },
+        subject: { type: "request", id: request.id },
         metadata: { serviceId: service.id, creditsCost },
       });
-      return { request: request!, state: first.name };
+      return { request, state: first.name };
     });
     this.events.publish({
       type: "created",
@@ -310,16 +238,10 @@ export class RequestsService {
   /** Cancels a Request nobody has started yet, gives the Credits back and returns the stock. */
   async cancel(organizationId: string, actorId: string, requestId: string, now = new Date()) {
     const request = await this.find(organizationId, requestId);
-    const [owner] = await this.db
-      .select({ id: clientAccountMembers.id })
-      .from(clientAccountMembers)
-      .where(
-        and(
-          eq(clientAccountMembers.clientAccountId, request.clientAccountId),
-          eq(clientAccountMembers.personId, actorId),
-          eq(clientAccountMembers.role, "owner"),
-        ),
-      );
+    const owner = await this.db.clientAccountMembers.findFirst({
+      where: { clientAccountId: request.clientAccountId, personId: actorId, role: "owner" },
+      select: { id: true },
+    });
     if (
       request.personId !== actorId &&
       !owner &&
@@ -332,40 +254,24 @@ export class RequestsService {
       throw new ConflictException("The request is already being prepared");
 
     const state = states[0]!.name;
-    await this.db.transaction(async (tx) => {
-      const [cancelled] = await tx
-        .update(serviceRequests)
-        .set({
+    await this.db.$transaction(async (tx) => {
+      const cancelled = await tx.serviceRequests.updateMany({
+        where: { id: requestId, status: "open", stateId: states[0]!.id },
+        data: {
           status: "cancelled",
           closedAt: now,
           updatedAt: now,
           creditsRefunded: request.creditsCost,
-        })
-        .where(
-          and(
-            eq(serviceRequests.id, requestId),
-            eq(serviceRequests.status, "open"),
-            eq(serviceRequests.stateId, states[0]!.id),
-          ),
-        )
-        .returning();
-      if (!cancelled) throw new ConflictException("The request is already being prepared");
-      const items = await tx
-        .select()
-        .from(requestItems)
-        .where(eq(requestItems.requestId, requestId));
+        },
+      });
+      if (cancelled.count === 0)
+        throw new ConflictException("The request is already being prepared");
+      const items = await tx.requestItems.findMany({ where: { requestId } });
       for (const item of items)
-        await tx
-          .update(catalogItems)
-          .set({
-            stockRemaining: sql`least(${catalogItems.dailyStock}, ${catalogItems.stockRemaining} + ${item.quantity})`,
-          })
-          .where(
-            and(
-              eq(catalogItems.id, item.catalogItemId),
-              sql`${catalogItems.dailyStock} is not null`,
-            ),
-          );
+        await tx.$executeRaw`
+          UPDATE catalog_items
+          SET stock_remaining = least(daily_stock, stock_remaining + ${item.quantity})
+          WHERE id = ${item.catalogItemId}::uuid AND daily_stock IS NOT NULL`;
       await this.credits.refund(
         tx,
         {
@@ -377,13 +283,15 @@ export class RequestsService {
         },
         now,
       );
-      await tx.insert(requestEvents).values({
-        organizationId,
-        requestId,
-        stateId: null,
-        status: "cancelled",
-        actorId,
-        occurredAt: now,
+      await tx.requestEvents.create({
+        data: {
+          organizationId,
+          requestId,
+          stateId: null,
+          status: "cancelled",
+          actorId,
+          occurredAt: now,
+        },
       });
       await this.audit.record(tx, {
         organizationId,
@@ -419,32 +327,16 @@ export class RequestsService {
     if (!next) throw new ConflictException("The request is closed");
     const delivered = index + 1 === states.length - 1;
 
-    await this.db.transaction(async (tx) => {
+    await this.db.$transaction(async (tx) => {
       // Only the call that still sees the old state moves it, so two people cannot both advance.
-      const [moved] = await tx
-        .update(serviceRequests)
-        .set({
-          stateId: next.id,
-          status: delivered ? "delivered" : "open",
-          updatedAt: now,
-          closedAt: delivered ? now : null,
-        })
-        .where(
-          and(
-            eq(serviceRequests.id, requestId),
-            eq(serviceRequests.stateId, request.stateId),
-            eq(serviceRequests.status, "open"),
-          ),
-        )
-        .returning();
-      if (!moved) throw new ConflictException("Someone else already moved this request");
-      await tx.insert(requestEvents).values({
-        organizationId,
-        requestId,
-        stateId: next.id,
-        status: moved.status,
-        actorId,
-        occurredAt: now,
+      const status = delivered ? "delivered" : "open";
+      const moved = await tx.serviceRequests.updateMany({
+        where: { id: requestId, stateId: request.stateId, status: "open" },
+        data: { stateId: next.id, status, updatedAt: now, closedAt: delivered ? now : null },
+      });
+      if (moved.count === 0) throw new ConflictException("Someone else already moved this request");
+      await tx.requestEvents.create({
+        data: { organizationId, requestId, stateId: next.id, status, actorId, occurredAt: now },
       });
       await this.audit.record(tx, {
         organizationId,
@@ -470,11 +362,11 @@ export class RequestsService {
   async queue(organizationId: string, actorId: string, serviceId: string) {
     await this.requestable(organizationId, serviceId);
     await this.assertCanWork(organizationId, actorId, serviceId, true);
-    const rows = await this.db
-      .select({ id: serviceRequests.id })
-      .from(serviceRequests)
-      .where(and(eq(serviceRequests.serviceId, serviceId), eq(serviceRequests.status, "open")))
-      .orderBy(asc(serviceRequests.createdAt));
+    const rows = await this.db.serviceRequests.findMany({
+      where: { serviceId, status: "open" },
+      select: { id: true },
+      orderBy: { createdAt: "asc" },
+    });
     return this.detail(
       organizationId,
       rows.map((r) => r.id),
@@ -507,11 +399,11 @@ export class RequestsService {
   }
 
   async mine(personId: string) {
-    const rows = await this.db
-      .select({ id: serviceRequests.id, organizationId: serviceRequests.organizationId })
-      .from(serviceRequests)
-      .where(eq(serviceRequests.personId, personId))
-      .orderBy(desc(serviceRequests.createdAt));
+    const rows = await this.db.serviceRequests.findMany({
+      where: { personId },
+      select: { id: true, organizationId: true },
+      orderBy: { createdAt: "desc" },
+    });
     const out = [];
     for (const row of rows) out.push(...(await this.detail(row.organizationId, [row.id])));
     return out;
@@ -526,20 +418,24 @@ export class RequestsService {
       to?: Date;
     },
   ) {
-    const rows = await this.db
-      .select({ id: serviceRequests.id })
-      .from(serviceRequests)
-      .where(
-        and(
-          eq(serviceRequests.organizationId, organizationId),
-          filter.serviceId ? eq(serviceRequests.serviceId, filter.serviceId) : undefined,
-          filter.status ? eq(serviceRequests.status, filter.status) : undefined,
-          filter.from ? gte(serviceRequests.createdAt, filter.from) : undefined,
-          filter.to ? lte(serviceRequests.createdAt, filter.to) : undefined,
-        ),
-      )
-      .orderBy(desc(serviceRequests.createdAt))
-      .limit(500);
+    const rows = await this.db.serviceRequests.findMany({
+      where: {
+        organizationId,
+        ...(filter.serviceId ? { serviceId: filter.serviceId } : {}),
+        ...(filter.status ? { status: filter.status } : {}),
+        ...(filter.from || filter.to
+          ? {
+              createdAt: {
+                ...(filter.from ? { gte: filter.from } : {}),
+                ...(filter.to ? { lte: filter.to } : {}),
+              },
+            }
+          : {}),
+      },
+      select: { id: true },
+      orderBy: { createdAt: "desc" },
+      take: 500,
+    });
     return this.detail(
       organizationId,
       rows.map((r) => r.id),
@@ -550,92 +446,60 @@ export class RequestsService {
 
   private async detail(organizationId: string, ids: string[]) {
     if (ids.length === 0) return [];
-    const rows = await this.db
-      .select({
-        request: serviceRequests,
-        state: requestStates.name,
-        requesterName: people.name,
-      })
-      .from(serviceRequests)
-      .innerJoin(requestStates, eq(requestStates.id, serviceRequests.stateId))
-      .innerJoin(people, eq(people.id, serviceRequests.personId))
-      .where(
-        and(eq(serviceRequests.organizationId, organizationId), inArray(serviceRequests.id, ids)),
-      );
-    const items = await this.db
-      .select()
-      .from(requestItems)
-      .where(inArray(requestItems.requestId, ids));
+    const rows = await this.db.serviceRequests.findMany({
+      where: { organizationId, id: { in: ids } },
+      include: {
+        state: { select: { name: true } },
+        person: { select: { name: true } },
+        requestItems: {
+          select: { catalogItemId: true, name: true, quantity: true, unitCredits: true },
+        },
+      },
+    });
     return ids
-      .map((id) => rows.find((r) => r.request.id === id))
+      .map((id) => rows.find((r) => r.id === id))
       .filter((r) => r !== undefined)
-      .map((r) => ({
-        ...r.request,
-        state: r.state,
-        requesterName: r.requesterName,
-        items: items
-          .filter((i) => i.requestId === r.request.id)
-          .map(({ catalogItemId, name, quantity, unitCredits }) => ({
-            catalogItemId,
-            name,
-            quantity,
-            unitCredits,
-          })),
+      .map(({ state, person, requestItems, ...request }) => ({
+        ...request,
+        state: state.name,
+        requesterName: person.name,
+        items: requestItems,
       }));
   }
 
   private async find(organizationId: string, requestId: string) {
-    const [request] = await this.db
-      .select()
-      .from(serviceRequests)
-      .where(
-        and(eq(serviceRequests.id, requestId), eq(serviceRequests.organizationId, organizationId)),
-      );
+    const request = await this.db.serviceRequests.findFirst({
+      where: { id: requestId, organizationId },
+    });
     if (!request) throw new NotFoundException("Request not found");
     return request;
   }
 
   private async requestable(organizationId: string, serviceId: string) {
-    const [service] = await this.db
-      .select()
-      .from(services)
-      .where(and(eq(services.id, serviceId), eq(services.organizationId, organizationId)));
+    const service = await this.db.services.findFirst({ where: { id: serviceId, organizationId } });
     if (!service) throw new NotFoundException("Service not found");
     if (!service.requestable) throw new BadRequestException("This service takes no requests");
     return service;
   }
 
   private statesOf(serviceId: string) {
-    return this.db
-      .select()
-      .from(requestStates)
-      .where(eq(requestStates.serviceId, serviceId))
-      .orderBy(asc(requestStates.position));
+    return this.db.requestStates.findMany({ where: { serviceId }, orderBy: { position: "asc" } });
   }
 
   private async ensureStates(tx: Tx, organizationId: string, serviceId: string) {
-    await tx
-      .insert(requestStates)
-      .values(
-        DEFAULT_STATES.map((name, position) => ({ organizationId, serviceId, position, name })),
-      )
-      .onConflictDoNothing({ target: [requestStates.serviceId, requestStates.position] });
-    return tx
-      .select()
-      .from(requestStates)
-      .where(eq(requestStates.serviceId, serviceId))
-      .orderBy(asc(requestStates.position));
+    await tx.requestStates.createMany({
+      data: DEFAULT_STATES.map((name, position) => ({ organizationId, serviceId, position, name })),
+      skipDuplicates: true,
+    });
+    return tx.requestStates.findMany({ where: { serviceId }, orderBy: { position: "asc" } });
   }
 
   private async permissionsOf(organizationId: string, personId: string) {
-    const [row] = await this.db
-      .select({ permissions: roles.permissions })
-      .from(memberships)
-      .innerJoin(roles, eq(roles.id, memberships.roleId))
-      .where(
-        and(eq(memberships.organizationId, organizationId), eq(memberships.personId, personId)),
-      );
-    return row?.permissions ?? [];
+    const row = await this.db.memberships.findFirst({
+      where: { organizationId, personId },
+      select: { role: { select: { permissions: true } } },
+    });
+    return row?.role.permissions ?? [];
   }
 
   private async hasPermission(organizationId: string, personId: string, permission: string) {
@@ -653,15 +517,10 @@ export class RequestsService {
     if (permissions.includes("requests.manage")) return;
     if (allowViewers && permissions.includes("requests.view")) return;
     if (permissions.includes("requests.fulfil")) {
-      const [onTeam] = await this.db
-        .select({ personId: fulfillmentTeamMembers.personId })
-        .from(fulfillmentTeamMembers)
-        .where(
-          and(
-            eq(fulfillmentTeamMembers.serviceId, serviceId),
-            eq(fulfillmentTeamMembers.personId, actorId),
-          ),
-        );
+      const onTeam = await this.db.fulfillmentTeamMembers.findFirst({
+        where: { serviceId, personId: actorId },
+        select: { personId: true },
+      });
       if (onTeam) return;
     }
     throw new ForbiddenException();
@@ -677,16 +536,10 @@ export class RequestsService {
       await this.assertCanWork(organizationId, actorId, serviceId, true);
       return true;
     } catch {
-      const [owner] = await this.db
-        .select({ id: clientAccountMembers.id })
-        .from(clientAccountMembers)
-        .where(
-          and(
-            eq(clientAccountMembers.clientAccountId, clientAccountId),
-            eq(clientAccountMembers.personId, actorId),
-            eq(clientAccountMembers.role, "owner"),
-          ),
-        );
+      const owner = await this.db.clientAccountMembers.findFirst({
+        where: { clientAccountId, personId: actorId, role: "owner" },
+        select: { id: true },
+      });
       return Boolean(owner);
     }
   }

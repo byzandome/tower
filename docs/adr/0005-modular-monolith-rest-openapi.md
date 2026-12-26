@@ -1,6 +1,6 @@
 # Modular monolith with clean layers, exposed as REST and OpenAPI
 
-The API is one NestJS + Fastify deployable split by bounded context (identity, catalog, booking, credits, requests, content, compliance). Each context has domain, application and infrastructure layers, and the domain has no framework imports. The contract is REST described by OpenAPI, from which Swift, Kotlin and TypeScript clients are generated.
+The API is one Bun deployable (NestJS was removed in ADR 0016) split by bounded context (identity, catalog, booking, credits, requests, content, compliance). Each context has domain, application and infrastructure layers, and the domain has no framework imports. The contract is REST described by OpenAPI, from which Swift, Kotlin and TypeScript clients are generated.
 
 ## Considered Options
 

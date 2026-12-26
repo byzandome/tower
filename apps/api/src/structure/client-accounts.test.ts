@@ -1,15 +1,7 @@
-import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient, PASSWORD, type TestOrganization } from "../../test/helpers.ts";
 import { startTestApp, type TestApp } from "../../test/support.ts";
 import { createDb } from "../db/client.ts";
-import {
-  auditRecords,
-  buildings,
-  clientAccountBuildings,
-  clientAccountMembers,
-  roles,
-} from "../db/schema/index.ts";
 
 let t: TestApp;
 let handle: ReturnType<typeof createDb>;
@@ -49,10 +41,9 @@ beforeAll(async () => {
   orgB = await c.newOrganization("beta");
   admin = (await c.onboard(orgA, "admin-a@example.com")).cookie;
   adminB = (await c.onboard(orgB, "admin-b@example.com")).cookie;
-  const [viewerRole] = await handle.db
-    .insert(roles)
-    .values({ organizationId: orgA.id, name: "Viewer", permissions: ["client_accounts.view"] })
-    .returning();
+  const viewerRole = await handle.db.roles.create({
+    data: { organizationId: orgA.id, name: "Viewer", permissions: ["client_accounts.view"] },
+  });
   viewer = (await c.onboard(orgA, "viewer@example.com", viewerRole!.id)).cookie;
 
   const building = { name: "Torre Mirador", type: "office", timeZone: "UTC" };
@@ -69,7 +60,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await handle?.pool.end();
+  await handle?.close();
   await t?.stop();
 });
 
@@ -105,11 +96,11 @@ it("refuses a building of another Organization, in the API and in the schema", a
   const res = await c.put(`${base()}/${accountId}/buildings`, { buildingIds: [buildingB] }, admin);
   expect(res.statusCode).toBe(404);
   await expect(
-    handle.db
-      .insert(clientAccountBuildings)
-      .values({ organizationId: orgA.id, clientAccountId: accountId, buildingId: buildingB }),
+    handle.db.clientAccountBuildings.create({
+      data: { organizationId: orgA.id, clientAccountId: accountId, buildingId: buildingB },
+    }),
   ).rejects.toThrow();
-  const [row] = await handle.db.select().from(buildings).where(eq(buildings.id, buildingB));
+  const row = await handle.db.buildings.findFirst({ where: { id: buildingB } });
   expect(row?.organizationId).toBe(orgB.id);
 });
 
@@ -162,26 +153,22 @@ it("keeps exactly one Account Owner and protects them from removal", async () =>
     409,
   );
   await expect(
-    handle.db.insert(clientAccountMembers).values({
-      organizationId: orgA.id,
-      clientAccountId: accountId,
-      personId: other.personId,
-      role: "owner",
+    handle.db.clientAccountMembers.create({
+      data: {
+        organizationId: orgA.id,
+        clientAccountId: accountId,
+        personId: other.personId,
+        role: "owner",
+      },
     }),
   ).rejects.toThrow();
 
   expect(
     (await c.put(`${base()}/${accountId}/owner`, { personId: other.personId }, admin)).statusCode,
   ).toBe(200);
-  const after = await handle.db
-    .select()
-    .from(clientAccountMembers)
-    .where(
-      and(
-        eq(clientAccountMembers.clientAccountId, accountId),
-        eq(clientAccountMembers.role, "owner"),
-      ),
-    );
+  const after = await handle.db.clientAccountMembers.findMany({
+    where: { clientAccountId: accountId, role: "owner" },
+  });
   expect(after.map((m) => m.personId)).toEqual([other.personId]);
 
   expect((await c.del(`${base()}/${accountId}/members/${owner.personId}`, admin)).statusCode).toBe(
@@ -203,7 +190,7 @@ it("refuses to invite someone who is already a Member", async () => {
 
 it("audits every change with references only", async () => {
   const actions = (
-    await handle.db.select().from(auditRecords).where(eq(auditRecords.organizationId, orgA.id))
+    await handle.db.auditRecords.findMany({ where: { organizationId: orgA.id } })
   ).map((r) => r.action);
   expect(actions).toEqual(
     expect.arrayContaining([
