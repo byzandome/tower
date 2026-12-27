@@ -1,0 +1,8 @@
+# Copy to server.tfvars (ignored by git) and change the values. See docs/DEPLOY.md.
+web_redirect_uris = ["https://tower.example.com/callback"]
+web_origins       = ["https://tower.example.com"]
+
+smtp_host     = "smtp.example.com"
+smtp_from     = "no-reply@example.com"
+smtp_username = "no-reply@example.com"
+# The password goes in TF_VAR_smtp_password.

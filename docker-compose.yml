@@ -1,4 +1,4 @@
-# Local development services only. Production deployment is undecided (see docs/PLAN.md).
+# Local development services only. To run Tower on a server, see docs/DEPLOY.md.
 name: tower
 
 services:
@@ -25,6 +25,53 @@ services:
       timeout: 3s
       retries: 10
 
+  # Signs people in (ADR 0018). Administration: http://localhost:8080/admin, admin / admin.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Tokens name this address whoever asks for them, so it must match OIDC_ISSUER.
+      KC_HOSTNAME: http://localhost:8080
+      KC_HEALTH_ENABLED: "true"
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: [keycloak-data:/opt/keycloak/data]
+    healthcheck:
+      # The image has no curl.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Creates or updates the realm, then exits. `mise run dev:up` runs it.
+  keycloak-realm:
+    image: hashicorp/terraform:1.17.0
+    profiles: [setup]
+    depends_on:
+      keycloak: { condition: service_healthy }
+    working_dir: /infra
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        terraform init -input=false -lockfile=readonly >/dev/null
+        terraform apply -input=false -auto-approve -state=/state/terraform.tfstate -var-file=local.tfvars
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_CLIENT_ID: admin-cli
+      KEYCLOAK_USER: admin
+      KEYCLOAK_PASSWORD: admin
+      TF_DATA_DIR: /state/.terraform
+    volumes:
+      - ./infra/keycloak:/infra:ro
+      - keycloak-realm-state:/state
+
   # S3-compatible object storage. MinIO no longer publishes images, so RustFS stands in locally.
   s3:
     image: rustfs/rustfs:latest
@@ -36,4 +83,6 @@ services:
 
 volumes:
   postgres-data:
+  keycloak-data:
+  keycloak-realm-state:
   s3-data:
