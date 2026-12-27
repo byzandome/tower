@@ -12,7 +12,7 @@ export interface Env {
   oidcJwksUri: string;
   /** Deletes the Keycloak account when a Person is erased; without it an erasure fails. */
   keycloakAdmin?: { clientId: string; clientSecret: string };
-  /** Where Persons open links from emails (the admin app). */
+  /** Where Persons open links from emails (the shell). */
   appUrl: string;
   /** Set locally (Mailpit). */
   smtpUrl?: string;
@@ -49,7 +49,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     oidcAudience: source.OIDC_AUDIENCE ?? "tower-api",
     oidcJwksUri: source.OIDC_JWKS_URI ?? `${oidcIssuer}/protocol/openid-connect/certs`,
     keycloakAdmin: clientId && clientSecret ? { clientId, clientSecret } : undefined,
-    appUrl: source.APP_URL ?? "http://localhost:3002",
+    appUrl: source.APP_URL ?? "http://localhost:3001",
     smtpUrl: source.SMTP_URL,
     resendApiKey: source.RESEND_API_KEY,
     mailFrom: source.MAIL_FROM ?? "Tower <no-reply@tower.localhost>",

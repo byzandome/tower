@@ -1,10 +1,10 @@
 # Running Tower on a server
 
-Only the API exists so far. This guide does not depend on a hosting provider: you need somewhere to run a container, PostgreSQL 17 or 18, a mail server and a Keycloak 26.8 or later with HTTPS. For your own machine, follow [Getting started](../README.md#getting-started) instead.
+This guide does not depend on a hosting provider: you need somewhere to run four containers, PostgreSQL 17 or 18, a mail server and a Keycloak 26.8 or later with HTTPS. For your own machine, follow [Getting started](../README.md#getting-started) instead.
 
 ## 1. Keycloak
 
-`infra/keycloak` defines the realm: sign-up, email verification, the public client `tower-web` and `tower-user-admin`, which the API uses to delete the account of an erased Person. It is the same definition local development uses.
+`infra/keycloak` defines the realm: sign-up, email verification, the client `tower-shell`, which signs people in on the web, `tower-user-admin`, which the API uses to delete the account of an erased Person, and the public client `tower-web`, for `mise run dev:login`. It is the same definition local development uses.
 
 You need a client in the `master` realm with the role `admin` and the default scope `kc-admin-api`.
 
@@ -32,7 +32,7 @@ terraform apply -var-file=server.tfvars
 | `SMTP_URL` or `RESEND_API_KEY` | yes | How Tower sends mail. Resend wins if both are set |
 | `KEYCLOAK_ADMIN_CLIENT_ID` | to erase Persons | `tower-user-admin` |
 | `KEYCLOAK_ADMIN_CLIENT_SECRET` | to erase Persons | `terraform output -raw user_admin_client_secret` |
-| `APP_URL` | recommended | Where the links in emails point |
+| `APP_URL` | recommended | Where the links in emails point: the address of the shell |
 | `MAIL_FROM` | recommended | `Tower <no-reply@example.com>` |
 | `TRUST_PROXY` | behind a proxy | `true` only if the proxy sets `X-Forwarded-For` |
 | `OIDC_JWKS_URI` | no | If the container cannot reach the issuer's address |
@@ -40,21 +40,41 @@ terraform apply -var-file=server.tfvars
 
 The container must reach Keycloak: to read the realm's public keys and, to erase a Person, `/admin/realms/tower`.
 
-## 3. Image, migrations and start
+## 3. Variables of the web
+
+People only open the shell (ADR 0020), at `APP_URL`. It must reach Keycloak, PostgreSQL, the API and the two zones; web and admin only need to reach the shell.
+
+| App | Variable | Value |
+|---|---|---|
+| shell | `APP_URL` | `https://tower.example.com`, the same as `app_url` of the realm |
+| shell | `API_URL`, `WEB_URL`, `ADMIN_URL` | Addresses of the other three, as the shell reaches them |
+| shell | `DATABASE_URL` | May be the database of the API: the shell only uses its own schema, `shell`, and creates it |
+| shell | `OIDC_ISSUER` | The same as in the API |
+| shell | `SHELL_CLIENT_SECRET` | `terraform output -raw shell_client_secret` |
+| shell | `TRUST_PROXY` | `true` only if the proxy in front sets `X-Forwarded-For` |
+| web, admin | `SHELL_URL` | Address of the shell, as they reach it |
+
+The API limits some requests per address. For it to see the visitor and not the shell, `TRUST_PROXY` must be `true` in both, and nothing between them may replace `X-Forwarded-For`.
+
+## 4. Images, migrations and start
 
 ```sh
-docker build -f apps/api/Dockerfile -t tower-api .
+for app in api shell web admin; do docker build -f apps/$app/Dockerfile -t tower-$app .; done
 docker run --rm --env-file server.env tower-api ./tower-migrate
 docker run -d --env-file server.env -p 3000:3000 tower-api
 ```
 
-Run `./tower-migrate` before starting **every** release; the server never migrates by itself. `GET /health` answers 200 when it is ready.
+Run `./tower-migrate` before starting **every** release; the server never migrates by itself. The other three run the same way, each with its own variables, and also listen on port 3000.
 
-## 4. First Organization
+Web and admin limit the heap of Node.js to 96 MB (`NODE_OPTIONS` in their Dockerfile). Raise it if one ends with "heap out of memory".
+
+Health checks: `/health` in the API and web, `/admin/health` in admin and `/auth/health` in the shell.
+
+## 5. First Organization
 
 ```sh
 docker run --rm --env-file server.env tower-api ./tower-create-organization \
   --name "Mirador Realty" --slug mirador --admin-email ana@example.com --locale es
 ```
 
-It sends an Invitation. No app opens that link yet: sign in with `OIDC_ISSUER=... mise run dev:login` (add `http://localhost:8765/callback` to `web_redirect_uris`) and send the token of the link to `POST /invitations/accept`.
+It sends an Invitation. Its link opens the web, where the person signs in or registers, and accepts it.

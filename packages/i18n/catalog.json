@@ -103,5 +103,65 @@
   "notification.news.published.body": {
     "en": "{excerpt}",
     "es": "{excerpt}"
+  },
+  "session.sign_in": {
+    "en": "Sign in",
+    "es": "Iniciar sesión"
+  },
+  "session.sign_out": {
+    "en": "Sign out",
+    "es": "Cerrar sesión"
+  },
+  "session.sign_in_failed": {
+    "en": "We could not sign you in. Try again.",
+    "es": "No hemos podido iniciar tu sesión. Inténtalo de nuevo."
+  },
+  "session.unavailable": {
+    "en": "Tower is not available right now. Try again in a few minutes.",
+    "es": "Tower no está disponible ahora. Inténtalo de nuevo en unos minutos."
+  },
+  "session.no_person": {
+    "en": "Your account has no access to Tower yet. Open the link of your invitation.",
+    "es": "Tu cuenta todavía no tiene acceso a Tower. Abre el enlace de tu invitación."
+  },
+  "home.greeting.signed_in": {
+    "en": "Hello, {name}",
+    "es": "Hola, {name}"
+  },
+  "home.welcome": {
+    "en": "Welcome to Tower",
+    "es": "Te damos la bienvenida a Tower"
+  },
+  "nav.admin": {
+    "en": "Administration",
+    "es": "Administración"
+  },
+  "nav.client_area": {
+    "en": "Back to Tower",
+    "es": "Volver a Tower"
+  },
+  "invitation.title": {
+    "en": "Accept your invitation",
+    "es": "Acepta tu invitación"
+  },
+  "invitation.sign_in_first": {
+    "en": "Sign in or create an account with the email that received the invitation.",
+    "es": "Inicia sesión o crea una cuenta con el correo que recibió la invitación."
+  },
+  "invitation.accept": {
+    "en": "Accept invitation",
+    "es": "Aceptar invitación"
+  },
+  "invitation.accepted": {
+    "en": "Done. You can now use Tower.",
+    "es": "Listo. Ya puedes usar Tower."
+  },
+  "invitation.failed": {
+    "en": "This invitation cannot be used: it expired, was already accepted or was sent to another email.",
+    "es": "Esta invitación no se puede usar: ha caducado, ya se aceptó o se envió a otro correo."
+  },
+  "invitation.continue": {
+    "en": "Go to Tower",
+    "es": "Ir a Tower"
   }
 }

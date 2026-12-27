@@ -1,0 +1,21 @@
+{
+  "name": "@tower/shell",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build --compile --aot --trim src/main.ts --outfile dist/tower-shell",
+    "dev": "bun --env-file=../../.env --watch src/main.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "openid-client": "^6.9.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.3",
+    "@types/bun": "^1.5.0",
+    "@types/pg": "^8.23.1",
+    "jose": "^6.3.1"
+  }
+}

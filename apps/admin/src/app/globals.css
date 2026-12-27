@@ -1,0 +1,22 @@
+@import "@tower/design-tokens/tokens.css";
+
+body {
+  margin: 0;
+  background: var(--color-wall);
+  color: var(--color-ink);
+  font:
+    var(--size-text-m) / 1.5 system-ui,
+    sans-serif;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--size-space-7) var(--size-space-5);
+}
+
+a,
+button {
+  color: inherit;
+  font: inherit;
+}

@@ -22,6 +22,19 @@ variable "web_origins" {
   default     = ["http://localhost:8765"]
 }
 
+variable "app_url" {
+  description = "The address people open, without a trailing slash: APP_URL of the shell and the API."
+  type        = string
+  default     = "http://localhost:3001"
+}
+
+variable "shell_client_secret" {
+  description = "Secret of `tower-shell`. Null lets Keycloak generate it (recommended on a server)."
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
 variable "user_admin_client_secret" {
   description = "Secret of `tower-user-admin`. Null lets Keycloak generate it (recommended on a server)."
   type        = string

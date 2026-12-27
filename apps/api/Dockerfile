@@ -2,10 +2,14 @@
 FROM oven/bun:1.5.0 AS build
 WORKDIR /repo
 COPY package.json bun.lock bunfig.toml tsconfig.base.json ./
+COPY apps/admin/package.json apps/admin/
 COPY apps/api/package.json apps/api/
+COPY apps/shell/package.json apps/shell/
+COPY apps/web/package.json apps/web/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/design-tokens/package.json packages/design-tokens/
 COPY packages/i18n/package.json packages/i18n/
+COPY packages/zone/package.json packages/zone/
 RUN bun install --frozen-lockfile --filter @tower/api
 COPY packages/i18n packages/i18n
 COPY apps/api apps/api

@@ -6,11 +6,12 @@ Planning only. No code is carried over from the system Tower recreates; its beha
 
 ```
 apps/api        Bun, REST/OpenAPI, Keycloak access tokens, pg-boss
+apps/shell      Bun, sign-in and routing in front of web and admin (ADR 0020)
 apps/web        Next.js, client-facing
 apps/admin      Next.js, administrators and staff (responsive)
 apps/ios        SwiftUI + TCA, iOS 18+
 apps/android    Jetpack Compose + MVI, API 29+
-packages/       contracts (OpenAPI + generated TS client), design-tokens, i18n catalog, config
+packages/       contracts (OpenAPI + generated TS client), design-tokens, i18n catalog, zone (shared by web and admin), config
 ```
 
 Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of `infra/keycloak`, S3-compatible storage via RustFS, since MinIO no longer publishes images) driven by mise tasks. Production deployment is undecided (possibly AWS Amplify for the Next.js apps); it must not leak into the code.
@@ -38,7 +39,7 @@ Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of
 7. **Content and notifications**: **News Posts**, email, push through a `PushProvider` port.
 8. **Reports**: dashboard (occupancy, consumption) plus four reports with CSV export: reservations, credit consumption, requests (food and valet), audit.
 9. **Data subject rights and retention**: **Data Subject Request** flows, retention purges.
-10. **Clients**: `apps/web` and `apps/admin` for all of the above; `apps/ios` (client features) once the API is stable.
+10. **Clients**: `apps/shell` (sign-in, done), `apps/web` and `apps/admin` for all of the above (so far only sign-in and accepting an Invitation); `apps/ios` (client features) once the API is stable.
 
 ### Phase 2
 - `apps/android` (client features), against the stable API and validated iOS design.

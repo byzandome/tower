@@ -31,4 +31,19 @@ El enlace funciona una sola vez y caduca en %3$s días.</string>
     <string name="notification_reservation_ending_body">Termina a las %1$s</string>
     <string name="notification_news_published_title">%1$s</string>
     <string name="notification_news_published_body">%1$s</string>
+    <string name="session_sign_in">Iniciar sesión</string>
+    <string name="session_sign_out">Cerrar sesión</string>
+    <string name="session_sign_in_failed">No hemos podido iniciar tu sesión. Inténtalo de nuevo.</string>
+    <string name="session_unavailable">Tower no está disponible ahora. Inténtalo de nuevo en unos minutos.</string>
+    <string name="session_no_person">Tu cuenta todavía no tiene acceso a Tower. Abre el enlace de tu invitación.</string>
+    <string name="home_greeting_signed_in">Hola, %1$s</string>
+    <string name="home_welcome">Te damos la bienvenida a Tower</string>
+    <string name="nav_admin">Administración</string>
+    <string name="nav_client_area">Volver a Tower</string>
+    <string name="invitation_title">Acepta tu invitación</string>
+    <string name="invitation_sign_in_first">Inicia sesión o crea una cuenta con el correo que recibió la invitación.</string>
+    <string name="invitation_accept">Aceptar invitación</string>
+    <string name="invitation_accepted">Listo. Ya puedes usar Tower.</string>
+    <string name="invitation_failed">Esta invitación no se puede usar: ha caducado, ya se aceptó o se envió a otro correo.</string>
+    <string name="invitation_continue">Ir a Tower</string>
 </resources>

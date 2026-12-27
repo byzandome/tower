@@ -1,4 +1,4 @@
-// Signs in through the browser and prints an access token, while no web app exists.
+// Signs in through the browser and prints an access token, to call the API by hand.
 //   mise run dev:login
 // Another server: OIDC_ISSUER=https://<host>/realms/<realm> mise run dev:login
 const issuer = process.env.OIDC_ISSUER ?? "http://localhost:8080/realms/tower";

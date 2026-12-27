@@ -1,0 +1,21 @@
+{
+  "name": "@tower/zone",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./translate": "./src/translate.ts"
+  },
+  "dependencies": {
+    "@tower/i18n": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "next": "^16.5.3"
+  },
+  "peerDependencies": {
+    "next": "^16.5.3"
+  }
+}
