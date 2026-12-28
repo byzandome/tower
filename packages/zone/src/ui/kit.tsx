@@ -26,8 +26,8 @@ export function Field({
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   hint?: string;
-  /** What the text means to the API. */
-  as?: "euros" | "number";
+  /** What the text means to the API: euros go as cents, and kWh or m³ as Wh or litres. */
+  as?: "euros" | "thousandths" | "number";
 }) {
   return (
     <label className={styles.field}>

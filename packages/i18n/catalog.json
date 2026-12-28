@@ -1031,5 +1031,257 @@
   "summary.nothing": {
     "en": "Your role does not let you see the units of this organization.",
     "es": "Tu rol no te permite ver los inmuebles de esta organización."
+  },
+  "meter.title": {
+    "en": "Electricity and water",
+    "es": "Luz y agua"
+  },
+  "meter.private": {
+    "en": "Only you can see your consumption. Neither the agency nor the other party to the lease can.",
+    "es": "Solo tú puedes ver tus consumos. Ni la inmobiliaria ni la otra parte del alquiler pueden."
+  },
+  "meter.open": {
+    "en": "See consumption",
+    "es": "Ver consumos"
+  },
+  "meter.invite": {
+    "en": "Follow what you use and get an idea of next month's bills.",
+    "es": "Lleva la cuenta de lo que gastas y hazte una idea de las facturas del mes que viene."
+  },
+  "meter.home": {
+    "en": "Your electricity and water",
+    "es": "Tu luz y agua"
+  },
+  "meter.home.left": {
+    "en": "You no longer hold this home. You can still see or delete your data.",
+    "es": "Ya no tienes esta vivienda. Puedes seguir viendo tus datos o eliminarlos."
+  },
+  "meter.kind.electricity": {
+    "en": "Electricity",
+    "es": "Luz"
+  },
+  "meter.kind.water": {
+    "en": "Water",
+    "es": "Agua"
+  },
+  "meter.add.electricity": {
+    "en": "Add electricity",
+    "es": "Añadir luz"
+  },
+  "meter.add.water": {
+    "en": "Add water",
+    "es": "Añadir agua"
+  },
+  "meter.add.conflict": {
+    "en": "You already have it. Reload the page.",
+    "es": "Ya lo tienes. Recarga la página."
+  },
+  "meter.estimate": {
+    "en": "In {month} you may use about {amount}, around {cost}.",
+    "es": "En {month} puedes gastar unos {amount}, alrededor de {cost}."
+  },
+  "meter.estimate.amount": {
+    "en": "In {month} you may use about {amount}.",
+    "es": "En {month} puedes gastar unos {amount}."
+  },
+  "meter.estimate.none": {
+    "en": "There is no estimate yet: it needs at least 7 recent days of data.",
+    "es": "Todavía no hay estimación: hacen falta al menos 7 días de datos recientes."
+  },
+  "meter.estimate.last_year": {
+    "en": "Based on {month}, with {days} days of data.",
+    "es": "Calculado con {month}, con {days} días de datos."
+  },
+  "meter.estimate.recent": {
+    "en": "Based on your last {days} days of data.",
+    "es": "Calculado con tus últimos {days} días de datos."
+  },
+  "meter.estimate.no_tariff": {
+    "en": "Enter your tariff to know what it will cost.",
+    "es": "Pon tu tarifa para saber cuánto te costará."
+  },
+  "meter.estimate.needs_hours": {
+    "en": "Your tariff has three prices, so the cost needs the hourly file. Readings alone do not tell when you use it.",
+    "es": "Tu tarifa tiene tres precios, así que para calcular el coste hace falta el archivo por horas. Las lecturas no dicen cuándo gastas."
+  },
+  "meter.cost.energy": {
+    "en": "Energy",
+    "es": "Energía"
+  },
+  "meter.cost.water": {
+    "en": "Water used",
+    "es": "Agua consumida"
+  },
+  "meter.cost.power": {
+    "en": "Power",
+    "es": "Potencia"
+  },
+  "meter.cost.fixed": {
+    "en": "Fixed costs",
+    "es": "Costes fijos"
+  },
+  "meter.cost.tax": {
+    "en": "Electricity tax",
+    "es": "Impuesto eléctrico"
+  },
+  "meter.cost.vat": {
+    "en": "VAT",
+    "es": "IVA"
+  },
+  "meter.periods": {
+    "en": "Peak {peak}, flat {flat}, valley {valley}",
+    "es": "Punta {peak}, llano {flat}, valle {valley}"
+  },
+  "meter.months": {
+    "en": "What you used each month",
+    "es": "Lo que has gastado cada mes"
+  },
+  "meter.months.partial": {
+    "en": "{days} days",
+    "es": "{days} días"
+  },
+  "meter.hours": {
+    "en": "Upload the hourly file",
+    "es": "Subir el archivo por horas"
+  },
+  "meter.hours.explain": {
+    "en": "Download your hourly consumption as CSV from Datadis or from your distributor's website, with your own account, and upload it here. If you upload the same days again, they are replaced.",
+    "es": "Descarga tu consumo por horas en CSV desde Datadis o desde la web de tu distribuidora, con tu propia cuenta, y súbelo aquí. Si vuelves a subir los mismos días, se sustituyen."
+  },
+  "meter.hours.file": {
+    "en": "CSV file",
+    "es": "Archivo CSV"
+  },
+  "meter.hours.submit": {
+    "en": "Upload file",
+    "es": "Subir archivo"
+  },
+  "meter.hours.done": {
+    "en": "Saved {days} days, from {from} to {to}.",
+    "es": "Guardados {days} días, del {from} al {to}."
+  },
+  "meter.hours.incomplete": {
+    "en": "Days left out because some hours are missing: {days}.",
+    "es": "Días que no se han guardado porque les faltan horas: {days}."
+  },
+  "meter.hours.invalid": {
+    "en": "This file cannot be read. It must be a CSV of a single supply, with date, hour and consumption in kWh.",
+    "es": "No se puede leer este archivo. Tiene que ser un CSV de un solo suministro, con fecha, hora y consumo en kWh."
+  },
+  "meter.hours.too_big": {
+    "en": "The file must be 10 MB or less.",
+    "es": "El archivo tiene que ocupar 10 MB como máximo."
+  },
+  "meter.hours.until": {
+    "en": "Hourly data until {day}.",
+    "es": "Datos por horas hasta el {day}."
+  },
+  "meter.reading.add": {
+    "en": "Add a reading",
+    "es": "Añadir una lectura"
+  },
+  "meter.reading.day": {
+    "en": "Day",
+    "es": "Día"
+  },
+  "meter.reading.amount": {
+    "en": "What the meter shows",
+    "es": "Lo que marca el contador"
+  },
+  "meter.reading.explain": {
+    "en": "With two readings on different days you can see what you used between them. To correct one, enter the same day again.",
+    "es": "Con dos lecturas de días distintos ya se ve lo que has gastado entre ellas. Para corregir una, vuelve a poner el mismo día."
+  },
+  "meter.reading.conflict": {
+    "en": "It does not fit with your other readings: a meter never goes back.",
+    "es": "No encaja con tus otras lecturas: un contador nunca retrocede."
+  },
+  "meter.readings": {
+    "en": "Your readings",
+    "es": "Tus lecturas"
+  },
+  "meter.reading.delete": {
+    "en": "Delete",
+    "es": "Eliminar"
+  },
+  "meter.tariff.add": {
+    "en": "Enter your tariff",
+    "es": "Poner tu tarifa"
+  },
+  "meter.tariff.edit": {
+    "en": "Change your tariff",
+    "es": "Cambiar tu tarifa"
+  },
+  "meter.tariff.explain": {
+    "en": "Copy the prices from your last bill, without taxes.",
+    "es": "Copia los precios de tu última factura, sin impuestos."
+  },
+  "meter.tariff.unit_price.electricity": {
+    "en": "Energy price",
+    "es": "Precio de la energía"
+  },
+  "meter.tariff.unit_price.electricity.hint": {
+    "en": "If you have three prices, the peak one",
+    "es": "Si tienes tres precios, el de punta"
+  },
+  "meter.tariff.unit_price.water": {
+    "en": "Price of water",
+    "es": "Precio del agua"
+  },
+  "meter.tariff.unit_price.water.hint": {
+    "en": "If it goes up by blocks, divide what you paid for water by the m³ you used",
+    "es": "Si sube por tramos, divide lo que pagaste por el agua entre los m³ que gastaste"
+  },
+  "meter.tariff.flat": {
+    "en": "Flat price",
+    "es": "Precio de llano"
+  },
+  "meter.tariff.valley": {
+    "en": "Valley price",
+    "es": "Precio de valle"
+  },
+  "meter.tariff.power": {
+    "en": "Contracted power",
+    "es": "Potencia contratada"
+  },
+  "meter.tariff.power_price": {
+    "en": "Power price, peak",
+    "es": "Precio de la potencia, punta"
+  },
+  "meter.tariff.power_valley_price": {
+    "en": "Power price, valley",
+    "es": "Precio de la potencia, valle"
+  },
+  "meter.tariff.fixed": {
+    "en": "Fixed cost per month",
+    "es": "Coste fijo al mes"
+  },
+  "meter.tariff.fixed.hint": {
+    "en": "Meter rental, service fee and the like",
+    "es": "Alquiler del contador, cuota de servicio y similares"
+  },
+  "meter.tariff.vat": {
+    "en": "VAT",
+    "es": "IVA"
+  },
+  "meter.data": {
+    "en": "Download my data",
+    "es": "Descargar mis datos"
+  },
+  "meter.delete": {
+    "en": "Stop following it",
+    "es": "Dejar de seguirlo"
+  },
+  "meter.delete.explain": {
+    "en": "All its readings, hours and prices are deleted for good.",
+    "es": "Se eliminan para siempre todas sus lecturas, horas y precios."
+  },
+  "meter.delete.submit": {
+    "en": "Delete for good",
+    "es": "Eliminar para siempre"
+  },
+  "meter.tariff.per_kw_day": {
+    "en": "€ per kW and day",
+    "es": "€ por kW y día"
   }
 }

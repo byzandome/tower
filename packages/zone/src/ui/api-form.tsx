@@ -27,8 +27,12 @@ function bodyOf(form: HTMLFormElement) {
     // A name that starts with `_` only drives the form.
     if (!text || name.startsWith("_")) continue;
     const as = form.querySelector<HTMLElement>(`[name="${name}"]`)?.dataset.as;
-    const value =
-      as === "euros" ? Math.round(Number(text) * 100) : as === "number" ? Number(text) : text;
+    const factor = { euros: 100, thousandths: 1_000 }[as ?? ""];
+    const value = factor
+      ? Math.round(Number(text) * factor)
+      : as === "number"
+        ? Number(text)
+        : text;
     const [group, key] = name.split(".") as [string, string?];
     if (key) body[group] = { ...(body[group] as object | undefined), [key]: value };
     else body[group] = value;
