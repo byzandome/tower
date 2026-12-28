@@ -9,13 +9,11 @@
     "start": "./dist/tower-api",
     "test": "prisma contract emit && bun test",
     "openapi:export": "bun src/openapi.ts",
-    "db:seed": "bun --env-file=../../.env src/db/seed.ts",
     "platform:create-organization": "bun --env-file=../../.env src/platform/create-organization.ts",
     "db:migrate": "prisma contract emit && bun --env-file=../../.env src/db/migrate.ts",
     "typecheck": "prisma contract emit && tsc --noEmit",
     "db:generate": "prisma contract emit",
-    "db:diff": "prisma migration plan",
-    "db:migrate:built": "MIGRATIONS_DIR=prisma/migrations ./dist/tower-migrate"
+    "db:diff": "prisma migration plan"
   },
   "dependencies": {
     "@needle-di/core": "^1.2.1",
@@ -37,7 +35,6 @@
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
-    "prisma": "^8.0.1",
-    "testcontainers": "^12.2.3"
+    "prisma": "^8.0.1"
   }
 }
