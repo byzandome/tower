@@ -1,0 +1,60 @@
+# The four apps of Tower on one server, behind a proxy that reaches only `tower-shell`. PostgreSQL,
+# mail and Keycloak are not here: see docs/DEPLOY.md.
+# The apps call each other by service name, so X-Forwarded-For arrives as the shell sends it.
+x-app: &app
+  restart: unless-stopped
+
+services:
+  tower-shell:
+    <<: *app
+    build: { context: ., dockerfile: apps/shell/Dockerfile }
+    ports:
+      - "127.0.0.1::3000" # for the proxy of the server
+    environment:
+      - APP_URL
+      - DATABASE_URL
+      - OIDC_ISSUER
+      - SHELL_CLIENT_SECRET
+      - TRUST_PROXY
+      - PORT=3000
+      - API_URL=http://tower-api:3000
+      - WEB_URL=http://tower-web:3000
+      - ADMIN_URL=http://tower-admin:3000
+
+  tower-api:
+    <<: *app
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    expose: ["3000"]
+    environment:
+      - ACCESS_PASS_SECRET
+      - APP_URL
+      - DATABASE_URL
+      - JOBS_ENABLED
+      - KEYCLOAK_ADMIN_CLIENT_ID
+      - KEYCLOAK_ADMIN_CLIENT_SECRET
+      - MAIL_FROM
+      - OIDC_AUDIENCE
+      - OIDC_ISSUER
+      - OIDC_JWKS_URI
+      - RESEND_API_KEY
+      - SENTRY_DSN
+      - SENTRY_INGEST_HOST
+      - SMTP_URL
+      - TRUST_PROXY
+      - PORT=3000
+
+  tower-web:
+    <<: *app
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    expose: ["3000"]
+    environment:
+      - PORT=3000
+      - SHELL_URL=http://tower-shell:3000
+
+  tower-admin:
+    <<: *app
+    build: { context: ., dockerfile: apps/admin/Dockerfile }
+    expose: ["3000"]
+    environment:
+      - PORT=3000
+      - SHELL_URL=http://tower-shell:3000
