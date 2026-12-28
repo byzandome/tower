@@ -1283,5 +1283,13 @@
   "meter.tariff.per_kw_day": {
     "en": "€ per kW and day",
     "es": "€ por kW y día"
+  },
+  "home.my_data": {
+    "en": "Download my data",
+    "es": "Descargar mis datos"
+  },
+  "home.my_data.explain": {
+    "en": "Your leases, expenses, meters and account details, in one file only you can get.",
+    "es": "Tus contratos, gastos, contadores y datos de tu cuenta, en un archivo que solo tú puedes obtener."
   }
 }

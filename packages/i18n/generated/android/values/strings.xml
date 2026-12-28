@@ -326,4 +326,6 @@ The link works once and expires in %3$s days.</string>
     <string name="meter_delete_explain">All its readings, hours and prices are deleted for good.</string>
     <string name="meter_delete_submit">Delete for good</string>
     <string name="meter_tariff_per_kw_day">€ per kW and day</string>
+    <string name="home_my_data">Download my data</string>
+    <string name="home_my_data_explain">Your leases, expenses, meters and account details, in one file only you can get.</string>
 </resources>

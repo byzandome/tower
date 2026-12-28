@@ -5137,6 +5137,38 @@
           }
         }
       }
+    },
+    "home.my_data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download my data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar mis datos"
+          }
+        }
+      }
+    },
+    "home.my_data.explain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your leases, expenses, meters and account details, in one file only you can get."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus contratos, gastos, contadores y datos de tu cuenta, en un archivo que solo tú puedes obtener."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

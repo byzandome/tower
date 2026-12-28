@@ -319,5 +319,7 @@
   "meter.delete": "Stop following it",
   "meter.delete.explain": "All its readings, hours and prices are deleted for good.",
   "meter.delete.submit": "Delete for good",
-  "meter.tariff.per_kw_day": "€ per kW and day"
+  "meter.tariff.per_kw_day": "€ per kW and day",
+  "home.my_data": "Download my data",
+  "home.my_data.explain": "Your leases, expenses, meters and account details, in one file only you can get."
 }
