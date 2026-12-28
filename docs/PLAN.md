@@ -43,7 +43,7 @@ Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of
 
 ### Residential leasing (Spain)
 
-For a real-estate company that leases most of its homes and has sold some, and for the owners of those. Each step includes its screens in `apps/admin` (Staff) and `apps/web` (owners and lessees).
+For a real-estate company that leases most of its homes and has sold some, and for the owners of those. Each step includes its screens in `apps/admin` (Staff) and `apps/web` (owners and lessees). `apps/admin` is a management application: a summary of what needs attention, and tables of Buildings, Units, Leases and Expenses that PostgreSQL filters and sorts, with selection, configurable columns and changes in place (ADR 0024). `apps/web` keeps one page per Unit or Lease.
 
 1. **Units, Unit Owners and Leases**: done, API and screens.
 2. **Documents and import**: the signed contract and other papers on a **Lease**, and loading Units, owners and leases from CSV.
