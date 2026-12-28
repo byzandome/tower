@@ -12,7 +12,7 @@ A **Meter** belongs to the **Person** who added it, not to their **Client Accoun
 ## Consequences
 
 - Only an Account Owner of the account that owns the Unit, or has a Lease of it that has not ended, can add a Meter. Whoever leaves keeps theirs and can delete it.
-- No permission gives access to Meters, no **Audit Record** mentions them, and no report includes them. The file of a **Data Subject Request**, which Staff produce, says that a Meter exists but not its consumption: the Person downloads that alone. Erasing a Person deletes their Meters.
+- No permission gives access to Meters, no **Audit Record** mentions them, and no report includes them. The file of a **Data Subject Request**, which Staff produce, leaves them out (ADR 0026). Erasing a Person deletes their Meters.
 - Tower does not keep the CUPS or the holder's name. A file with several supplies is refused.
 - There is no official format of the CSV, so columns are found by their headers. It was written from published descriptions and has not been tried with a real download.
 - Only complete days are kept. A day uploaded again replaces the earlier one, and hours win over Readings.

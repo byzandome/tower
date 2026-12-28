@@ -304,9 +304,12 @@ it("gives a person the units and leases of the accounts they administer", async 
   expect(filed.statusCode).toBe(201);
   const file = await c.get(`${base()}/data-subject-requests/${id(filed)}/export`, admin);
   expect(file.statusCode).toBe(200);
-  const body = file.json() as { units: { name: string }[]; leases: { as: string }[] };
-  expect(body.units.map((u) => u.name).sort()).toEqual(["2B", "4D"]);
-  expect(new Set(body.leases.map((l) => l.as))).toEqual(new Set(["landlord", "lessee"]));
+  const units = (file.json() as { units: { name: string }[] }).units;
+  expect(units.map((u) => u.name).sort()).toEqual(["2B", "4D"]);
+  const [own] = (
+    (await c.get("/me/data", olga)).json() as { organizations: { leases: { as: string }[] }[] }
+  ).organizations;
+  expect(new Set(own!.leases.map((l) => l.as))).toEqual(new Set(["landlord", "lessee"]));
 });
 
 it("sells to someone new by email, and lists where a person works", async () => {

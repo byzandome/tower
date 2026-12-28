@@ -276,12 +276,35 @@ it("changes and deletes several at once, all or none, and only the organization'
   await c.del(`${base()}/expenses/${hers}`, olga);
 });
 
-it("exports the expenses of a person who asks for their data", async () => {
-  const filed = await c.post(`${base()}/data-subject-requests`, { type: "export" }, olga);
-  const file = await c.get(`${base()}/data-subject-requests/${id(filed)}/export`, admin);
-  expect((file.json() as { expenses: object[] }).expenses).toMatchObject([
-    { unit: "2B", as: "owner", amountCents: 12_100, document: "luz.pdf" },
+it("gives private leases and expenses only to the person, not to staff who export", async () => {
+  await add({ unitId: sold, leaseId: soldLease }, olga);
+  await add({ unitId: flat, leaseId: flatLease }, admin);
+  const exported = async (token: string) => {
+    const filed = await c.post(`${base()}/data-subject-requests`, { type: "export" }, token);
+    const file = await c.get(`${base()}/data-subject-requests/${id(filed)}/export`, admin);
+    return file.json() as { leases: object[]; expenses: object[]; notIncluded: string };
+  };
+  const hers = await exported(olga);
+  expect(hers).toMatchObject({ leases: [], expenses: [] });
+  expect(JSON.stringify(hers)).not.toMatch(/lease\.|expense\./);
+  // What the Organization itself is a party to stays in the file.
+  const his = await exported(tino);
+  expect(his.leases).toMatchObject([{ unit: "1A", as: "lessee", rentCents: 95_000 }]);
+  expect(his.expenses).not.toHaveLength(0);
+  // The same words with and without something private.
+  expect(his.notIncluded).toBe(hers.notIncluded);
+
+  const own = await c.get("/me/data", olga);
+  expect(own.headers["content-disposition"]).toContain("attachment");
+  const { organizations } = own.json() as { organizations: { expenses: object[] }[] };
+  expect(own.body).toContain("lease.created");
+  expect(organizations).toMatchObject([
+    { leases: [{ unit: "2B", as: "landlord", rentCents: 95_000 }] },
   ]);
+  expect(organizations[0]!.expenses).toContainEqual(
+    expect.objectContaining({ unit: "2B", as: "owner", amountCents: 12_100 }),
+  );
+  expect((await c.get("/me/data")).statusCode).toBe(401);
 });
 
 it("does not let staff become the lessee of a private owner before they join", async () => {

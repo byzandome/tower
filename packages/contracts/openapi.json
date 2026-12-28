@@ -104,6 +104,16 @@
         }
       }
     },
+    "/me/data": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/me/data-subject-requests": {
       "get": {
         "parameters": [],

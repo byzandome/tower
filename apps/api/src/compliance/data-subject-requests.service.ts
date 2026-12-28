@@ -60,41 +60,112 @@ export class DataSubjectRequestsService {
       .all();
   }
 
-  /** What this Organization holds about the Person. References and the Person's own data only. */
+  /**
+   * What this Organization holds about the Person, for Staff to answer a request with. It leaves
+   * out what the Organization may not see, which the Person downloads alone (ADR 0026).
+   */
   async export(organizationId: string, actorId: string, requestId: string) {
     const request = await this.find(organizationId, requestId);
     if (request.type !== "access" && request.type !== "export")
       throw new BadRequestException("Only access and export requests produce a data file");
-    const personId = request.personId;
+    const person = await this.db.orm.public.People.whereUnique({
+      id: request.personId,
+    }).firstOrThrow();
+    const data = await this.dataIn(organizationId, person, { privateToo: false });
+    await this.audit.record(this.db, {
+      organizationId,
+      actor: { kind: "person", personId: actorId },
+      action: "data_subject_request.exported",
+      subject: { type: "data_subject_request", id: request.id },
+    });
+    return {
+      generatedAt: new Date(),
+      person: { name: person.name, email: person.email, createdAt: person.createdAt },
+      ...data,
+      // Always the same words, so they do not tell whether there is anything.
+      notIncluded:
+        "Leases and expenses of private owners, electricity and water meters, and what the " +
+        "person did with leases and expenses, if any. " +
+        "Only the person can see them, in the file they download from Tower.",
+    };
+  }
+
+  /** The same for every Organization at once and with what is private, for nobody but them. */
+  async own(personId: string) {
     const person = await this.db.orm.public.People.whereUnique({ id: personId }).firstOrThrow();
-    const [staffRows, accountRows, consentRows, filed, activity, filedAccess, meters] =
-      await Promise.all([
-        this.db.orm.public.Memberships.where({ organizationId, personId })
-          .select("createdAt")
-          .include("role", (r) => r.select("name"))
-          .all(),
-        this.db.orm.public.ClientAccountMembers.where({ organizationId, personId })
-          .select("role", "createdAt", "clientAccountId")
-          .include("clientAccount", (r) => r.select("name"))
-          .all(),
-        this.db.orm.public.Consents.where({ organizationId, personId })
-          .select("acceptedAt")
-          .include("privacyNotice", (r) => r.select("version"))
-          .all(),
-        this.db.orm.public.DataSubjectRequests.where({ organizationId, personId })
-          .select("type", "status", "createdAt")
-          .all(),
-        this.db.orm.public.AuditRecords.where({ organizationId, actorPersonId: personId })
-          .select("action", "occurredAt")
-          .all(),
-        this.db.orm.public.AccessRequests.where({ organizationId, email: person.email })
-          .select("createdAt", "status")
-          .all(),
-        this.db.orm.public.Meters.where({ organizationId, personId })
-          .select("kind", "createdAt")
-          .include("unit", (r) => r.select("name"))
-          .all(),
-      ]);
+    const [staff, members, consents, requests, meters] = await Promise.all([
+      this.db.orm.public.Memberships.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.ClientAccountMembers.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.Consents.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.DataSubjectRequests.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.Meters.where({ personId })
+        .include("unit", (r) => r.select("name"))
+        .include("readings", (r) => r.select("day", "amount").orderBy((r) => r.day.asc()))
+        .include("hours", (r) => r.select("day", "amounts").orderBy((r) => r.day.asc()))
+        .all(),
+    ]);
+    const ids = [staff, members, consents, requests, meters].flatMap((rows) =>
+      rows.map((row) => row.organizationId),
+    );
+    const organizations = await this.db.orm.public.Organizations.where((r) =>
+      r.id.in([...new Set(ids)]),
+    )
+      .select("id", "name")
+      .orderBy((r) => r.name.asc())
+      .all();
+    return {
+      generatedAt: new Date(),
+      person: { name: person.name, email: person.email, createdAt: person.createdAt },
+      organizations: await Promise.all(
+        organizations.map(async ({ id, name }) => ({
+          organization: name,
+          ...(await this.dataIn(id, person, { privateToo: true })),
+          meters: meters
+            .filter((m) => m.organizationId === id)
+            .map((m) => ({
+              unit: m.unit!.name,
+              kind: m.kind,
+              since: m.createdAt,
+              measuredIn: m.kind === "electricity" ? "Wh" : "litres",
+              tariff: m.tariff,
+              readings: m.readings,
+              hours: m.hours,
+            })),
+        })),
+      ),
+    };
+  }
+
+  private async dataIn(
+    organizationId: string,
+    person: { id: string; email: string },
+    /** Whether to include the Leases and Expenses of private owners. */
+    { privateToo }: { privateToo: boolean },
+  ) {
+    const personId = person.id;
+    const [staffRows, accountRows, consentRows, filed, activity, filedAccess] = await Promise.all([
+      this.db.orm.public.Memberships.where({ organizationId, personId })
+        .select("createdAt")
+        .include("role", (r) => r.select("name"))
+        .all(),
+      this.db.orm.public.ClientAccountMembers.where({ organizationId, personId })
+        .select("role", "createdAt", "clientAccountId")
+        .include("clientAccount", (r) => r.select("name"))
+        .all(),
+      this.db.orm.public.Consents.where({ organizationId, personId })
+        .select("acceptedAt")
+        .include("privacyNotice", (r) => r.select("version"))
+        .all(),
+      this.db.orm.public.DataSubjectRequests.where({ organizationId, personId })
+        .select("type", "status", "createdAt")
+        .all(),
+      this.db.orm.public.AuditRecords.where({ organizationId, actorPersonId: personId })
+        .select("action", "occurredAt")
+        .all(),
+      this.db.orm.public.AccessRequests.where({ organizationId, email: person.email })
+        .select("createdAt", "status")
+        .all(),
+    ]);
     // Only the Account Owner is a party to the Leases of an account; other Members are not.
     const owned = accountRows.filter((m) => m.role === "owner").map((m) => m.clientAccountId);
     const [unitRows, leaseRows, expenseRows] =
@@ -108,6 +179,7 @@ export class DataSubjectRequestsService {
               .all(),
             this.db.orm.public.Leases.where({ organizationId })
               .where((r) => or(r.lesseeAccountId.in(owned), r.landlordAccountId.in(owned)))
+              .with((q) => !privateToo && q.where({ landlordAccountId: null }))
               .include("unit", (r) => r.select("name"))
               .all(),
             this.db.orm.public.Expenses.where({ organizationId })
@@ -117,6 +189,7 @@ export class DataSubjectRequestsService {
                   r.lease.some((lease) => lease.lesseeAccountId.in(owned)),
                 ),
               )
+              .with((q) => !privateToo && q.where({ ownerAccountId: null }))
               .include("unit", (r) => r.select("name"))
               .include("document", (r) => r.select("name"))
               .all(),
@@ -131,15 +204,7 @@ export class DataSubjectRequestsService {
       version: c.privacyNotice!.version,
       acceptedAt: c.acceptedAt,
     }));
-    await this.audit.record(this.db, {
-      organizationId,
-      actor: { kind: "person", personId: actorId },
-      action: "data_subject_request.exported",
-      subject: { type: "data_subject_request", id: request.id },
-    });
     return {
-      generatedAt: new Date(),
-      person: { name: person.name, email: person.email, createdAt: person.createdAt },
       staffMemberships: staff,
       clientAccountMemberships: accountsOf,
       units: unitRows.map((u) => ({
@@ -170,17 +235,11 @@ export class DataSubjectRequestsService {
         vatCents: e.vatCents,
         document: e.document?.name ?? null,
       })),
-      // Staff produce this file and may not see consumption (ADR 0025): the Person downloads theirs.
-      meters: meters.map((m) => ({
-        unit: m.unit!.name,
-        kind: m.kind,
-        since: m.createdAt,
-        data: "Only the person can see it, and downloads it from their meters in Tower",
-      })),
       consents: given,
       accessRequests: filedAccess,
       dataSubjectRequests: filed,
-      activity,
+      // Having created a Lease already tells that there is one.
+      activity: activity.filter(({ action }) => privateToo || !/^(lease|expense)\./.test(action)),
     };
   }
 

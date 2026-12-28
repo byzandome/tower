@@ -201,16 +201,20 @@ it("stays closed to whoever gets the account", async () => {
   expect((await mine(tino)).map((meter) => meter.id)).toEqual([light]);
 });
 
-it("tells staff what kinds of data there are, never the consumption, and erases it", async () => {
+it("gives the consumption to the person alone, and erases it", async () => {
   const request = async (type: string) =>
     id(await c.post(`${base()}/data-subject-requests`, { type }, tino));
   const url = (requestId: string, action: string) =>
     `${base()}/data-subject-requests/${requestId}/${action}`;
   const file = await c.get(url(await request("export"), "export"), admin);
-  expect((file.json() as { meters: object[] }).meters).toEqual([
-    expect.objectContaining({ unit: "1A", kind: "electricity" }),
+  expect(file.json()).not.toHaveProperty("meters");
+  const own = (await c.get("/me/data", tino)).json() as {
+    organizations: { meters: { hours: object[] }[] }[];
+  };
+  expect(own.organizations).toMatchObject([
+    { meters: [{ unit: "1A", readings: [{ amount: 100_000 }, { amount: 300_000 }] }] },
   ]);
-  expect(file.body).not.toContain("300000");
+  expect(own.organizations[0]!.meters[0]!.hours).toHaveLength(30);
   const erased = await c.post(url(await request("deletion"), "complete"), {}, admin);
   expect(erased.statusCode).toBeLessThan(300);
   const left = await handle.db.orm.public.Meters.select("kind").all();

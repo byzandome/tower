@@ -27,6 +27,16 @@ export function dataSubjectRequestsRoutes(requests: DataSubjectRequestsService):
       path: "/me/data-subject-requests",
       handler: ({ session }) => requests.mine(session.user.id),
     }),
+    // Needs no request nor anyone to approve it: it is the Person's own data.
+    route({
+      method: "GET",
+      path: "/me/data",
+      headers: {
+        "content-disposition": 'attachment; filename="tower.json"',
+        "cache-control": "private, no-store",
+      },
+      handler: ({ session }) => requests.own(session.user.id),
+    }),
     route({
       method: "GET",
       path: BASE,
