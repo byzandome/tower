@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import type { Config } from "./config.ts";
 import {
   cookieName,
@@ -94,6 +95,11 @@ export class Shell {
       if (value) headers.set(name, value);
     }
     headers.set("x-forwarded-for", address);
+    const secret = this.config.clientAddressSecret;
+    if (secret) {
+      const signature = createHmac("sha256", secret).update(address).digest("base64url");
+      headers.set("x-tower-client", `${address};${signature}`);
+    }
 
     const id = readCookie(request, cookieName(this.config, "session"));
     let access: string | undefined;

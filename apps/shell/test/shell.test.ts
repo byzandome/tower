@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { Client } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -70,6 +71,7 @@ beforeAll(async () => {
     OIDC_ISSUER: issuer.url,
     SHELL_CLIENT_SECRET: "shell-secret",
     TRUST_PROXY: "true",
+    CLIENT_ADDRESS_SECRET: "a-secret-of-at-least-32-characters",
   });
   shell = new Shell(config);
   secondShell = new Shell(config);
@@ -173,6 +175,7 @@ describe("/api", () => {
           authorization: "Bearer mine",
           "content-type": "application/json",
           "x-forwarded-for": "198.51.100.1",
+          "x-tower-client": "198.51.100.1;forged",
         },
         body: '{"token":"t"}',
       }),
@@ -190,6 +193,10 @@ describe("/api", () => {
     expect(headers.get("authorization")).toMatch(/^Bearer access-/);
     expect(headers.get("cookie")).toBeNull();
     expect(headers.get("x-forwarded-for")).toBe("203.0.113.7");
+    const signature = createHmac("sha256", config.clientAddressSecret!)
+      .update("203.0.113.7")
+      .digest("base64url");
+    expect(headers.get("x-tower-client")).toBe(`203.0.113.7;${signature}`);
   });
 
   it.each([undefined, "null", "https://evil.example", "https://sub.tower.example.com"])(

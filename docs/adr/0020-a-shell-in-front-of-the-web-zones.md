@@ -19,6 +19,7 @@ The web is two Next.js apps, `apps/web` (clients) and `apps/admin` (administrato
 - **Sessions live in PostgreSQL**, in the schema `shell`, which the shell creates by itself. The table has the hash of the id, and the tokens encrypted with a key derived from the id, so a copy of the database opens no session. Losing the table only signs people out.
 - **Renewing is serialised.** A refresh token works once and a page makes several requests at a time, so a row lock lets one request renew while the others wait, also between instances.
 - **Changes must come from our own pages.** Cookies are `SameSite=Lax`, and anything but `GET` and `HEAD` needs an `Origin` equal to `APP_URL`.
+- **The shell names its visitor to the API** in `x-tower-client`, signed with `CLIENT_ADDRESS_SECRET`, because a proxy between them may write `X-Forwarded-For` again and the limits per address need the real one.
 - **Native apps do not use the shell.** They call the API with their own tokens.
 - **The shell is not a Next.js app.** It has no pages, and Next.js lets any HTTP proxy route the zones. It is compiled to one executable, like the API (ADR 0016), and reads the zone addresses when it starts. In development it also passes on the WebSockets of hot reload.
 - **The zones run on Node.js**, the server Next.js supports, on Alpine and with a small heap. Bun still installs, tests and checks their code.

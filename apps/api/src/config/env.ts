@@ -25,6 +25,8 @@ export interface Env {
   jobsEnabled: boolean;
   /** Trust `X-Forwarded-For`. Turn on only behind a proxy that sets it, or clients can pick their own address. */
   trustProxy: boolean;
+  /** Shared with the shell, which signs the address of its visitor with it. */
+  clientAddressSecret?: string;
   /** Where errors are sent (Temps sets `SENTRY_DSN` in its containers); without it they are only logged. */
   sentryDsn?: string;
 }
@@ -38,6 +40,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const accessPassSecret = required("ACCESS_PASS_SECRET");
   if (accessPassSecret.length < 32)
     throw new Error("ACCESS_PASS_SECRET must be at least 32 characters");
+  const clientAddressSecret = source.CLIENT_ADDRESS_SECRET || undefined;
+  if (clientAddressSecret && clientAddressSecret.length < 32)
+    throw new Error("CLIENT_ADDRESS_SECRET must be at least 32 characters");
   const oidcIssuer = required("OIDC_ISSUER");
   const clientId = source.KEYCLOAK_ADMIN_CLIENT_ID;
   const clientSecret = source.KEYCLOAK_ADMIN_CLIENT_SECRET;
@@ -59,6 +64,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     mailFrom: source.MAIL_FROM ?? "Tower <no-reply@tower.localhost>",
     jobsEnabled: source.JOBS_ENABLED !== "false",
     trustProxy: source.TRUST_PROXY === "true",
+    clientAddressSecret,
     sentryDsn: source.SENTRY_DSN
       ? ingestDsn(source.SENTRY_DSN, source.SENTRY_INGEST_HOST)
       : undefined,

@@ -35,6 +35,7 @@ terraform apply -var-file=server.tfvars
 | `APP_URL` | recommended | Where the links in emails point: the address of the shell |
 | `MAIL_FROM` | recommended | `Tower <no-reply@example.com>` |
 | `TRUST_PROXY` | behind a proxy | `true` only if the proxy sets `X-Forwarded-For` |
+| `CLIENT_ADDRESS_SECRET` | proxy between shell and API | Random, 32 characters or more, the same in both |
 | `SENTRY_DSN` | no | Sends unexpected errors to Sentry or anything that speaks its protocol. Temps sets it |
 | `SENTRY_INGEST_HOST` | no | Replaces the host of `SENTRY_DSN`, if the container cannot send events to it |
 | `OIDC_JWKS_URI` | no | If the container cannot reach the issuer's address |
@@ -53,10 +54,11 @@ People only open the shell (ADR 0020), at `APP_URL`. It must reach Keycloak, Pos
 | shell | `DATABASE_URL` | May be the database of the API: the shell only uses its own schema, `shell`, and creates it |
 | shell | `OIDC_ISSUER` | The same as in the API |
 | shell | `SHELL_CLIENT_SECRET` | `terraform output -raw shell_client_secret` |
+| shell | `CLIENT_ADDRESS_SECRET` | The same as in the API, if set there |
 | shell | `TRUST_PROXY` | `true` only if the proxy in front sets `X-Forwarded-For` |
 | web, admin | `SHELL_URL` | Address of the shell, as they reach it |
 
-The API limits some requests per address. For it to see the visitor and not the shell, `TRUST_PROXY` must be `true` in both, and nothing between them may replace `X-Forwarded-For`.
+The API limits some requests per address. For it to see the visitor and not the shell, `TRUST_PROXY` must be `true` in both, and either nothing between them replaces `X-Forwarded-For` or both have `CLIENT_ADDRESS_SECRET`.
 
 ## 4. Images, migrations and start
 
@@ -65,14 +67,6 @@ for app in api shell web admin; do docker build -f apps/$app/Dockerfile -t tower
 docker run --rm --env-file server.env tower-api ./tower-migrate
 docker run -d --env-file server.env -p 3000:3000 tower-api
 ```
-
-To run the four with Docker Compose instead, put the variables of sections 2 and 3 in `server.env` (the addresses between the apps are already set) and, after the migrations:
-
-```sh
-docker compose --env-file server.env -f docker-compose.server.yml up -d --build
-```
-
-Point your HTTPS proxy at the port of `tower-shell` (`docker compose -f docker-compose.server.yml port tower-shell 3000`).
 
 Run `./tower-migrate` before starting **every** release; the server never migrates by itself. The other three run the same way, each with its own variables, and also listen on port 3000.
 

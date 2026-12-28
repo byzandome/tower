@@ -175,7 +175,8 @@ export function createApp({ env, mailer }: AppOptions): App {
     ...retentionRoutes(get(RetentionService)),
     ...reportsRoutes(get(ReportsService)),
   ];
-  const handle = createFetch(routes, { tokens, db, limiter, trustProxy: env.trustProxy });
+  const { trustProxy, clientAddressSecret } = env;
+  const handle = createFetch(routes, { tokens, db, limiter, trustProxy, clientAddressSecret });
   let server: ReturnType<typeof Bun.serve> | undefined;
 
   return {
