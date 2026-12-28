@@ -11,7 +11,7 @@ run = ["docker compose up -d --wait", "docker compose run --rm keycloak-realm"]
 
 [tasks.dev]
 description = "Run Tower: the shell on http://localhost:3001, and behind it the API, web and admin"
-run = "bun run --filter '@tower/{api,shell,web,admin}' dev"
+run = 'bun run --filter "@tower/{api,shell,web,admin}" dev'
 
 [tasks."dev:login"]
 description = "Sign in to the local Keycloak in the browser and print an access token"
