@@ -1,6 +1,7 @@
 import {
   ApiForm,
   Disclosure,
+  type Expense,
   Facts,
   formMessages,
   type Lease,
@@ -10,14 +11,20 @@ import {
   styles,
   type Unit,
   UnitLeases,
+  YearExpenses,
+  yearOf,
 } from "@tower/zone/ui";
 import Link from "next/link";
 import { UnitFields } from "../../../../../lib/unit-fields.tsx";
 import { type Building, type Floor, workplace } from "../../../../../lib/workplace.ts";
 
-type Props = { params: Promise<{ organizationId: string; unitId: string }> };
+type Props = {
+  params: Promise<{ organizationId: string; unitId: string }>;
+  searchParams: Promise<{ year?: string | string[] }>;
+};
 
-export default async function UnitPage({ params }: Props) {
+export default async function UnitPage({ params, searchParams }: Props) {
+  const year = yearOf((await searchParams).year);
   const { organizationId, unitId } = await params;
   const { organization, can, read, locale, t } = await workplace(
     organizationId,
@@ -25,10 +32,11 @@ export default async function UnitPage({ params }: Props) {
   );
   const unit = await read<Unit>(`/units/${unitId}`);
   const owner = unit.ownerAccount;
-  const [building, leases, accounts] = await Promise.all([
+  const [building, leases, accounts, expenses] = await Promise.all([
     read<Building & { floors: Floor[] }>(`/buildings/${unit.buildingId}`),
     can("leases.view") ? read<Lease[]>(`/leases?unitId=${unitId}`) : [],
     can("client_accounts.view") ? read<{ id: string; name: string }[]>("/client-accounts") : [],
+    can("expenses.view") ? read<Expense[]>(`/expenses?unitId=${unitId}&year=${year}`) : [],
   ]);
   const path = `/organizations/${organizationId}/units/${unitId}`;
   const floor = building.floors.find(({ id }) => id === unit.floorId);
@@ -115,6 +123,20 @@ export default async function UnitPage({ params }: Props) {
           )}
         </section>
       </div>
+
+      {/* After a sale, the Organization keeps what it recorded before, and adds no more. */}
+      {can("expenses.view") && (!owner || expenses.length > 0) && (
+        <YearExpenses
+          t={t}
+          locale={locale}
+          place={{ organizationId, buildingId: building.id, unitId }}
+          year={year}
+          expenses={expenses}
+          bearers={leases}
+          canManage={can("expenses.manage") && !owner}
+          path={`/admin${path}`}
+        />
+      )}
 
       {can("units.manage") && (
         <Disclosure label={t("units.edit")}>

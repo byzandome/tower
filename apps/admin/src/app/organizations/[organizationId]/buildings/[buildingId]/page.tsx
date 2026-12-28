@@ -57,6 +57,16 @@ export default async function BuildingPage({ params }: Props) {
             })}
           </p>
         )}
+        {can("expenses.view") && (
+          <p>
+            <Link
+              className={styles.quiet}
+              href={`/organizations/${organizationId}/buildings/${buildingId}/expenses`}
+            >
+              {t("expense.all")}
+            </Link>
+          </p>
+        )}
       </div>
 
       {units.length === 0 && <p>{t("units.empty")}</p>}
