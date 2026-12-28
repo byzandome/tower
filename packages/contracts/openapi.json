@@ -55,6 +55,16 @@
         }
       }
     },
+    "/debug/error": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "parameters": [],
