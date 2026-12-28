@@ -1,22 +1,41 @@
-import { localeOf, session, signInPath, translator } from "@tower/zone";
+import { load, localeOf, type Organization, session, signInPath, translator } from "@tower/zone";
+import { styles } from "@tower/zone/ui";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 
-/** Anyone signed in sees this page; what they may read or change, the API decides. */
+/** Anyone signed in may open this page; what they read or change, the API decides. */
 export default async function Administration() {
   const current = await session();
   const t = translator(await localeOf(current));
+  if (current.state !== "signed-in")
+    return (
+      <div className={styles.group}>
+        <h1>{t("nav.admin")}</h1>
+        {current.state === "unavailable" && <p>{t("session.unavailable")}</p>}
+        {current.state === "no-person" && <p>{t("session.no_person")}</p>}
+        {current.state === "signed-out" && (
+          <a className={styles.button} href={signInPath("/admin")}>
+            {t("session.sign_in")}
+          </a>
+        )}
+      </div>
+    );
+
+  const organizations = await load<Organization[]>("/me/organizations", "/admin");
+  if (organizations.length === 1) redirect(`/organizations/${organizations[0]!.id}`);
   return (
-    <>
-      <h1>{t("nav.admin")}</h1>
-      {current.state === "unavailable" && <p>{t("session.unavailable")}</p>}
-      {current.state === "no-person" && <p>{t("session.no_person")}</p>}
-      {current.state === "signed-out" && <a href={signInPath("/admin")}>{t("session.sign_in")}</a>}
-      {current.state === "signed-in" && (
-        <p>{t("home.greeting.signed_in", { name: current.person.name })}</p>
-      )}
-      {/* Another zone: a plain link, because `Link` cannot cross (ADR 0020). */}
-      <p>
-        <a href="/">{t("nav.client_area")}</a>
-      </p>
-    </>
+    <div className={styles.group}>
+      <h1>{t(organizations.length > 0 ? "organizations.title" : "nav.admin")}</h1>
+      {organizations.length === 0 && <p>{t("organizations.empty")}</p>}
+      <ul className={styles.list}>
+        {organizations.map((organization) => (
+          <li key={organization.id}>
+            <Link className={styles.row} href={`/organizations/${organization.id}`}>
+              <strong>{organization.name}</strong>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

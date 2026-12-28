@@ -45,7 +45,7 @@ Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of
 
 For a real-estate company that leases most of its homes and has sold some, and for the owners of those. Each step includes its screens in `apps/admin` (Staff) and `apps/web` (owners and lessees).
 
-1. **Units, Unit Owners and Leases**: the API is done; screens pending.
+1. **Units, Unit Owners and Leases**: done, API and screens.
 2. **Documents and import**: file storage behind a port, the signed contract and other papers on a **Lease**, and loading Units, owners and leases from CSV.
 3. **Expenses and invoices, recorded only**: community fees, property tax (IBI), utilities and repairs, with who bears each one and the PDF attached. Tower issues nothing and collects nothing.
 4. **Meters**: whoever lives in the Unit may connect its electricity and water, or type or upload readings, and enter their tariff to estimate next month's bill. It is their choice and their data: neither the Organization nor the Landlord sees it unless they share it. Check first what can be connected: Datadis for electricity (by CUPS, with the holder's authorisation); water depends on each supplier.
