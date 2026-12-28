@@ -55,6 +55,8 @@ export interface RouteSpec<P extends z.ZodType, Q extends z.ZodType, B extends z
   params?: P;
   query?: Q;
   body?: B;
+  /** Takes a file of these types instead of JSON: the handler reads it from `request`. */
+  upload?: readonly string[];
   handler(ctx: RouteContext<z.output<P>, z.output<Q>, z.output<B>>): unknown;
 }
 
@@ -225,7 +227,7 @@ export function createFetch(routes: Route[], deps: RouterDeps) {
         await permit(spec.permission, session.user.id, organizationId);
       }
 
-      const rawBody = await readBody(request);
+      const rawBody = spec.upload ? undefined : await readBody(request);
       if (spec.rateLimit?.length) await limit(spec.rateLimit, rawBody, ip, extra);
 
       const query = spec.query ? spec.query.parse(Object.fromEntries(url.searchParams)) : undefined;

@@ -1,6 +1,7 @@
 "use client";
 
 import { type Locale, translator } from "@tower/zone/translate";
+import { styles } from "@tower/zone/ui";
 import { useState } from "react";
 
 type Step = "ready" | "sending" | "accepted" | "failed" | "unavailable";
@@ -24,15 +25,32 @@ export function AcceptInvitation({ token, locale }: { token: string; locale: Loc
   if (step === "accepted")
     return (
       <>
-        <p role="status">{t("invitation.accepted")}</p>
-        <a href="/">{t("invitation.continue")}</a>
+        <p role="status" className={styles.done}>
+          {t("invitation.accepted")}
+        </p>
+        <a className={styles.button} href="/">
+          {t("invitation.continue")}
+        </a>
       </>
     );
   return (
     <>
-      {step === "failed" && <p role="alert">{t("invitation.failed")}</p>}
-      {step === "unavailable" && <p role="alert">{t("session.unavailable")}</p>}
-      <button type="button" disabled={step === "sending"} onClick={accept}>
+      {step === "failed" && (
+        <p role="alert" className={styles.alert}>
+          {t("invitation.failed")}
+        </p>
+      )}
+      {step === "unavailable" && (
+        <p role="alert" className={styles.alert}>
+          {t("session.unavailable")}
+        </p>
+      )}
+      <button
+        type="button"
+        className={styles.button}
+        disabled={step === "sending"}
+        onClick={accept}
+      >
         {t("invitation.accept")}
       </button>
     </>

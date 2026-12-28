@@ -1,5 +1,6 @@
 import { type Database, type Executor, mustExist, type Tx } from "../db/client.ts";
 import { inject } from "@needle-di/core";
+import { or } from "@prisma/orm-postgres/orm-client";
 import { DB } from "../di.ts";
 import {
   BadRequestException,
@@ -59,20 +60,108 @@ export class DataSubjectRequestsService {
       .all();
   }
 
-  /** What this Organization holds about the Person. References and the Person's own data only. */
+  /**
+   * What this Organization holds about the Person, for Staff to answer a request with. It leaves
+   * out what the Organization may not see, which the Person downloads alone (ADR 0026).
+   */
   async export(organizationId: string, actorId: string, requestId: string) {
     const request = await this.find(organizationId, requestId);
     if (request.type !== "access" && request.type !== "export")
       throw new BadRequestException("Only access and export requests produce a data file");
-    const personId = request.personId;
+    const person = await this.db.orm.public.People.whereUnique({
+      id: request.personId,
+    }).firstOrThrow();
+    const data = await this.dataIn(organizationId, person, { privateToo: false });
+    await this.audit.record(this.db, {
+      organizationId,
+      actor: { kind: "person", personId: actorId },
+      action: "data_subject_request.exported",
+      subject: { type: "data_subject_request", id: request.id },
+    });
+    return {
+      generatedAt: new Date(),
+      person: { name: person.name, email: person.email, createdAt: person.createdAt },
+      ...data,
+      // Always the same words, so they do not tell whether there is anything.
+      notIncluded:
+        "Leases and expenses of private owners, what was done with them, and electricity and " +
+        "water meters, if any. " +
+        "Only the person can see them, in the file they download from Tower.",
+    };
+  }
+
+  /** The same for every Organization at once and with what is private, for nobody but them. */
+  async own(personId: string) {
     const person = await this.db.orm.public.People.whereUnique({ id: personId }).firstOrThrow();
-    const [staffRows, accountRows, consentRows, filed, activity, filedAccess] = await Promise.all([
+    // Whoever left an Organization may still have data there.
+    const [staff, members, consents, filed, reservations, requests, meters] = await Promise.all([
+      this.db.orm.public.Memberships.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.ClientAccountMembers.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.Consents.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.DataSubjectRequests.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.Reservations.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.ServiceRequests.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.Meters.where({ personId })
+        .include("unit", (r) => r.select("name"))
+        .include("readings", (r) => r.select("day", "amount").orderBy((r) => r.day.asc()))
+        .include("hours", (r) => r.select("day", "amounts").orderBy((r) => r.day.asc()))
+        .all(),
+    ]);
+    const ids = [staff, members, consents, filed, reservations, requests, meters].flatMap((rows) =>
+      rows.map((row) => row.organizationId),
+    );
+    const organizations = await this.db.orm.public.Organizations.where((r) =>
+      r.id.in([...new Set(ids)]),
+    )
+      .select("id", "name")
+      .orderBy((r) => r.name.asc())
+      .all();
+    return {
+      generatedAt: new Date(),
+      person: { name: person.name, email: person.email, createdAt: person.createdAt },
+      organizations: await Promise.all(
+        organizations.map(async ({ id, name }) => ({
+          organization: name,
+          ...(await this.dataIn(id, person, { privateToo: true })),
+          meters: meters
+            .filter((m) => m.organizationId === id)
+            .map((m) => ({
+              unit: m.unit!.name,
+              kind: m.kind,
+              since: m.createdAt,
+              measuredIn: m.kind === "electricity" ? "Wh" : "litres",
+              tariff: m.tariff,
+              readings: m.readings,
+              hours: m.hours,
+            })),
+        })),
+      ),
+    };
+  }
+
+  private async dataIn(
+    organizationId: string,
+    person: { id: string; email: string },
+    /** Whether to include the Leases and Expenses of private owners. */
+    { privateToo }: { privateToo: boolean },
+  ) {
+    const personId = person.id;
+    const [
+      staffRows,
+      accountRows,
+      consentRows,
+      filed,
+      activity,
+      filedAccess,
+      reservationRows,
+      requestRows,
+    ] = await Promise.all([
       this.db.orm.public.Memberships.where({ organizationId, personId })
         .select("createdAt")
         .include("role", (r) => r.select("name"))
         .all(),
       this.db.orm.public.ClientAccountMembers.where({ organizationId, personId })
-        .select("role", "createdAt")
+        .select("role", "createdAt", "clientAccountId")
         .include("clientAccount", (r) => r.select("name"))
         .all(),
       this.db.orm.public.Consents.where({ organizationId, personId })
@@ -83,12 +172,54 @@ export class DataSubjectRequestsService {
         .select("type", "status", "createdAt")
         .all(),
       this.db.orm.public.AuditRecords.where({ organizationId, actorPersonId: personId })
+        .with((q) => !privateToo && q.where({ isPrivate: false }))
         .select("action", "occurredAt")
         .all(),
       this.db.orm.public.AccessRequests.where({ organizationId, email: person.email })
         .select("createdAt", "status")
         .all(),
+      this.db.orm.public.Reservations.where({ organizationId, personId })
+        .include("service", (r) => r.select("name"))
+        .include("resource", (r) => r.select("name"))
+        .include("clientAccount", (r) => r.select("name"))
+        .orderBy((r) => r.startsAt.asc())
+        .all(),
+      this.db.orm.public.ServiceRequests.where({ organizationId, personId })
+        .include("service", (r) => r.select("name"))
+        .include("state", (r) => r.select("name"))
+        .include("clientAccount", (r) => r.select("name"))
+        .include("requestItems", (r) => r.select("name", "quantity", "unitPriceCents"))
+        .orderBy((r) => r.createdAt.asc())
+        .all(),
     ]);
+    // Only the Account Owner is a party to the Leases of an account; other Members are not.
+    const owned = accountRows.filter((m) => m.role === "owner").map((m) => m.clientAccountId);
+    const [unitRows, leaseRows, expenseRows] =
+      owned.length === 0
+        ? [[], [], []]
+        : await Promise.all([
+            this.db.orm.public.Units.where({ organizationId })
+              .where((r) => r.ownerAccountId.in(owned))
+              .select("name", "cadastralReference")
+              .include("building", (r) => r.select("name"))
+              .all(),
+            this.db.orm.public.Leases.where({ organizationId })
+              .where((r) => or(r.lesseeAccountId.in(owned), r.landlordAccountId.in(owned)))
+              .with((q) => !privateToo && q.where({ landlordAccountId: null }))
+              .include("unit", (r) => r.select("name"))
+              .all(),
+            this.db.orm.public.Expenses.where({ organizationId })
+              .where((r) =>
+                or(
+                  r.ownerAccountId.in(owned),
+                  r.lease.some((lease) => lease.lesseeAccountId.in(owned)),
+                ),
+              )
+              .with((q) => !privateToo && q.where({ ownerAccountId: null }))
+              .include("unit", (r) => r.select("name"))
+              .include("document", (r) => r.select("name"))
+              .all(),
+          ]);
     const staff = staffRows.map((m) => ({ role: m.role!.name, since: m.createdAt }));
     const accountsOf = accountRows.map((m) => ({
       clientAccount: m.clientAccount!.name,
@@ -99,17 +230,65 @@ export class DataSubjectRequestsService {
       version: c.privacyNotice!.version,
       acceptedAt: c.acceptedAt,
     }));
-    await this.audit.record(this.db, {
-      organizationId,
-      actor: { kind: "person", personId: actorId },
-      action: "data_subject_request.exported",
-      subject: { type: "data_subject_request", id: request.id },
-    });
     return {
-      generatedAt: new Date(),
-      person: { name: person.name, email: person.email, createdAt: person.createdAt },
       staffMemberships: staff,
       clientAccountMemberships: accountsOf,
+      units: unitRows.map((u) => ({
+        building: u.building!.name,
+        name: u.name,
+        cadastralReference: u.cadastralReference,
+      })),
+      leases: leaseRows.map((l) => ({
+        unit: l.unit!.name,
+        as: owned.includes(l.lesseeAccountId) ? "lessee" : "landlord",
+        kind: l.kind,
+        startsOn: l.startsOn,
+        endsOn: l.endsOn,
+        endedOn: l.endedOn,
+        rentCents: l.rentCents,
+        depositCents: l.depositCents,
+      })),
+      expenses: expenseRows.map((e) => ({
+        unit: e.unit?.name ?? null,
+        as: e.ownerAccountId && owned.includes(e.ownerAccountId) ? "owner" : "lessee",
+        kind: e.kind,
+        description: e.description,
+        supplier: e.supplier,
+        invoiceNumber: e.invoiceNumber,
+        issuedOn: e.issuedOn,
+        paidOn: e.paidOn,
+        amountCents: e.amountCents,
+        vatCents: e.vatCents,
+        document: e.document?.name ?? null,
+      })),
+      reservations: reservationRows.map((r) => ({
+        service: r.service!.name,
+        resource: r.resource!.name,
+        clientAccount: r.clientAccount!.name,
+        startsAt: r.startsAt,
+        endsAt: r.endsAt,
+        seats: r.seats,
+        status: r.status,
+        costCents: r.costCents,
+        refundedCents: r.refundedCents,
+        details: r.fields,
+        checkedInAt: r.checkedInAt,
+        cancelledAt: r.cancelledAt,
+        createdAt: r.createdAt,
+      })),
+      requests: requestRows.map((r) => ({
+        service: r.service!.name,
+        clientAccount: r.clientAccount!.name,
+        items: r.requestItems,
+        note: r.note,
+        details: r.fields,
+        state: r.state!.name,
+        status: r.status,
+        costCents: r.costCents,
+        refundedCents: r.refundedCents,
+        createdAt: r.createdAt,
+        closedAt: r.closedAt,
+      })),
       consents: given,
       accessRequests: filedAccess,
       dataSubjectRequests: filed,
@@ -119,7 +298,7 @@ export class DataSubjectRequestsService {
 
   /**
    * Completes a request. Deletion detaches the Person from this Organization and, when nothing
-   * else ties them to Tower, anonymises their identity so rows the ledger depends on survive.
+   * else ties them to Tower, anonymises their identity so the Reservations, Requests and Leases of others survive.
    */
   async complete(organizationId: string, actorId: string, requestId: string, note?: string) {
     const request = await this.find(organizationId, requestId);
@@ -208,6 +387,7 @@ export class DataSubjectRequestsService {
 
     await tx.orm.public.Memberships.where({ organizationId, personId }).deleteAndCount();
     await tx.orm.public.ClientAccountMembers.where({ organizationId, personId }).deleteAndCount();
+    await tx.orm.public.Meters.where({ organizationId, personId }).deleteAndCount();
 
     // Still tied to another Organization: leave the identity alone.
     const otherStaff = await tx.orm.public.Memberships.where({ personId }).select("id").first();

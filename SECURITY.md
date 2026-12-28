@@ -1,6 +1,6 @@
 # Security policy
 
-Tower handles personal data, credit balances and building access records, so security reports are taken seriously.
+Tower handles personal data, lease contracts and building access records, so security reports are taken seriously.
 
 ## Reporting a vulnerability
 

@@ -25,16 +25,21 @@ import { RetentionService } from "./compliance/retention.service.ts";
 import type { Env } from "./config/env.ts";
 import { newsRoutes } from "./content/news.routes.ts";
 import { NewsService } from "./content/news.service.ts";
-import { creditsRoutes } from "./credits/credits.routes.ts";
-import { CreditsService } from "./credits/credits.service.ts";
 import { createDb } from "./db/client.ts";
 import { ACCESS_TOKENS, DB, ENV, MAILER, PUSH_PROVIDER } from "./di.ts";
 import { healthRoutes } from "./health/health.routes.ts";
 import { buildOpenApiDocument } from "./http/openapi.ts";
 import { createFetch, type Route } from "./http/router.ts";
 import { JobsService } from "./jobs/jobs.service.ts";
+import { expensesRoutes } from "./leasing/expenses.routes.ts";
+import { ExpensesService } from "./leasing/expenses.service.ts";
+import { LeasesService } from "./leasing/leases.service.ts";
+import { leasingRoutes } from "./leasing/leasing.routes.ts";
+import { UnitsService } from "./leasing/units.service.ts";
 import { createMailer, type Mailer } from "./mail/mailer.ts";
 import { Messages } from "./messages/messages.ts";
+import { metersRoutes } from "./metering/meters.routes.ts";
+import { MetersService } from "./metering/meters.service.ts";
 import { notificationsRoutes } from "./notifications/notifications.routes.ts";
 import { NotificationsService } from "./notifications/notifications.service.ts";
 import { LoggingPushProvider, type PushProvider } from "./notifications/push-provider.ts";
@@ -42,6 +47,8 @@ import { RemindersService } from "./notifications/reminders.service.ts";
 import { RequestNotifier } from "./notifications/request-notifier.ts";
 import { meRoutes } from "./people/me.routes.ts";
 import { PeopleService } from "./people/people.service.ts";
+import { portfolioRoutes } from "./portfolio/portfolio.routes.ts";
+import { PortfolioService } from "./portfolio/portfolio.service.ts";
 import { RateLimiter } from "./rate-limit/rate-limiter.ts";
 import { reportsRoutes } from "./reports/reports.routes.ts";
 import { ReportsService } from "./reports/reports.service.ts";
@@ -126,8 +133,12 @@ export function createApp({ env, mailer }: AppOptions): App {
     BaseRolesSync,
     BuildingsService,
     ClientAccountsService,
+    UnitsService,
+    LeasesService,
+    ExpensesService,
+    MetersService,
+    PortfolioService,
     CatalogService,
-    CreditsService,
     BookingService,
     RequestsService,
     NotificationsService,
@@ -164,9 +175,12 @@ export function createApp({ env, mailer }: AppOptions): App {
     ...auditRoutes(audit),
     ...buildingsRoutes(get(BuildingsService)),
     ...clientAccountsRoutes(get(ClientAccountsService)),
+    ...leasingRoutes(get(UnitsService), get(LeasesService)),
+    ...expensesRoutes(get(ExpensesService)),
+    ...metersRoutes(get(MetersService)),
+    ...portfolioRoutes(get(PortfolioService)),
     ...catalogRoutes(get(CatalogService)),
     ...bookingRoutes(get(BookingService)),
-    ...creditsRoutes(get(CreditsService)),
     ...requestsRoutes(get(RequestsService), events),
     ...notificationsRoutes(get(NotificationsService)),
     ...newsRoutes(get(NewsService)),

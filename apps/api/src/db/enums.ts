@@ -28,19 +28,6 @@ export type DataSubjectRequestStatus = (typeof DATA_SUBJECT_REQUEST_STATUSES)[nu
 export const PUSH_PLATFORMS = ["ios", "android"] as const;
 export type PushPlatform = (typeof PUSH_PLATFORMS)[number];
 
-export const LEDGER_KINDS = [
-  "adjustment",
-  "recharge",
-  "reservation",
-  "refund",
-  "request",
-  "request_refund",
-] as const;
-export type LedgerKind = (typeof LEDGER_KINDS)[number];
-
-export const CREDIT_REQUEST_STATUSES = ["pending", "approved", "rejected"] as const;
-export type CreditRequestStatus = (typeof CREDIT_REQUEST_STATUSES)[number];
-
 export const MESSAGE_CHANNELS = ["email", "push", "inbox"] as const;
 export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
 
@@ -57,3 +44,28 @@ export type ClientAccountKind = (typeof CLIENT_ACCOUNT_KINDS)[number];
 
 export const MEMBER_ROLES = ["owner", "member"] as const;
 export type MemberRole = (typeof MEMBER_ROLES)[number];
+
+export const UNIT_KINDS = ["home", "office", "retail", "parking", "storage"] as const;
+export type UnitKind = (typeof UNIT_KINDS)[number];
+
+/** Worked out from the days of a Lease, not stored. */
+export const LEASE_STATES = ["upcoming", "in_force", "ended"] as const;
+export type LeaseState = (typeof LEASE_STATES)[number];
+
+export const LEASE_KINDS = ["primary_home", "seasonal", "commercial", "other"] as const;
+export type LeaseKind = (typeof LEASE_KINDS)[number];
+
+export const EXPENSE_KINDS = [
+  "community_fee",
+  "property_tax",
+  "insurance",
+  "electricity",
+  "water",
+  "gas",
+  "repair",
+  "other",
+] as const;
+export type ExpenseKind = (typeof EXPENSE_KINDS)[number];
+
+export const METER_KINDS = ["electricity", "water"] as const;
+export type MeterKind = (typeof METER_KINDS)[number];

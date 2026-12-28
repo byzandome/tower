@@ -260,7 +260,7 @@ it("reminds once before a reservation starts and once before it ends", async () 
     requestable: false,
     booking: {
       slotMinutes: 30,
-      creditsPerSlot: 0,
+      pricePerSlotCents: 0,
       minSlots: 1,
       maxSlots: 4,
       advanceDays: 14,
@@ -283,7 +283,7 @@ it("reminds once before a reservation starts and once before it ends", async () 
     startsAt: minutes(startMin),
     endsAt: minutes(endMin),
     blockedUntil: minutes(endMin),
-    creditsCost: 0,
+    costCents: 0,
     exclusive: false,
   });
   const [soon, later, running, cancelled] = await handle.db.orm.public.Reservations.createAll([

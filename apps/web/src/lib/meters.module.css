@@ -1,0 +1,42 @@
+.estimate {
+  max-width: 34rem;
+  font-size: var(--size-text-l);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--size-space-2) var(--size-space-3);
+  margin: 0;
+  padding: 0;
+  font-size: var(--size-text-s);
+  list-style: none;
+}
+
+.months > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.bar {
+  display: block;
+  min-width: 2px;
+  height: 14px;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-ink);
+}
+
+/* A month without all its days cannot be compared with the others. */
+.partial {
+  background: var(--color-ink-faint);
+}
+
+.value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

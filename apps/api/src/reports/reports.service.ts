@@ -1,10 +1,9 @@
 import { type Database, instant } from "../db/client.ts";
 import { and } from "@prisma/orm-postgres/orm-client";
-import type { LedgerKind } from "../db/enums.ts";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
 import { BadRequestException } from "../http/errors.ts";
-import { type Cell, toCsv } from "./csv.ts";
+import { type Cell, euros, toCsv } from "./csv.ts";
 
 const DAY = 86_400_000;
 const ROW_LIMIT = 50_000;
@@ -41,7 +40,9 @@ export class ReportsService {
         (coalesce(sum(extract(epoch FROM r.ends_at - r.starts_at) / 60)
           FILTER (WHERE r.status = 'confirmed'), 0))::int AS minutes,
         (coalesce(sum(extract(epoch FROM r.ends_at - r.starts_at) / 60)
-          FILTER (WHERE r.status = 'confirmed' AND r.exclusive), 0))::int AS "exclusiveMinutes"
+          FILTER (WHERE r.status = 'confirmed' AND r.exclusive), 0))::int AS "exclusiveMinutes",
+        sum(r.cost_cents)::int AS "chargedCents",
+        coalesce(sum(r.refunded_cents), 0)::int AS "refundedCents"
       FROM reservations r JOIN services s ON s.id = r.service_id
       WHERE r.organization_id = ${organizationId}::uuid
         AND r.starts_at >= ${instant(range.from)} AND r.starts_at < ${instant(range.to)}
@@ -54,25 +55,22 @@ export class ReportsService {
           cancelled: "pg/int4@1",
           minutes: "pg/int4@1",
           exclusiveMinutes: "pg/int4@1",
+          chargedCents: "pg/int4@1",
+          refundedCents: "pg/int4@1",
         })
         .build(),
     );
 
     const occupancy = await this.occupancy(organizationId, range, booked);
 
-    const ledger = await this.db.orm.public.LedgerEntries.where({ organizationId })
-      .where((r) => and(r.createdAt.gte(range.from), r.createdAt.lt(range.to)))
-      .groupBy("kind")
-      .aggregate((agg) => ({ total: agg.sum("amount") }));
-    const total = (...kinds: LedgerKind[]) =>
-      ledger.filter((l) => kinds.includes(l.kind)).reduce((sum, l) => sum + (l.total ?? 0), 0);
-
     const asked = await this.db.query(
       this.db.raw.sql`
       SELECT q.service_id AS "serviceId", s.name,
         (count(*) FILTER (WHERE q.status = 'open'))::int AS open,
         (count(*) FILTER (WHERE q.status = 'delivered'))::int AS delivered,
-        (count(*) FILTER (WHERE q.status = 'cancelled'))::int AS cancelled
+        (count(*) FILTER (WHERE q.status = 'cancelled'))::int AS cancelled,
+        sum(q.cost_cents)::int AS "chargedCents",
+        coalesce(sum(q.refunded_cents), 0)::int AS "refundedCents"
       FROM service_requests q JOIN services s ON s.id = q.service_id
       WHERE q.organization_id = ${organizationId}::uuid
         AND q.created_at >= ${instant(range.from)} AND q.created_at < ${instant(range.to)}
@@ -83,6 +81,8 @@ export class ReportsService {
           open: "pg/int4@1",
           delivered: "pg/int4@1",
           cancelled: "pg/int4@1",
+          chargedCents: "pg/int4@1",
+          refundedCents: "pg/int4@1",
         })
         .build(),
     );
@@ -105,17 +105,21 @@ export class ReportsService {
           occupancyPercent: occupancy.get(r.serviceId) ?? null,
         })),
       },
-      credits: {
-        spent: -total("reservation", "request"),
-        refunded: total("refund", "request_refund"),
-        recharged: total("recharge"),
-        adjusted: total("adjustment"),
+      charges: {
+        chargedCents: sum(booked, (r) => r.chargedCents) + sum(asked, (r) => r.chargedCents),
+        refundedCents: sum(booked, (r) => r.refundedCents) + sum(asked, (r) => r.refundedCents),
       },
       requests: {
         open: sum(asked, (r) => r.open),
         delivered: sum(asked, (r) => r.delivered),
         cancelled: sum(asked, (r) => r.cancelled),
-        byService: asked,
+        byService: asked.map(({ serviceId, name, open, delivered, cancelled }) => ({
+          serviceId,
+          name,
+          open,
+          delivered,
+          cancelled,
+        })),
       },
     };
   }
@@ -206,8 +210,8 @@ export class ReportsService {
         "ends_at",
         "seats",
         "status",
-        "credits_cost",
-        "credits_refunded",
+        "cost_eur",
+        "refunded_eur",
         "checked_in_at",
       ],
       rows.map((r) => [
@@ -220,51 +224,67 @@ export class ReportsService {
         r.endsAt,
         r.seats,
         r.status,
-        r.creditsCost,
-        r.creditsRefunded,
+        euros(r.costCents),
+        r.refundedCents === null ? null : euros(r.refundedCents),
         r.checkedInAt,
       ]),
     );
   }
 
-  /** Every movement of Credits, so consumption by account and Member can be added up. */
-  async creditsCsv(organizationId: string, range: Range) {
+  /**
+   * What each Client Account owes: one row per paid Reservation (by its start) or Request (by when
+   * it was made). Tower does not collect yet, so this is what gets invoiced outside.
+   */
+  async chargesCsv(organizationId: string, range: Range) {
     this.checkRange(range, 366);
-    const found = await this.db.orm.public.LedgerEntries.where({ organizationId })
-      .where((r) => and(r.createdAt.gte(range.from), r.createdAt.lt(range.to)))
-      .include("wallet", (r) => r.include("clientAccount", (r) => r.select("name")))
-      .include("person", (r) => r.select("name"))
-      .orderBy((r) => r.createdAt.asc())
-      .limit(ROW_LIMIT)
-      .all();
-    const rows = found.map((r) => ({
-      ...r,
-      at: r.createdAt,
-      account: r.wallet!.clientAccount!.name,
-      person: r.person?.name ?? null,
-    }));
+    const [booked, asked] = await Promise.all([
+      this.db.orm.public.Reservations.where({ organizationId })
+        .where((r) => and(r.startsAt.gte(range.from), r.startsAt.lt(range.to), r.costCents.gt(0)))
+        .include("service", (r) => r.select("name"))
+        .include("clientAccount", (r) => r.select("name"))
+        .include("person", (r) => r.select("name"))
+        .orderBy((r) => r.startsAt.asc())
+        .limit(ROW_LIMIT)
+        .all(),
+      this.db.orm.public.ServiceRequests.where({ organizationId })
+        .where((r) => and(r.createdAt.gte(range.from), r.createdAt.lt(range.to), r.costCents.gt(0)))
+        .include("service", (r) => r.select("name"))
+        .include("clientAccount", (r) => r.select("name"))
+        .include("person", (r) => r.select("name"))
+        .orderBy((r) => r.createdAt.asc())
+        .limit(ROW_LIMIT)
+        .all(),
+    ]);
+    const rows = [
+      ...booked.map((r) => ({ ...r, kind: "reservation", at: r.startsAt })),
+      ...asked.map((r) => ({ ...r, kind: "request", at: r.createdAt })),
+    ]
+      .sort((a, b) => a.at.getTime() - b.at.getTime())
+      .slice(0, ROW_LIMIT);
     return toCsv(
       [
+        "kind",
         "id",
         "at",
         "client_account",
         "person",
-        "kind",
-        "amount",
-        "reservation_id",
-        "request_id",
-        "note",
+        "service",
+        "status",
+        "cost_eur",
+        "refunded_eur",
+        "due_eur",
       ],
       rows.map((r) => [
+        r.kind,
         r.id,
         r.at,
-        r.account,
-        r.person,
-        r.kind,
-        r.amount,
-        r.reservationId,
-        r.requestId,
-        r.note,
+        r.clientAccount!.name,
+        r.person!.name,
+        r.service!.name,
+        r.status,
+        euros(r.costCents),
+        euros(r.refundedCents ?? 0),
+        euros(r.costCents - (r.refundedCents ?? 0)),
       ]),
     );
   }
@@ -292,7 +312,7 @@ export class ReportsService {
           person: r.person!.name,
           item: item?.name ?? null,
           quantity: item?.quantity ?? null,
-          unitCredits: item?.unitCredits ?? null,
+          unitPriceCents: item?.unitPriceCents ?? null,
         })),
       )
       .slice(0, ROW_LIMIT);
@@ -305,10 +325,10 @@ export class ReportsService {
         "created_at",
         "closed_at",
         "status",
-        "credits_cost",
+        "cost_eur",
         "item",
         "quantity",
-        "unit_credits",
+        "unit_price_eur",
       ],
       rows.map((r) => [
         r.id,
@@ -318,17 +338,17 @@ export class ReportsService {
         r.createdAt,
         r.closedAt,
         r.status,
-        r.creditsCost,
+        euros(r.costCents),
         r.item,
         r.quantity,
-        r.unitCredits,
+        r.unitPriceCents === null ? null : euros(r.unitPriceCents),
       ]),
     );
   }
 
   async auditCsv(organizationId: string, range: Range) {
     this.checkRange(range, 366);
-    const rows = await this.db.orm.public.AuditRecords.where({ organizationId })
+    const rows = await this.db.orm.public.AuditRecords.where({ organizationId, isPrivate: false })
       .where((r) => and(r.occurredAt.gte(range.from), r.occurredAt.lt(range.to)))
       .orderBy([(r) => r.occurredAt.asc(), (r) => r.id.asc()])
       .limit(ROW_LIMIT)

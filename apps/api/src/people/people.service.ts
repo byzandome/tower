@@ -19,6 +19,16 @@ export class PeopleService {
     return person;
   }
 
+  /** The Organizations the Person works for, and what they may do in each. */
+  async organizations(personId: string) {
+    const rows = await this.db.orm.public.Memberships.where({ personId })
+      .include("organization", (r) => r.select("id", "name"))
+      .include("role", (r) => r.select("permissions"))
+      .orderBy((r) => r.organization.name.asc())
+      .all();
+    return rows.map((row) => ({ ...row.organization!, permissions: row.role!.permissions }));
+  }
+
   /** The language of the account: the apps adopt it, and every message is written in it. */
   async setLocale(personId: string, locale: Locale) {
     return this.db.transaction(async (tx) => {

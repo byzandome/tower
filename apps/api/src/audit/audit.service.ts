@@ -10,6 +10,8 @@ export interface AuditEntry {
   subject: { type: string; id: string };
   /** References and codes only. Never personal data: entries outlive the Person they mention. */
   metadata?: Record<string, unknown>;
+  /** What a private owner does with their Unit: kept, but not shown to Staff (ADR 0026). */
+  private?: boolean;
 }
 
 export class AuditService {
@@ -25,12 +27,24 @@ export class AuditService {
       subjectType: entry.subject.type,
       subjectId: entry.subject.id,
       metadata: json(entry.metadata ?? {}),
+      isPrivate: entry.private ?? false,
     });
   }
 
-  /** Newest first. `before` is the `occurredAt` of the last item of the previous page. */
+  /** What Staff may see, newest first. `before` is the `occurredAt` of the last item of the previous page. */
   list(organizationId: string, options: { limit: number; before?: Date }) {
-    return this.db.orm.public.AuditRecords.where({ organizationId })
+    return this.db.orm.public.AuditRecords.where({ organizationId, isPrivate: false })
+      .select(
+        "id",
+        "organizationId",
+        "actorKind",
+        "actorPersonId",
+        "action",
+        "subjectType",
+        "subjectId",
+        "metadata",
+        "occurredAt",
+      )
       .with((q) => options.before && q.where((r) => r.occurredAt.lt(options.before!)))
       .orderBy([(r) => r.occurredAt.desc(), (r) => r.id.desc()])
       .limit(options.limit)

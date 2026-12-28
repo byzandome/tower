@@ -5,17 +5,24 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./translate": "./src/translate.ts"
+    "./translate": "./src/translate.ts",
+    "./ui": "./src/ui/index.ts",
+    "./load-failed": "./src/ui/load-failed.tsx",
+    "./ui.module.css": "./src/ui/ui.module.css",
+    "./base.css": "./src/base.css"
   },
   "dependencies": {
+    "@tower/design-tokens": "workspace:*",
     "@tower/i18n": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
-    "next": "^16.5.3"
+    "next": "^16.5.3",
+    "react": "^19.3.1"
   },
   "peerDependencies": {
-    "next": "^16.5.3"
+    "next": "^16.5.3",
+    "react": "^19.3.1"
   }
 }

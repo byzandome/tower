@@ -41,6 +41,13 @@ beforeAll(async () => {
           { headers: { "content-type": "text/event-stream" } },
         );
       }
+      if (pathname === "/file")
+        return new Response(await request.bytes(), {
+          headers: {
+            "content-type": request.headers.get("content-type")!,
+            "content-disposition": "attachment",
+          },
+        });
       const body = await request.text();
       received.push(new Request(request.url, { headers: new Headers(request.headers) }));
       return Response.json(
@@ -219,6 +226,22 @@ describe("/api", () => {
     const response = await get("__Host-tower_session=unknown");
     expect(received.map((r) => r.headers.get("authorization"))).toEqual([null, null]);
     expect(response.headers.getSetCookie()[0]).toMatch(/^__Host-tower_session=;.*Max-Age=0$/);
+  });
+
+  it("carries files both ways without touching them", async () => {
+    const { cookie } = await signIn();
+    const file = crypto.getRandomValues(new Uint8Array(60_000));
+    const response = await shell.api(
+      new Request(`${APP}/api/file`, {
+        method: "PUT",
+        headers: { cookie, origin: APP, "content-type": "application/pdf" },
+        body: file,
+      }),
+      "",
+    );
+    expect(response.headers.get("content-type")).toBe("application/pdf");
+    expect(response.headers.get("content-disposition")).toBe("attachment");
+    expect(await response.bytes()).toEqual(file);
   });
 
   it("delivers a live stream as it comes and closes it with the page", async () => {

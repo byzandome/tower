@@ -1,0 +1,2407 @@
+[
+  {
+    "id": "createNativeEnumType.lease_kind",
+    "label": "Create enum type \"lease_kind\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "lease_kind"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"lease_kind\"",
+        "sql": "CREATE TYPE \"public\".\"lease_kind\" AS ENUM ('primary_home', 'seasonal', 'commercial', 'other')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.unit_kind",
+    "label": "Create enum type \"unit_kind\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "unit_kind"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"unit_kind\"",
+        "sql": "CREATE TYPE \"public\".\"unit_kind\" AS ENUM ('home', 'office', 'retail', 'parking', 'storage')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "dropTable.allocations",
+    "label": "Drop table \"allocations\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "allocations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"allocations\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"allocations\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"allocations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"allocations\"",
+        "sql": "DROP TABLE \"public\".\"allocations\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"allocations\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"allocations\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"allocations\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.catalog_items.catalog_items_price_99b06878",
+    "label": "Drop check constraint \"catalog_items_price_99b06878\" on \"catalog_items\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "catalog_items_price_99b06878",
+        "table": "catalog_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"catalog_items_price_99b06878\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "catalog_items_price_99b06878",
+          "public",
+          "\"public\".\"catalog_items\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"catalog_items_price_99b06878\" on \"catalog_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"catalog_items_price_99b06878\"",
+        "sql": "ALTER TABLE \"public\".\"catalog_items\" DROP CONSTRAINT \"catalog_items_price_99b06878\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"catalog_items_price_99b06878\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "catalog_items_price_99b06878",
+          "public",
+          "\"public\".\"catalog_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"catalog_items_price_99b06878\" on \"catalog_items\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.catalog_items.price_credits",
+    "label": "Drop column \"price_credits\" from \"catalog_items\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "price_credits",
+        "table": "catalog_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"price_credits\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "catalog_items",
+          "price_credits"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"price_credits\" on \"catalog_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"price_credits\"",
+        "sql": "ALTER TABLE \"public\".\"catalog_items\" DROP COLUMN \"price_credits\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"price_credits\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "catalog_items",
+          "price_credits"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"price_credits\" on \"catalog_items\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.credit_requests",
+    "label": "Drop table \"credit_requests\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "credit_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"credit_requests\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"credit_requests\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"credit_requests\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"credit_requests\"",
+        "sql": "DROP TABLE \"public\".\"credit_requests\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"credit_requests\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"credit_requests\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"credit_requests\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.ledger_entries",
+    "label": "Drop table \"ledger_entries\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ledger_entries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ledger_entries\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ledger_entries\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ledger_entries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"ledger_entries\"",
+        "sql": "DROP TABLE \"public\".\"ledger_entries\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ledger_entries\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ledger_entries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ledger_entries\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.request_items.request_items_quantity_4529b8f0",
+    "label": "Drop check constraint \"request_items_quantity_4529b8f0\" on \"request_items\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "request_items_quantity_4529b8f0",
+        "table": "request_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"request_items_quantity_4529b8f0\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "request_items_quantity_4529b8f0",
+          "public",
+          "\"public\".\"request_items\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"request_items_quantity_4529b8f0\" on \"request_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"request_items_quantity_4529b8f0\"",
+        "sql": "ALTER TABLE \"public\".\"request_items\" DROP CONSTRAINT \"request_items_quantity_4529b8f0\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"request_items_quantity_4529b8f0\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "request_items_quantity_4529b8f0",
+          "public",
+          "\"public\".\"request_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"request_items_quantity_4529b8f0\" on \"request_items\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.request_items.unit_credits",
+    "label": "Drop column \"unit_credits\" from \"request_items\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "unit_credits",
+        "table": "request_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"unit_credits\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "request_items",
+          "unit_credits"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"unit_credits\" on \"request_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"unit_credits\"",
+        "sql": "ALTER TABLE \"public\".\"request_items\" DROP COLUMN \"unit_credits\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"unit_credits\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "request_items",
+          "unit_credits"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"unit_credits\" on \"request_items\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.reservations.credits_cost",
+    "label": "Drop column \"credits_cost\" from \"reservations\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "credits_cost",
+        "table": "reservations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"credits_cost\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "credits_cost"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"credits_cost\" on \"reservations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"credits_cost\"",
+        "sql": "ALTER TABLE \"public\".\"reservations\" DROP COLUMN \"credits_cost\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"credits_cost\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "credits_cost"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"credits_cost\" on \"reservations\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.reservations.credits_refunded",
+    "label": "Drop column \"credits_refunded\" from \"reservations\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "credits_refunded",
+        "table": "reservations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"credits_refunded\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "credits_refunded"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"credits_refunded\" on \"reservations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"credits_refunded\"",
+        "sql": "ALTER TABLE \"public\".\"reservations\" DROP COLUMN \"credits_refunded\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"credits_refunded\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "credits_refunded"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"credits_refunded\" on \"reservations\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.service_requests.service_requests_cost_13f40f2a",
+    "label": "Drop check constraint \"service_requests_cost_13f40f2a\" on \"service_requests\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "service_requests_cost_13f40f2a",
+        "table": "service_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"service_requests_cost_13f40f2a\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "service_requests_cost_13f40f2a",
+          "public",
+          "\"public\".\"service_requests\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"service_requests_cost_13f40f2a\" on \"service_requests\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"service_requests_cost_13f40f2a\"",
+        "sql": "ALTER TABLE \"public\".\"service_requests\" DROP CONSTRAINT \"service_requests_cost_13f40f2a\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"service_requests_cost_13f40f2a\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "service_requests_cost_13f40f2a",
+          "public",
+          "\"public\".\"service_requests\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"service_requests_cost_13f40f2a\" on \"service_requests\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.service_requests.credits_cost",
+    "label": "Drop column \"credits_cost\" from \"service_requests\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "credits_cost",
+        "table": "service_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"credits_cost\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "credits_cost"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"credits_cost\" on \"service_requests\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"credits_cost\"",
+        "sql": "ALTER TABLE \"public\".\"service_requests\" DROP COLUMN \"credits_cost\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"credits_cost\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "credits_cost"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"credits_cost\" on \"service_requests\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.service_requests.credits_refunded",
+    "label": "Drop column \"credits_refunded\" from \"service_requests\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "credits_refunded",
+        "table": "service_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"credits_refunded\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "credits_refunded"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"credits_refunded\" on \"service_requests\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"credits_refunded\"",
+        "sql": "ALTER TABLE \"public\".\"service_requests\" DROP COLUMN \"credits_refunded\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"credits_refunded\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "credits_refunded"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"credits_refunded\" on \"service_requests\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.services.services_booking_rules_1cd04685",
+    "label": "Drop check constraint \"services_booking_rules_1cd04685\" on \"services\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "services_booking_rules_1cd04685",
+        "table": "services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"services_booking_rules_1cd04685\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "services_booking_rules_1cd04685",
+          "public",
+          "\"public\".\"services\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"services_booking_rules_1cd04685\" on \"services\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"services_booking_rules_1cd04685\"",
+        "sql": "ALTER TABLE \"public\".\"services\" DROP CONSTRAINT \"services_booking_rules_1cd04685\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"services_booking_rules_1cd04685\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "services_booking_rules_1cd04685",
+          "public",
+          "\"public\".\"services\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"services_booking_rules_1cd04685\" on \"services\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.services.credits_per_slot",
+    "label": "Drop column \"credits_per_slot\" from \"services\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "credits_per_slot",
+        "table": "services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"credits_per_slot\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "services",
+          "credits_per_slot"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"credits_per_slot\" on \"services\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"credits_per_slot\"",
+        "sql": "ALTER TABLE \"public\".\"services\" DROP COLUMN \"credits_per_slot\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"credits_per_slot\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "services",
+          "credits_per_slot"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"credits_per_slot\" on \"services\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.wallets",
+    "label": "Drop table \"wallets\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "wallets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"wallets\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"wallets\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"wallets\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"wallets\"",
+        "sql": "DROP TABLE \"public\".\"wallets\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"wallets\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"wallets\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"wallets\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropNativeEnumType.credit_request_status",
+    "label": "Drop enum type \"credit_request_status\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "credit_request_status"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "drop enum type \"credit_request_status\"",
+        "sql": "DROP TYPE \"public\".\"credit_request_status\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "dropNativeEnumType.ledger_kind",
+    "label": "Drop enum type \"ledger_kind\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "ledger_kind"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "drop enum type \"ledger_kind\"",
+        "sql": "DROP TYPE \"public\".\"ledger_kind\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.leases",
+    "label": "Create table \"leases\"",
+    "summary": "Creates table \"leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"leases\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"leases\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"leases\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"leases\"",
+        "sql": "CREATE TABLE \"public\".\"leases\" (\n  \"access_closed_at\" timestamptz(6),\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"deposit_cents\" int4 DEFAULT 0 NOT NULL,\n  \"ended_on\" date,\n  \"ends_on\" date,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"kind\" \"lease_kind\" NOT NULL,\n  \"landlord_account_id\" uuid,\n  \"lessee_account_id\" uuid NOT NULL,\n  \"organization_id\" uuid NOT NULL,\n  \"rent_cents\" int4 NOT NULL,\n  \"starts_on\" date NOT NULL,\n  \"unit_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"leases_amounts_7b3920a5\" CHECK ((rent_cents >= 0) AND (deposit_cents >= 0)),\n  CONSTRAINT \"leases_day_order_d6dae90c\" CHECK (((ends_on IS NULL) OR (ends_on >= starts_on)) AND ((ended_on IS NULL) OR (ended_on >= starts_on)))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"leases\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"leases\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"leases\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.units",
+    "label": "Create table \"units\"",
+    "summary": "Creates table \"units\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"units\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"units\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"units\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"units\"",
+        "sql": "CREATE TABLE \"public\".\"units\" (\n  \"building_id\" uuid NOT NULL,\n  \"cadastral_reference\" text,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"floor_id\" uuid,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"kind\" \"unit_kind\" NOT NULL,\n  \"name\" text NOT NULL,\n  \"organization_id\" uuid NOT NULL,\n  \"owner_account_id\" uuid,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"units\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"units\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"units\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.catalog_items.price_cents",
+    "label": "Add column \"price_cents\" to \"catalog_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "price_cents",
+        "table": "catalog_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"price_cents\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "catalog_items",
+          "price_cents"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"price_cents\" on \"catalog_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"price_cents\"",
+        "sql": "ALTER TABLE \"public\".\"catalog_items\" ADD COLUMN \"price_cents\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"price_cents\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "catalog_items",
+          "price_cents"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"price_cents\" on \"catalog_items\""
+        }
+      },
+      {
+        "description": "verify column \"price_cents\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "catalog_items",
+          "price_cents",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"price_cents\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "catalog_items",
+          "price_cents",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.invitations.member_role",
+    "label": "Add column \"member_role\" to \"invitations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "member_role",
+        "table": "invitations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"member_role\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "invitations",
+          "member_role"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"member_role\" on \"invitations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"member_role\"",
+        "sql": "ALTER TABLE \"public\".\"invitations\" ADD COLUMN \"member_role\" \"member_role\" DEFAULT 'member'::\"member_role\" NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"member_role\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "invitations",
+          "member_role"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"member_role\" on \"invitations\""
+        }
+      },
+      {
+        "description": "verify column \"member_role\" has type \"member_role\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" WHERE (\"a\".\"attrelid\" = to_regclass($1) AND \"a\".\"attname\" = $2 AND \"a\".\"atttypid\" = to_regtype($3) AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "\"public\".\"invitations\"",
+          "member_role",
+          "\"member_role\""
+        ]
+      },
+      {
+        "description": "verify column \"member_role\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "invitations",
+          "member_role",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.request_items.unit_price_cents",
+    "label": "Add column \"unit_price_cents\" to \"request_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "unit_price_cents",
+        "table": "request_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"unit_price_cents\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "request_items",
+          "unit_price_cents"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"unit_price_cents\" on \"request_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"unit_price_cents\"",
+        "sql": "ALTER TABLE \"public\".\"request_items\" ADD COLUMN \"unit_price_cents\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"unit_price_cents\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "request_items",
+          "unit_price_cents"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"unit_price_cents\" on \"request_items\""
+        }
+      },
+      {
+        "description": "verify column \"unit_price_cents\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "request_items",
+          "unit_price_cents",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"unit_price_cents\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "request_items",
+          "unit_price_cents",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.reservations.cost_cents",
+    "label": "Add column \"cost_cents\" to \"reservations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "cost_cents",
+        "table": "reservations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"cost_cents\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "cost_cents"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"cost_cents\" on \"reservations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"cost_cents\"",
+        "sql": "ALTER TABLE \"public\".\"reservations\" ADD COLUMN \"cost_cents\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"cost_cents\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "cost_cents"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"cost_cents\" on \"reservations\""
+        }
+      },
+      {
+        "description": "verify column \"cost_cents\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "cost_cents",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"cost_cents\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "cost_cents",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.reservations.refunded_cents",
+    "label": "Add column \"refunded_cents\" to \"reservations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "refunded_cents",
+        "table": "reservations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"refunded_cents\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "refunded_cents"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"refunded_cents\" on \"reservations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"refunded_cents\"",
+        "sql": "ALTER TABLE \"public\".\"reservations\" ADD COLUMN \"refunded_cents\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"refunded_cents\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "refunded_cents"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"refunded_cents\" on \"reservations\""
+        }
+      },
+      {
+        "description": "verify column \"refunded_cents\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "reservations",
+          "refunded_cents",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.service_requests.cost_cents",
+    "label": "Add column \"cost_cents\" to \"service_requests\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "cost_cents",
+        "table": "service_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"cost_cents\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "cost_cents"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"cost_cents\" on \"service_requests\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"cost_cents\"",
+        "sql": "ALTER TABLE \"public\".\"service_requests\" ADD COLUMN \"cost_cents\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"cost_cents\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "cost_cents"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"cost_cents\" on \"service_requests\""
+        }
+      },
+      {
+        "description": "verify column \"cost_cents\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "cost_cents",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"cost_cents\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "cost_cents",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.service_requests.refunded_cents",
+    "label": "Add column \"refunded_cents\" to \"service_requests\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "refunded_cents",
+        "table": "service_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"refunded_cents\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "refunded_cents"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"refunded_cents\" on \"service_requests\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"refunded_cents\"",
+        "sql": "ALTER TABLE \"public\".\"service_requests\" ADD COLUMN \"refunded_cents\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"refunded_cents\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "refunded_cents"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"refunded_cents\" on \"service_requests\""
+        }
+      },
+      {
+        "description": "verify column \"refunded_cents\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "service_requests",
+          "refunded_cents",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.services.price_per_slot_cents",
+    "label": "Add column \"price_per_slot_cents\" to \"services\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "price_per_slot_cents",
+        "table": "services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"price_per_slot_cents\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "services",
+          "price_per_slot_cents"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"price_per_slot_cents\" on \"services\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"price_per_slot_cents\"",
+        "sql": "ALTER TABLE \"public\".\"services\" ADD COLUMN \"price_per_slot_cents\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"price_per_slot_cents\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "services",
+          "price_per_slot_cents"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"price_per_slot_cents\" on \"services\""
+        }
+      },
+      {
+        "description": "verify column \"price_per_slot_cents\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "services",
+          "price_per_slot_cents",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.catalog_items.catalog_items_price_e66f0bc2",
+    "label": "Add check constraint \"catalog_items_price_e66f0bc2\" on \"catalog_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "catalog_items_price_e66f0bc2",
+        "table": "catalog_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"catalog_items_price_e66f0bc2\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "catalog_items_price_e66f0bc2",
+          "public",
+          "\"public\".\"catalog_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"catalog_items_price_e66f0bc2\" on \"catalog_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"catalog_items_price_e66f0bc2\"",
+        "sql": "ALTER TABLE \"public\".\"catalog_items\" ADD CONSTRAINT \"catalog_items_price_e66f0bc2\" CHECK (price_cents >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"catalog_items_price_e66f0bc2\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "catalog_items_price_e66f0bc2",
+          "public",
+          "\"public\".\"catalog_items\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.request_items.request_items_quantity_eb92ec73",
+    "label": "Add check constraint \"request_items_quantity_eb92ec73\" on \"request_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "request_items_quantity_eb92ec73",
+        "table": "request_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"request_items_quantity_eb92ec73\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "request_items_quantity_eb92ec73",
+          "public",
+          "\"public\".\"request_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"request_items_quantity_eb92ec73\" on \"request_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"request_items_quantity_eb92ec73\"",
+        "sql": "ALTER TABLE \"public\".\"request_items\" ADD CONSTRAINT \"request_items_quantity_eb92ec73\" CHECK ((quantity >= 1) AND (unit_price_cents >= 0))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"request_items_quantity_eb92ec73\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "request_items_quantity_eb92ec73",
+          "public",
+          "\"public\".\"request_items\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.service_requests.service_requests_cost_cc295134",
+    "label": "Add check constraint \"service_requests_cost_cc295134\" on \"service_requests\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "service_requests_cost_cc295134",
+        "table": "service_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"service_requests_cost_cc295134\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "service_requests_cost_cc295134",
+          "public",
+          "\"public\".\"service_requests\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"service_requests_cost_cc295134\" on \"service_requests\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"service_requests_cost_cc295134\"",
+        "sql": "ALTER TABLE \"public\".\"service_requests\" ADD CONSTRAINT \"service_requests_cost_cc295134\" CHECK (cost_cents >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"service_requests_cost_cc295134\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "service_requests_cost_cc295134",
+          "public",
+          "\"public\".\"service_requests\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.services.services_booking_rules_e61a5499",
+    "label": "Add check constraint \"services_booking_rules_e61a5499\" on \"services\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "services_booking_rules_e61a5499",
+        "table": "services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"services_booking_rules_e61a5499\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "services_booking_rules_e61a5499",
+          "public",
+          "\"public\".\"services\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"services_booking_rules_e61a5499\" on \"services\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"services_booking_rules_e61a5499\"",
+        "sql": "ALTER TABLE \"public\".\"services\" ADD CONSTRAINT \"services_booking_rules_e61a5499\" CHECK ((NOT reservable) OR ((slot_minutes > 0) AND (price_per_slot_cents >= 0) AND (min_slots >= 1) AND (max_slots >= min_slots) AND (advance_days >= 0) AND (lead_minutes >= 0) AND (buffer_minutes >= 0)))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"services_booking_rules_e61a5499\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "services_booking_rules_e61a5499",
+          "public",
+          "\"public\".\"services\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.units.units_buildingId_name_unique",
+    "label": "Add unique constraint on \"units\" (building_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "units_buildingId_name_unique",
+        "table": "units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"units_buildingId_name_unique\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "units_buildingId_name_unique",
+          "public",
+          "\"public\".\"units\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"units_buildingId_name_unique\" on \"units\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"units_buildingId_name_unique\"",
+        "sql": "ALTER TABLE \"public\".\"units\" ADD CONSTRAINT \"units_buildingId_name_unique\" UNIQUE (\"building_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"units_buildingId_name_unique\" exists on (building_id, name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "units_buildingId_name_unique",
+          "public",
+          "\"public\".\"units\"",
+          "u",
+          "[\"building_id\",\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.units.units_id_organizationId_unique",
+    "label": "Add unique constraint on \"units\" (id, organization_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "units_id_organizationId_unique",
+        "table": "units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"units_id_organizationId_unique\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "units_id_organizationId_unique",
+          "public",
+          "\"public\".\"units\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"units_id_organizationId_unique\" on \"units\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"units_id_organizationId_unique\"",
+        "sql": "ALTER TABLE \"public\".\"units\" ADD CONSTRAINT \"units_id_organizationId_unique\" UNIQUE (\"id\", \"organization_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"units_id_organizationId_unique\" exists on (id, organization_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "units_id_organizationId_unique",
+          "public",
+          "\"public\".\"units\"",
+          "u",
+          "[\"id\",\"organization_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.units.units_organizationId_cadastralReference_unique",
+    "label": "Add unique constraint on \"units\" (organization_id, cadastral_reference)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "units_organizationId_cadastralReference_unique",
+        "table": "units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"units_organizationId_cadastralReference_unique\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "units_organizationId_cadastralReference_unique",
+          "public",
+          "\"public\".\"units\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"units_organizationId_cadastralReference_unique\" on \"units\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"units_organizationId_cadastralReference_unique\"",
+        "sql": "ALTER TABLE \"public\".\"units\" ADD CONSTRAINT \"units_organizationId_cadastralReference_unique\" UNIQUE (\"organization_id\", \"cadastral_reference\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"units_organizationId_cadastralReference_unique\" exists on (organization_id, cadastral_reference)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "units_organizationId_cadastralReference_unique",
+          "public",
+          "\"public\".\"units\"",
+          "u",
+          "[\"organization_id\",\"cadastral_reference\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.leases.leases_landlord_account_id_index",
+    "label": "Create index \"leases_landlord_account_id_index\" on \"leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "leases_landlord_account_id_index",
+        "table": "leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"leases_landlord_account_id_index\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"leases_landlord_account_id_index\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"leases_landlord_account_id_index\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"leases_landlord_account_id_index\"",
+        "sql": "CREATE INDEX \"leases_landlord_account_id_index\" ON \"public\".\"leases\" (\"landlord_account_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"leases_landlord_account_id_index\" exists on \"leases\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"leases_landlord_account_id_index\"",
+          "i",
+          "I",
+          "\"public\".\"leases\"",
+          "btree",
+          "[\"landlord_account_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.leases.leases_lessee_account_id_index",
+    "label": "Create index \"leases_lessee_account_id_index\" on \"leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "leases_lessee_account_id_index",
+        "table": "leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"leases_lessee_account_id_index\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"leases_lessee_account_id_index\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"leases_lessee_account_id_index\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"leases_lessee_account_id_index\"",
+        "sql": "CREATE INDEX \"leases_lessee_account_id_index\" ON \"public\".\"leases\" (\"lessee_account_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"leases_lessee_account_id_index\" exists on \"leases\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"leases_lessee_account_id_index\"",
+          "i",
+          "I",
+          "\"public\".\"leases\"",
+          "btree",
+          "[\"lessee_account_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.leases.leases_organization_id_starts_on_index",
+    "label": "Create index \"leases_organization_id_starts_on_index\" on \"leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "leases_organization_id_starts_on_index",
+        "table": "leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"leases_organization_id_starts_on_index\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"leases_organization_id_starts_on_index\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"leases_organization_id_starts_on_index\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"leases_organization_id_starts_on_index\"",
+        "sql": "CREATE INDEX \"leases_organization_id_starts_on_index\" ON \"public\".\"leases\" (\"organization_id\", \"starts_on\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"leases_organization_id_starts_on_index\" exists on \"leases\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"leases_organization_id_starts_on_index\"",
+          "i",
+          "I",
+          "\"public\".\"leases\"",
+          "btree",
+          "[\"organization_id\",\"starts_on\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.units.units_owner_account_id_index",
+    "label": "Create index \"units_owner_account_id_index\" on \"units\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "units_owner_account_id_index",
+        "table": "units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"units_owner_account_id_index\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"units_owner_account_id_index\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"units_owner_account_id_index\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"units_owner_account_id_index\"",
+        "sql": "CREATE INDEX \"units_owner_account_id_index\" ON \"public\".\"units\" (\"owner_account_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"units_owner_account_id_index\" exists on \"units\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"units_owner_account_id_index\"",
+          "i",
+          "I",
+          "\"public\".\"units\"",
+          "btree",
+          "[\"owner_account_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.leases.leases_landlord_account_fk",
+    "label": "Add foreign key \"leases_landlord_account_fk\" on \"leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "leases_landlord_account_fk",
+        "table": "leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"leases_landlord_account_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "leases_landlord_account_fk",
+          "public",
+          "\"public\".\"leases\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"leases_landlord_account_fk\" on \"leases\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"leases_landlord_account_fk\"",
+        "sql": "ALTER TABLE \"public\".\"leases\"\nADD CONSTRAINT \"leases_landlord_account_fk\"\nFOREIGN KEY (\"landlord_account_id\", \"organization_id\")\nREFERENCES \"public\".\"client_accounts\" (\"id\", \"organization_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"leases_landlord_account_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "leases_landlord_account_fk",
+          "public",
+          "\"public\".\"leases\"",
+          "f",
+          "[\"landlord_account_id\",\"organization_id\"]",
+          "\"public\".\"client_accounts\"",
+          "[\"id\",\"organization_id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.leases.leases_lessee_account_fk",
+    "label": "Add foreign key \"leases_lessee_account_fk\" on \"leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "leases_lessee_account_fk",
+        "table": "leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"leases_lessee_account_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "leases_lessee_account_fk",
+          "public",
+          "\"public\".\"leases\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"leases_lessee_account_fk\" on \"leases\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"leases_lessee_account_fk\"",
+        "sql": "ALTER TABLE \"public\".\"leases\"\nADD CONSTRAINT \"leases_lessee_account_fk\"\nFOREIGN KEY (\"lessee_account_id\", \"organization_id\")\nREFERENCES \"public\".\"client_accounts\" (\"id\", \"organization_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"leases_lessee_account_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "leases_lessee_account_fk",
+          "public",
+          "\"public\".\"leases\"",
+          "f",
+          "[\"lessee_account_id\",\"organization_id\"]",
+          "\"public\".\"client_accounts\"",
+          "[\"id\",\"organization_id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.leases.leases_organization_id_organizations_id_fk",
+    "label": "Add foreign key \"leases_organization_id_organizations_id_fk\" on \"leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "leases_organization_id_organizations_id_fk",
+        "table": "leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"leases_organization_id_organizations_id_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "leases_organization_id_organizations_id_fk",
+          "public",
+          "\"public\".\"leases\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"leases_organization_id_organizations_id_fk\" on \"leases\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"leases_organization_id_organizations_id_fk\"",
+        "sql": "ALTER TABLE \"public\".\"leases\"\nADD CONSTRAINT \"leases_organization_id_organizations_id_fk\"\nFOREIGN KEY (\"organization_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"leases_organization_id_organizations_id_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "leases_organization_id_organizations_id_fk",
+          "public",
+          "\"public\".\"leases\"",
+          "f",
+          "[\"organization_id\"]",
+          "\"public\".\"organizations\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.leases.leases_unit_fk",
+    "label": "Add foreign key \"leases_unit_fk\" on \"leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "leases_unit_fk",
+        "table": "leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"leases_unit_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "leases_unit_fk",
+          "public",
+          "\"public\".\"leases\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"leases_unit_fk\" on \"leases\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"leases_unit_fk\"",
+        "sql": "ALTER TABLE \"public\".\"leases\"\nADD CONSTRAINT \"leases_unit_fk\"\nFOREIGN KEY (\"unit_id\", \"organization_id\")\nREFERENCES \"public\".\"units\" (\"id\", \"organization_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"leases_unit_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "leases_unit_fk",
+          "public",
+          "\"public\".\"leases\"",
+          "f",
+          "[\"unit_id\",\"organization_id\"]",
+          "\"public\".\"units\"",
+          "[\"id\",\"organization_id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.units.units_building_fk",
+    "label": "Add foreign key \"units_building_fk\" on \"units\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "units_building_fk",
+        "table": "units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"units_building_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "units_building_fk",
+          "public",
+          "\"public\".\"units\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"units_building_fk\" on \"units\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"units_building_fk\"",
+        "sql": "ALTER TABLE \"public\".\"units\"\nADD CONSTRAINT \"units_building_fk\"\nFOREIGN KEY (\"building_id\", \"organization_id\")\nREFERENCES \"public\".\"buildings\" (\"id\", \"organization_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"units_building_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "units_building_fk",
+          "public",
+          "\"public\".\"units\"",
+          "f",
+          "[\"building_id\",\"organization_id\"]",
+          "\"public\".\"buildings\"",
+          "[\"id\",\"organization_id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.units.units_floor_fk",
+    "label": "Add foreign key \"units_floor_fk\" on \"units\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "units_floor_fk",
+        "table": "units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"units_floor_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "units_floor_fk",
+          "public",
+          "\"public\".\"units\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"units_floor_fk\" on \"units\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"units_floor_fk\"",
+        "sql": "ALTER TABLE \"public\".\"units\"\nADD CONSTRAINT \"units_floor_fk\"\nFOREIGN KEY (\"floor_id\", \"organization_id\")\nREFERENCES \"public\".\"floors\" (\"id\", \"organization_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"units_floor_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "units_floor_fk",
+          "public",
+          "\"public\".\"units\"",
+          "f",
+          "[\"floor_id\",\"organization_id\"]",
+          "\"public\".\"floors\"",
+          "[\"id\",\"organization_id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.units.units_organization_id_organizations_id_fk",
+    "label": "Add foreign key \"units_organization_id_organizations_id_fk\" on \"units\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "units_organization_id_organizations_id_fk",
+        "table": "units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"units_organization_id_organizations_id_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "units_organization_id_organizations_id_fk",
+          "public",
+          "\"public\".\"units\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"units_organization_id_organizations_id_fk\" on \"units\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"units_organization_id_organizations_id_fk\"",
+        "sql": "ALTER TABLE \"public\".\"units\"\nADD CONSTRAINT \"units_organization_id_organizations_id_fk\"\nFOREIGN KEY (\"organization_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"units_organization_id_organizations_id_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "units_organization_id_organizations_id_fk",
+          "public",
+          "\"public\".\"units\"",
+          "f",
+          "[\"organization_id\"]",
+          "\"public\".\"organizations\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.units.units_owner_account_fk",
+    "label": "Add foreign key \"units_owner_account_fk\" on \"units\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "units_owner_account_fk",
+        "table": "units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"units_owner_account_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "units_owner_account_fk",
+          "public",
+          "\"public\".\"units\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"units_owner_account_fk\" on \"units\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"units_owner_account_fk\"",
+        "sql": "ALTER TABLE \"public\".\"units\"\nADD CONSTRAINT \"units_owner_account_fk\"\nFOREIGN KEY (\"owner_account_id\", \"organization_id\")\nREFERENCES \"public\".\"client_accounts\" (\"id\", \"organization_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"units_owner_account_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "units_owner_account_fk",
+          "public",
+          "\"public\".\"units\"",
+          "f",
+          "[\"owner_account_id\",\"organization_id\"]",
+          "\"public\".\"client_accounts\"",
+          "[\"id\",\"organization_id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tower.custom.euros_units_leases",
+    "label": "Prices, permissions and the lease overlap constraint",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "postcheck": [],
+    "execute": [
+      {
+        "description": "custom.sql",
+        "sql": "-- What the Prisma schema cannot say (ADR 0017), and the data that credits leave behind (ADR 0021).\n-- Prices in credits have no value in euros: every service starts free until someone sets its price.\nUPDATE public.services SET price_per_slot_cents = 0 WHERE reservable;\nUPDATE public.roles SET permissions = array_remove(array_remove(permissions, 'credits.view'), 'credits.manage');\nDROP FUNCTION public.reject_ledger_change();\n-- A Unit has one Lease at a time. Without `ended_on` a Lease is still in force, even past `ends_on`.\nALTER TABLE leases ADD CONSTRAINT leases_no_overlap EXCLUDE USING gist (unit_id WITH =, daterange(starts_on, ended_on, '[]') WITH &&);\n"
+      }
+    ]
+  }
+]

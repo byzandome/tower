@@ -16,10 +16,6 @@
     "en": "Show access pass",
     "es": "Mostrar pase de acceso"
   },
-  "credits.month_balance": {
-    "en": "{month} credits",
-    "es": "Créditos de {month}"
-  },
   "request.status.preparing": {
     "en": "Preparing",
     "es": "Preparando"
@@ -171,5 +167,1129 @@
   "home.signed_out.new_here": {
     "en": "New to Tower? Create your account on the next screen, with the email your invitation was sent to.",
     "es": "¿Aún no tienes cuenta? Créala en la siguiente pantalla con el correo en el que recibiste tu invitación."
+  },
+  "session.expired": {
+    "en": "Your session ended. Sign in again.",
+    "es": "Tu sesión ha terminado. Vuelve a iniciar sesión."
+  },
+  "common.save": {
+    "en": "Save changes",
+    "es": "Guardar cambios"
+  },
+  "common.saved": {
+    "en": "Saved.",
+    "es": "Guardado."
+  },
+  "common.not_found.title": {
+    "en": "This page is not here",
+    "es": "Esta página no existe"
+  },
+  "common.not_found.body": {
+    "en": "It may have been removed, or your account cannot see it.",
+    "es": "Puede que se haya eliminado o que tu cuenta no pueda verla."
+  },
+  "common.error.title": {
+    "en": "This page could not be loaded",
+    "es": "No se ha podido cargar esta página"
+  },
+  "common.error.retry": {
+    "en": "Try again",
+    "es": "Reintentar"
+  },
+  "common.optional": {
+    "en": "optional",
+    "es": "opcional"
+  },
+  "common.name": {
+    "en": "Name",
+    "es": "Nombre"
+  },
+  "common.email": {
+    "en": "Email",
+    "es": "Correo electrónico"
+  },
+  "form.invalid": {
+    "en": "Some value is not valid. Check the form.",
+    "es": "Hay algún dato no válido. Revisa el formulario."
+  },
+  "form.forbidden": {
+    "en": "Your account cannot do this.",
+    "es": "Tu cuenta no puede hacer esto."
+  },
+  "form.conflict": {
+    "en": "This clashes with something already saved. Reload the page and try again.",
+    "es": "Choca con algo que ya está guardado. Recarga la página e inténtalo de nuevo."
+  },
+  "organizations.title": {
+    "en": "Choose an organization",
+    "es": "Elige una organización"
+  },
+  "organizations.empty": {
+    "en": "You do not work for any organization in Tower.",
+    "es": "No trabajas para ninguna organización en Tower."
+  },
+  "buildings.title": {
+    "en": "Buildings",
+    "es": "Edificios"
+  },
+  "buildings.empty": {
+    "en": "No buildings yet. Add the first one to start listing its units.",
+    "es": "Todavía no hay edificios. Añade el primero para empezar a registrar sus inmuebles."
+  },
+  "buildings.add": {
+    "en": "Add building",
+    "es": "Añadir edificio"
+  },
+  "buildings.type": {
+    "en": "Type",
+    "es": "Tipo"
+  },
+  "buildings.type.office": {
+    "en": "Offices",
+    "es": "Oficinas"
+  },
+  "buildings.type.residential": {
+    "en": "Residential",
+    "es": "Residencial"
+  },
+  "buildings.time_zone": {
+    "en": "Time zone",
+    "es": "Zona horaria"
+  },
+  "buildings.conflict": {
+    "en": "There is already a building with this name.",
+    "es": "Ya hay un edificio con este nombre."
+  },
+  "floors.add": {
+    "en": "Add floor",
+    "es": "Añadir planta"
+  },
+  "floors.level": {
+    "en": "Number (0 is the ground floor)",
+    "es": "Número (0 es la planta baja)"
+  },
+  "floors.none": {
+    "en": "No floor",
+    "es": "Sin planta"
+  },
+  "floors.conflict": {
+    "en": "That floor already exists.",
+    "es": "Esa planta ya existe."
+  },
+  "units.empty": {
+    "en": "No units yet. Add its homes, offices, parking spaces and storage rooms.",
+    "es": "Todavía no hay inmuebles. Añade sus viviendas, oficinas, garajes y trasteros."
+  },
+  "units.add": {
+    "en": "Add unit",
+    "es": "Añadir inmueble"
+  },
+  "units.edit": {
+    "en": "Edit unit",
+    "es": "Editar inmueble"
+  },
+  "units.name": {
+    "en": "Door or number",
+    "es": "Puerta o número"
+  },
+  "units.kind": {
+    "en": "Type",
+    "es": "Tipo"
+  },
+  "units.kind.home": {
+    "en": "Home",
+    "es": "Vivienda"
+  },
+  "units.kind.office": {
+    "en": "Office",
+    "es": "Oficina"
+  },
+  "units.kind.retail": {
+    "en": "Shop",
+    "es": "Local"
+  },
+  "units.kind.parking": {
+    "en": "Parking space",
+    "es": "Garaje"
+  },
+  "units.kind.storage": {
+    "en": "Storage room",
+    "es": "Trastero"
+  },
+  "units.floor": {
+    "en": "Floor",
+    "es": "Planta"
+  },
+  "units.cadastral": {
+    "en": "Cadastral reference",
+    "es": "Referencia catastral"
+  },
+  "units.cadastral.hint": {
+    "en": "20 letters and digits",
+    "es": "20 letras y números"
+  },
+  "units.conflict": {
+    "en": "Another unit has this name or cadastral reference.",
+    "es": "Otro inmueble tiene este nombre o esta referencia catastral."
+  },
+  "units.state.leased": {
+    "en": "Leased",
+    "es": "Alquilado"
+  },
+  "units.state.vacant": {
+    "en": "Vacant",
+    "es": "Libre"
+  },
+  "units.state.upcoming": {
+    "en": "Leased from {day}",
+    "es": "Alquilado desde el {day}"
+  },
+  "units.state.sold": {
+    "en": "Sold",
+    "es": "Vendido"
+  },
+  "units.summary": {
+    "en": "{leased} leased, {vacant} vacant, {sold} sold",
+    "es": "{leased} alquilados, {vacant} libres, {sold} vendidos"
+  },
+  "owner.title": {
+    "en": "Owner",
+    "es": "Propietario"
+  },
+  "owner.organization": {
+    "en": "{organization} owns it.",
+    "es": "Es de {organization}."
+  },
+  "owner.private": {
+    "en": "You do not see what happens in a sold unit: its leases are only for its owner.",
+    "es": "No ves lo que ocurre en un inmueble vendido: sus alquileres son solo de su propietario."
+  },
+  "owner.sell": {
+    "en": "Record a sale",
+    "es": "Registrar venta"
+  },
+  "owner.sell.explain": {
+    "en": "The new owner takes over the current lease, and you stop seeing it.",
+    "es": "El nuevo propietario pasa a ser el arrendador del contrato vigente y tú dejas de verlo."
+  },
+  "owner.sell.submit": {
+    "en": "Record sale",
+    "es": "Registrar venta"
+  },
+  "owner.take_back": {
+    "en": "Record that {organization} bought it back",
+    "es": "Registrar que {organization} lo ha recomprado"
+  },
+  "owner.take_back.submit": {
+    "en": "Record purchase",
+    "es": "Registrar compra"
+  },
+  "owner.conflict": {
+    "en": "The buyer leases this unit. End that lease first.",
+    "es": "El comprador tiene alquilado este inmueble. Finaliza antes ese contrato."
+  },
+  "party.new": {
+    "en": "Someone new",
+    "es": "Alguien nuevo"
+  },
+  "party.new.explain": {
+    "en": "We send them an invitation by email.",
+    "es": "Le enviaremos una invitación por correo."
+  },
+  "party.existing": {
+    "en": "Already in Tower",
+    "es": "Ya está en Tower"
+  },
+  "party.account": {
+    "en": "Account",
+    "es": "Cuenta"
+  },
+  "party.not_joined": {
+    "en": "Has not accepted the invitation yet.",
+    "es": "Todavía no ha aceptado la invitación."
+  },
+  "party.resend": {
+    "en": "Send invitation again",
+    "es": "Reenviar invitación"
+  },
+  "party.sent": {
+    "en": "Invitation sent.",
+    "es": "Invitación enviada."
+  },
+  "party.joined": {
+    "en": "This person already has access.",
+    "es": "Esta persona ya tiene acceso."
+  },
+  "lease.title": {
+    "en": "Lease",
+    "es": "Alquiler"
+  },
+  "lease.none": {
+    "en": "Nobody leases it now.",
+    "es": "Ahora no lo alquila nadie."
+  },
+  "lease.add": {
+    "en": "Lease it",
+    "es": "Alquilar"
+  },
+  "lease.add_next": {
+    "en": "Prepare the next lease",
+    "es": "Preparar el siguiente contrato"
+  },
+  "lease.create": {
+    "en": "Create lease",
+    "es": "Crear contrato"
+  },
+  "lease.create.conflict": {
+    "en": "It already has a lease on those days. End it first or change the dates.",
+    "es": "Ya tiene un contrato en esas fechas. Finalízalo antes o cambia las fechas."
+  },
+  "lease.past": {
+    "en": "Previous leases",
+    "es": "Contratos anteriores"
+  },
+  "lease.state.upcoming": {
+    "en": "Upcoming",
+    "es": "Próximo"
+  },
+  "lease.state.in_force": {
+    "en": "In force",
+    "es": "Vigente"
+  },
+  "lease.state.ended": {
+    "en": "Ended",
+    "es": "Finalizado"
+  },
+  "lease.kind": {
+    "en": "Type of lease",
+    "es": "Tipo de contrato"
+  },
+  "lease.kind.primary_home": {
+    "en": "Primary home",
+    "es": "Vivienda habitual"
+  },
+  "lease.kind.seasonal": {
+    "en": "Seasonal",
+    "es": "De temporada"
+  },
+  "lease.kind.commercial": {
+    "en": "Business use",
+    "es": "Uso distinto de vivienda"
+  },
+  "lease.kind.other": {
+    "en": "Other",
+    "es": "Otro"
+  },
+  "lease.lessee": {
+    "en": "Lessee",
+    "es": "Inquilino"
+  },
+  "lease.landlord": {
+    "en": "Landlord",
+    "es": "Arrendador"
+  },
+  "lease.starts_on": {
+    "en": "First day",
+    "es": "Primer día"
+  },
+  "lease.ends_on": {
+    "en": "Agreed end",
+    "es": "Fin pactado"
+  },
+  "lease.ends_on.hint": {
+    "en": "The lease goes on after this day until you end it.",
+    "es": "El contrato sigue después de ese día hasta que lo finalices."
+  },
+  "lease.ends_on.none": {
+    "en": "Not agreed",
+    "es": "Sin pactar"
+  },
+  "lease.ended_on": {
+    "en": "Last day",
+    "es": "Último día"
+  },
+  "lease.rent": {
+    "en": "Monthly rent",
+    "es": "Renta mensual"
+  },
+  "lease.deposit": {
+    "en": "Deposit",
+    "es": "Fianza"
+  },
+  "lease.per_month": {
+    "en": "{amount} a month",
+    "es": "{amount} al mes"
+  },
+  "lease.edit": {
+    "en": "Correct terms",
+    "es": "Corregir condiciones"
+  },
+  "lease.end": {
+    "en": "End lease",
+    "es": "Finalizar contrato"
+  },
+  "lease.end.explain": {
+    "en": "The day after, the lessee can no longer reserve in the building.",
+    "es": "Al día siguiente, el inquilino ya no podrá reservar en el edificio."
+  },
+  "lease.end.conflict": {
+    "en": "This lease already ended, or that day clashes with the next one.",
+    "es": "Este contrato ya ha terminado o ese día choca con el siguiente."
+  },
+  "home.leases": {
+    "en": "Where you rent",
+    "es": "Dónde estás de alquiler"
+  },
+  "home.units": {
+    "en": "What you own",
+    "es": "Lo que tienes en propiedad"
+  },
+  "home.live_with": {
+    "en": "Add someone who lives with you",
+    "es": "Añadir a alguien que vive contigo"
+  },
+  "home.live_with.explain": {
+    "en": "They will be able to use the building services. They will not see the lease.",
+    "es": "Podrá usar los servicios del edificio. No verá el contrato."
+  },
+  "home.live_with.submit": {
+    "en": "Send invitation",
+    "es": "Enviar invitación"
+  },
+  "expense.title": {
+    "en": "Expenses of {year}",
+    "es": "Gastos de {year}"
+  },
+  "expense.years": {
+    "en": "Other years",
+    "es": "Otros años"
+  },
+  "expense.none": {
+    "en": "Nothing recorded this year.",
+    "es": "No hay nada registrado este año."
+  },
+  "expense.csv": {
+    "en": "Download the year as CSV",
+    "es": "Descargar el año en CSV"
+  },
+  "expense.add": {
+    "en": "Add expense or invoice",
+    "es": "Añadir gasto o factura"
+  },
+  "expense.add.submit": {
+    "en": "Add expense",
+    "es": "Añadir gasto"
+  },
+  "expense.edit": {
+    "en": "Edit expense",
+    "es": "Editar gasto"
+  },
+  "expense.delete": {
+    "en": "Delete expense",
+    "es": "Eliminar gasto"
+  },
+  "expense.delete.submit": {
+    "en": "Delete for good",
+    "es": "Eliminar para siempre"
+  },
+  "expense.delete.explain": {
+    "en": "Its file is deleted too.",
+    "es": "También se elimina su archivo."
+  },
+  "expense.kind": {
+    "en": "Type",
+    "es": "Tipo"
+  },
+  "expense.kind.community_fee": {
+    "en": "Community fee",
+    "es": "Comunidad"
+  },
+  "expense.kind.property_tax": {
+    "en": "Property tax (IBI)",
+    "es": "IBI"
+  },
+  "expense.kind.insurance": {
+    "en": "Insurance",
+    "es": "Seguro"
+  },
+  "expense.kind.electricity": {
+    "en": "Electricity",
+    "es": "Luz"
+  },
+  "expense.kind.water": {
+    "en": "Water",
+    "es": "Agua"
+  },
+  "expense.kind.gas": {
+    "en": "Gas",
+    "es": "Gas"
+  },
+  "expense.kind.repair": {
+    "en": "Repair",
+    "es": "Reparación"
+  },
+  "expense.kind.other": {
+    "en": "Other",
+    "es": "Otro"
+  },
+  "expense.issued_on": {
+    "en": "Invoice date",
+    "es": "Fecha de la factura"
+  },
+  "expense.amount": {
+    "en": "Total amount",
+    "es": "Importe total"
+  },
+  "expense.amount.hint": {
+    "en": "VAT included",
+    "es": "IVA incluido"
+  },
+  "expense.vat": {
+    "en": "VAT",
+    "es": "IVA"
+  },
+  "expense.supplier": {
+    "en": "Supplier",
+    "es": "Proveedor"
+  },
+  "expense.invoice_number": {
+    "en": "Invoice number",
+    "es": "Número de factura"
+  },
+  "expense.description": {
+    "en": "Notes",
+    "es": "Notas"
+  },
+  "expense.paid_on": {
+    "en": "Paid on",
+    "es": "Pagado el"
+  },
+  "expense.paid_on.hint": {
+    "en": "Leave it empty while it is pending",
+    "es": "Déjalo vacío mientras esté pendiente"
+  },
+  "expense.paid": {
+    "en": "Paid",
+    "es": "Pagado"
+  },
+  "expense.pending": {
+    "en": "Pending",
+    "es": "Pendiente"
+  },
+  "expense.borne_by": {
+    "en": "Borne by",
+    "es": "A cargo de"
+  },
+  "expense.borne_by.owner": {
+    "en": "The owner",
+    "es": "El propietario"
+  },
+  "expense.borne_by.hint": {
+    "en": "The lessee sees the expense and its file",
+    "es": "El inquilino verá el gasto y su archivo"
+  },
+  "expense.file": {
+    "en": "Invoice file",
+    "es": "Archivo de la factura"
+  },
+  "expense.file.replace": {
+    "en": "Replace the invoice file",
+    "es": "Cambiar el archivo de la factura"
+  },
+  "expense.file.hint": {
+    "en": "PDF, JPEG or PNG, up to 10 MB",
+    "es": "PDF, JPEG o PNG, hasta 10 MB"
+  },
+  "expense.file.invalid": {
+    "en": "The file must be a PDF, JPEG or PNG of up to 10 MB.",
+    "es": "El archivo tiene que ser un PDF, JPEG o PNG de 10 MB como máximo."
+  },
+  "expense.file.failed": {
+    "en": "The expense is saved, but its file is not. Edit the expense to send it again.",
+    "es": "El gasto está guardado, pero su archivo no. Edita el gasto para volver a enviarlo."
+  },
+  "expense.download": {
+    "en": "Download {name}",
+    "es": "Descargar {name}"
+  },
+  "expense.total": {
+    "en": "Total",
+    "es": "Total"
+  },
+  "expense.total.pending": {
+    "en": "Pending",
+    "es": "Pendiente"
+  },
+  "expense.total.lessee": {
+    "en": "Borne by lessees",
+    "es": "A cargo de inquilinos"
+  },
+  "expense.borne": {
+    "en": "Expenses you bear",
+    "es": "Gastos a tu cargo"
+  },
+  "expense.borne.none": {
+    "en": "You have no expenses besides the rent.",
+    "es": "No tienes gastos aparte de la renta."
+  },
+  "expense.add.building": {
+    "en": "For the whole building. Add those of a unit from its own page.",
+    "es": "Se anota para todo el edificio. Los de un inmueble se añaden desde su ficha."
+  },
+  "nav.summary": {
+    "en": "Overview",
+    "es": "Resumen"
+  },
+  "nav.menu": {
+    "en": "Administration",
+    "es": "Administración"
+  },
+  "nav.other_organization": {
+    "en": "Change organization",
+    "es": "Cambiar de organización"
+  },
+  "units.title": {
+    "en": "Units",
+    "es": "Inmuebles"
+  },
+  "leases.title": {
+    "en": "Leases",
+    "es": "Alquileres"
+  },
+  "expenses.title": {
+    "en": "Expenses and invoices",
+    "es": "Gastos y facturas"
+  },
+  "expense.whole_building": {
+    "en": "Whole building",
+    "es": "Todo el edificio"
+  },
+  "table.search": {
+    "en": "Search",
+    "es": "Buscar"
+  },
+  "table.building": {
+    "en": "Building",
+    "es": "Edificio"
+  },
+  "table.all": {
+    "en": "All",
+    "es": "Todos"
+  },
+  "table.state": {
+    "en": "Status",
+    "es": "Estado"
+  },
+  "table.count": {
+    "en": "{count} results",
+    "es": "{count} resultados"
+  },
+  "table.count.one": {
+    "en": "1 result",
+    "es": "1 resultado"
+  },
+  "table.none": {
+    "en": "Nothing matches these filters.",
+    "es": "Nada coincide con estos filtros."
+  },
+  "table.empty": {
+    "en": "Nothing here yet.",
+    "es": "Todavía no hay nada."
+  },
+  "table.clear": {
+    "en": "Clear filters",
+    "es": "Quitar filtros"
+  },
+  "table.csv": {
+    "en": "Download CSV",
+    "es": "Descargar CSV"
+  },
+  "table.close": {
+    "en": "Close",
+    "es": "Cerrar"
+  },
+  "table.gone": {
+    "en": "It is no longer here.",
+    "es": "Ya no está aquí."
+  },
+  "table.from": {
+    "en": "From",
+    "es": "Desde"
+  },
+  "table.to": {
+    "en": "Until",
+    "es": "Hasta"
+  },
+  "table.columns": {
+    "en": "Columns",
+    "es": "Columnas"
+  },
+  "table.columns.reset": {
+    "en": "Reset columns",
+    "es": "Restablecer columnas"
+  },
+  "table.column.earlier": {
+    "en": "Move {column} earlier",
+    "es": "Mover {column} hacia delante"
+  },
+  "table.column.later": {
+    "en": "Move {column} later",
+    "es": "Mover {column} hacia atrás"
+  },
+  "table.column.width": {
+    "en": "Width of {column}",
+    "es": "Ancho de {column}"
+  },
+  "table.selected": {
+    "en": "{count} selected",
+    "es": "{count} seleccionados"
+  },
+  "table.selected.one": {
+    "en": "1 selected",
+    "es": "1 seleccionado"
+  },
+  "table.select.row": {
+    "en": "Select {name}",
+    "es": "Seleccionar {name}"
+  },
+  "table.select.all": {
+    "en": "Select all the rows",
+    "es": "Seleccionar todas las filas"
+  },
+  "table.select.found": {
+    "en": "Select all {count} found",
+    "es": "Seleccionar los {count} encontrados"
+  },
+  "table.select.clear": {
+    "en": "Clear selection",
+    "es": "Quitar selección"
+  },
+  "table.edit": {
+    "en": "Change {column}",
+    "es": "Cambiar {column}"
+  },
+  "table.edit.empty": {
+    "en": "Add",
+    "es": "Añadir"
+  },
+  "table.loading": {
+    "en": "Loading more rows…",
+    "es": "Cargando más filas…"
+  },
+  "table.load_failed": {
+    "en": "More rows could not be loaded.",
+    "es": "No se han podido cargar más filas."
+  },
+  "units.unit": {
+    "en": "Unit",
+    "es": "Inmueble"
+  },
+  "units.person": {
+    "en": "Lessee or owner",
+    "es": "Inquilino o propietario"
+  },
+  "units.rent": {
+    "en": "Monthly rent",
+    "es": "Renta mensual"
+  },
+  "units.place": {
+    "en": "Which building is it in?",
+    "es": "¿En qué edificio está?"
+  },
+  "leases.new": {
+    "en": "Lease a unit",
+    "es": "Alquilar un inmueble"
+  },
+  "leases.ends": {
+    "en": "Ends",
+    "es": "Termina"
+  },
+  "leases.ends.soon": {
+    "en": "In 90 days or less",
+    "es": "En 90 días o menos"
+  },
+  "leases.ends.renews": {
+    "en": "{day}, agreed",
+    "es": "{day}, pactado"
+  },
+  "leases.invitation": {
+    "en": "Invitation",
+    "es": "Invitación"
+  },
+  "leases.invitation.accepted": {
+    "en": "Accepted",
+    "es": "Aceptada"
+  },
+  "leases.invitation.pending": {
+    "en": "Not accepted",
+    "es": "Sin aceptar"
+  },
+  "leases.total": {
+    "en": "{amount} a month in force",
+    "es": "{amount} al mes en vigor"
+  },
+  "expense.place": {
+    "en": "What is it for?",
+    "es": "¿De qué es el gasto?"
+  },
+  "expense.place.choose": {
+    "en": "Choose a building or unit",
+    "es": "Elige un edificio o inmueble"
+  },
+  "expense.document": {
+    "en": "File",
+    "es": "Archivo"
+  },
+  "expense.document.yes": {
+    "en": "Yes",
+    "es": "Sí"
+  },
+  "expense.payment": {
+    "en": "Payment",
+    "es": "Pago"
+  },
+  "expense.borne_by.lessee": {
+    "en": "The lessee",
+    "es": "El inquilino"
+  },
+  "expense.bulk.pay": {
+    "en": "Mark as paid",
+    "es": "Marcar como pagados"
+  },
+  "expense.bulk.unpay": {
+    "en": "Mark as pending",
+    "es": "Marcar como pendientes"
+  },
+  "expense.bulk.delete": {
+    "en": "Delete",
+    "es": "Eliminar"
+  },
+  "expense.bulk.delete.submit": {
+    "en": "Delete {count} forever",
+    "es": "Eliminar {count} para siempre"
+  },
+  "buildings.units": {
+    "en": "Units",
+    "es": "Inmuebles"
+  },
+  "buildings.leased": {
+    "en": "Leased",
+    "es": "Alquilados"
+  },
+  "buildings.vacant": {
+    "en": "Vacant",
+    "es": "Libres"
+  },
+  "buildings.sold": {
+    "en": "Sold",
+    "es": "Vendidos"
+  },
+  "buildings.choose": {
+    "en": "Choose a building",
+    "es": "Elige un edificio"
+  },
+  "summary.attention": {
+    "en": "Needs attention",
+    "es": "Por atender"
+  },
+  "summary.ending": {
+    "en": "Leases that end in {days} days or less",
+    "es": "Contratos que terminan en {days} días o menos"
+  },
+  "summary.not_joined": {
+    "en": "Lessees who have not accepted the invitation",
+    "es": "Inquilinos que no han aceptado la invitación"
+  },
+  "summary.unpaid": {
+    "en": "Expenses to pay, {amount}",
+    "es": "Gastos por pagar, {amount}"
+  },
+  "summary.vacant": {
+    "en": "Vacant units",
+    "es": "Inmuebles libres"
+  },
+  "summary.occupancy": {
+    "en": "Occupancy",
+    "es": "Ocupación"
+  },
+  "summary.occupancy.value": {
+    "en": "{leased} of your {available} units are leased",
+    "es": "{leased} de tus {available} inmuebles están alquilados"
+  },
+  "summary.rent": {
+    "en": "Rent in force",
+    "es": "Renta en vigor"
+  },
+  "summary.rent.value": {
+    "en": "{amount} a month",
+    "es": "{amount} al mes"
+  },
+  "summary.by_month": {
+    "en": "Expenses of the last 12 months",
+    "es": "Gastos de los últimos 12 meses"
+  },
+  "summary.nothing": {
+    "en": "Your role does not let you see the units of this organization.",
+    "es": "Tu rol no te permite ver los inmuebles de esta organización."
+  },
+  "meter.title": {
+    "en": "Electricity and water",
+    "es": "Luz y agua"
+  },
+  "meter.private": {
+    "en": "Only you can see your consumption. Neither the agency nor the other party to the lease can.",
+    "es": "Solo tú puedes ver tus consumos. Ni la inmobiliaria ni la otra parte del alquiler pueden."
+  },
+  "meter.open": {
+    "en": "See consumption",
+    "es": "Ver consumos"
+  },
+  "meter.invite": {
+    "en": "Follow what you use and get an idea of next month's bills.",
+    "es": "Lleva la cuenta de lo que gastas y hazte una idea de las facturas del mes que viene."
+  },
+  "meter.home": {
+    "en": "Your electricity and water",
+    "es": "Tu luz y agua"
+  },
+  "meter.home.left": {
+    "en": "You no longer hold this home. You can still see or delete your data.",
+    "es": "Ya no tienes esta vivienda. Puedes seguir viendo tus datos o eliminarlos."
+  },
+  "meter.kind.electricity": {
+    "en": "Electricity",
+    "es": "Luz"
+  },
+  "meter.kind.water": {
+    "en": "Water",
+    "es": "Agua"
+  },
+  "meter.add.electricity": {
+    "en": "Add electricity",
+    "es": "Añadir luz"
+  },
+  "meter.add.water": {
+    "en": "Add water",
+    "es": "Añadir agua"
+  },
+  "meter.add.conflict": {
+    "en": "You already have it. Reload the page.",
+    "es": "Ya lo tienes. Recarga la página."
+  },
+  "meter.estimate": {
+    "en": "In {month} you may use about {amount}, around {cost}.",
+    "es": "En {month} puedes gastar unos {amount}, alrededor de {cost}."
+  },
+  "meter.estimate.amount": {
+    "en": "In {month} you may use about {amount}.",
+    "es": "En {month} puedes gastar unos {amount}."
+  },
+  "meter.estimate.none": {
+    "en": "There is no estimate yet: it needs at least 7 recent days of data.",
+    "es": "Todavía no hay estimación: hacen falta al menos 7 días de datos recientes."
+  },
+  "meter.estimate.last_year": {
+    "en": "Based on {month}, with {days} days of data.",
+    "es": "Calculado con {month}, con {days} días de datos."
+  },
+  "meter.estimate.recent": {
+    "en": "Based on your last {days} days of data.",
+    "es": "Calculado con tus últimos {days} días de datos."
+  },
+  "meter.estimate.no_tariff": {
+    "en": "Enter your tariff to know what it will cost.",
+    "es": "Pon tu tarifa para saber cuánto te costará."
+  },
+  "meter.estimate.needs_hours": {
+    "en": "Your tariff has three prices, so the cost needs the hourly file. Readings alone do not tell when you use it.",
+    "es": "Tu tarifa tiene tres precios, así que para calcular el coste hace falta el archivo por horas. Las lecturas no dicen cuándo gastas."
+  },
+  "meter.cost.energy": {
+    "en": "Energy",
+    "es": "Energía"
+  },
+  "meter.cost.water": {
+    "en": "Water used",
+    "es": "Agua consumida"
+  },
+  "meter.cost.power": {
+    "en": "Power",
+    "es": "Potencia"
+  },
+  "meter.cost.fixed": {
+    "en": "Fixed costs",
+    "es": "Costes fijos"
+  },
+  "meter.cost.tax": {
+    "en": "Electricity tax",
+    "es": "Impuesto eléctrico"
+  },
+  "meter.cost.vat": {
+    "en": "VAT",
+    "es": "IVA"
+  },
+  "meter.periods": {
+    "en": "Peak {peak}, flat {flat}, valley {valley}",
+    "es": "Punta {peak}, llano {flat}, valle {valley}"
+  },
+  "meter.months": {
+    "en": "What you used each month",
+    "es": "Lo que has gastado cada mes"
+  },
+  "meter.months.partial": {
+    "en": "{days} days",
+    "es": "{days} días"
+  },
+  "meter.hours": {
+    "en": "Upload the hourly file",
+    "es": "Subir el archivo por horas"
+  },
+  "meter.hours.explain": {
+    "en": "Download your hourly consumption as CSV from Datadis or from your distributor's website, with your own account, and upload it here. If you upload the same days again, they are replaced.",
+    "es": "Descarga tu consumo por horas en CSV desde Datadis o desde la web de tu distribuidora, con tu propia cuenta, y súbelo aquí. Si vuelves a subir los mismos días, se sustituyen."
+  },
+  "meter.hours.file": {
+    "en": "CSV file",
+    "es": "Archivo CSV"
+  },
+  "meter.hours.submit": {
+    "en": "Upload file",
+    "es": "Subir archivo"
+  },
+  "meter.hours.done": {
+    "en": "Saved {days} days, from {from} to {to}.",
+    "es": "Guardados {days} días, del {from} al {to}."
+  },
+  "meter.hours.incomplete": {
+    "en": "Days left out because some hours are missing: {days}.",
+    "es": "Días que no se han guardado porque les faltan horas: {days}."
+  },
+  "meter.hours.invalid": {
+    "en": "This file cannot be read. It must be a CSV of a single supply, with date, hour and consumption in kWh.",
+    "es": "No se puede leer este archivo. Tiene que ser un CSV de un solo suministro, con fecha, hora y consumo en kWh."
+  },
+  "meter.hours.too_big": {
+    "en": "The file must be 10 MB or less.",
+    "es": "El archivo tiene que ocupar 10 MB como máximo."
+  },
+  "meter.hours.until": {
+    "en": "Hourly data until {day}.",
+    "es": "Datos por horas hasta el {day}."
+  },
+  "meter.reading.add": {
+    "en": "Add a reading",
+    "es": "Añadir una lectura"
+  },
+  "meter.reading.day": {
+    "en": "Day",
+    "es": "Día"
+  },
+  "meter.reading.amount": {
+    "en": "What the meter shows",
+    "es": "Lo que marca el contador"
+  },
+  "meter.reading.explain": {
+    "en": "With two readings on different days you can see what you used between them. To correct one, enter the same day again.",
+    "es": "Con dos lecturas de días distintos ya se ve lo que has gastado entre ellas. Para corregir una, vuelve a poner el mismo día."
+  },
+  "meter.reading.conflict": {
+    "en": "It does not fit with your other readings: a meter never goes back.",
+    "es": "No encaja con tus otras lecturas: un contador nunca retrocede."
+  },
+  "meter.readings": {
+    "en": "Your readings",
+    "es": "Tus lecturas"
+  },
+  "meter.reading.delete": {
+    "en": "Delete",
+    "es": "Eliminar"
+  },
+  "meter.tariff.add": {
+    "en": "Enter your tariff",
+    "es": "Poner tu tarifa"
+  },
+  "meter.tariff.edit": {
+    "en": "Change your tariff",
+    "es": "Cambiar tu tarifa"
+  },
+  "meter.tariff.explain": {
+    "en": "Copy the prices from your last bill, without taxes.",
+    "es": "Copia los precios de tu última factura, sin impuestos."
+  },
+  "meter.tariff.unit_price.electricity": {
+    "en": "Energy price",
+    "es": "Precio de la energía"
+  },
+  "meter.tariff.unit_price.electricity.hint": {
+    "en": "If you have three prices, the peak one",
+    "es": "Si tienes tres precios, el de punta"
+  },
+  "meter.tariff.unit_price.water": {
+    "en": "Price of water",
+    "es": "Precio del agua"
+  },
+  "meter.tariff.unit_price.water.hint": {
+    "en": "If it goes up by blocks, divide what you paid for water by the m³ you used",
+    "es": "Si sube por tramos, divide lo que pagaste por el agua entre los m³ que gastaste"
+  },
+  "meter.tariff.flat": {
+    "en": "Flat price",
+    "es": "Precio de llano"
+  },
+  "meter.tariff.valley": {
+    "en": "Valley price",
+    "es": "Precio de valle"
+  },
+  "meter.tariff.power": {
+    "en": "Contracted power",
+    "es": "Potencia contratada"
+  },
+  "meter.tariff.power_price": {
+    "en": "Power price, peak",
+    "es": "Precio de la potencia, punta"
+  },
+  "meter.tariff.power_valley_price": {
+    "en": "Power price, valley",
+    "es": "Precio de la potencia, valle"
+  },
+  "meter.tariff.fixed": {
+    "en": "Fixed cost per month",
+    "es": "Coste fijo al mes"
+  },
+  "meter.tariff.fixed.hint": {
+    "en": "Meter rental, service fee and the like",
+    "es": "Alquiler del contador, cuota de servicio y similares"
+  },
+  "meter.tariff.vat": {
+    "en": "VAT",
+    "es": "IVA"
+  },
+  "meter.data": {
+    "en": "Download my data",
+    "es": "Descargar mis datos"
+  },
+  "meter.delete": {
+    "en": "Stop following it",
+    "es": "Dejar de seguirlo"
+  },
+  "meter.delete.explain": {
+    "en": "All its readings, hours and prices are deleted for good.",
+    "es": "Se eliminan para siempre todas sus lecturas, horas y precios."
+  },
+  "meter.delete.submit": {
+    "en": "Delete for good",
+    "es": "Eliminar para siempre"
+  },
+  "meter.tariff.per_kw_day": {
+    "en": "€ per kW and day",
+    "es": "€ por kW y día"
+  },
+  "home.my_data": {
+    "en": "Download my data",
+    "es": "Descargar mis datos"
+  },
+  "home.my_data.explain": {
+    "en": "Your leases, expenses, meters, reservations, requests and account details, in one file only you can get.",
+    "es": "Tus contratos, gastos, contadores, reservas, pedidos y datos de tu cuenta, en un archivo que solo tú puedes obtener."
   }
 }

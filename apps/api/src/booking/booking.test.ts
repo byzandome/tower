@@ -104,7 +104,7 @@ beforeAll(async () => {
     requestable: false,
     booking: {
       slotMinutes: 30,
-      creditsPerSlot: 2,
+      pricePerSlotCents: 2,
       minSlots: 1,
       maxSlots: 4,
       advanceDays: 14,
@@ -137,11 +137,6 @@ beforeAll(async () => {
   ben = await newMember("ben@example.com", acme);
   cy = await newMember("cy@example.com", globex); // Globex is not linked to the building
   await c.put(`${base()}/client-accounts/${acme}/owner`, { personId: ben.personId }, admin);
-  await c.post(
-    `${base()}/client-accounts/${acme}/wallet/adjustments`,
-    { amount: 100_000, note: "Test credits" },
-    admin,
-  );
 }, 180_000);
 
 afterAll(async () => {
@@ -154,7 +149,7 @@ const fields = { fields: { attendees: 4 } };
 it("books a slot and prices it from the service", async () => {
   const res = await reserve(ana.accessToken, roomId, at(3, "10:00"), at(3, "11:00"), fields);
   expect(res.statusCode).toBe(201);
-  expect(res.json()).toMatchObject({ creditsCost: 4, status: "confirmed", exclusive: true });
+  expect(res.json()).toMatchObject({ costCents: 4, status: "confirmed", exclusive: true });
 });
 
 it("enforces the booking rules", async () => {
@@ -319,7 +314,7 @@ it("refunds by the cancellation tiers and frees the slot", async () => {
     (await c.post(`${base()}/reservations/${made.id}/cancel`, {}, cy.accessToken)).statusCode,
   ).toBe(403);
   const cancelled = await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ana.accessToken);
-  expect(cancelled.json()).toMatchObject({ status: "cancelled", creditsRefunded: 4 }); // 100%: days ahead
+  expect(cancelled.json()).toMatchObject({ status: "cancelled", refundedCents: 4 }); // 100%: days ahead
   expect(
     (await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ana.accessToken)).statusCode,
   ).toBe(409);
@@ -333,14 +328,14 @@ it("refunds by the cancellation tiers and frees the slot", async () => {
   };
   const threeHours = new Date(start.getTime() - 3 * 3_600_000);
   expect(await booking.cancel(orgA.id, ana.personId, next.id, threeHours)).toMatchObject({
-    creditsRefunded: 2,
+    refundedCents: 2,
   }); // 50%
   const late = (
     await reserve(ana.accessToken, roomId, at(11, "10:00"), at(11, "11:00"), fields)
   ).json() as { id: string };
   const oneHour = new Date(at(11, "10:00").getTime() - 3_600_000);
   expect(await booking.cancel(orgA.id, adminPersonId, late.id, oneHour)).toMatchObject({
-    creditsRefunded: 0,
+    refundedCents: 0,
   }); // staff may cancel
   const started = (
     await reserve(ana.accessToken, roomId, at(12, "10:00"), at(12, "11:00"), fields)

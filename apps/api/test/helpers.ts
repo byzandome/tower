@@ -13,7 +13,7 @@ export interface TestOrganization {
 /** Small client over the in-process app: JSON requests with an optional access token. */
 export function createClient(t: TestApp) {
   const call = (
-    method: "POST" | "PUT" | "GET" | "DELETE",
+    method: "POST" | "PUT" | "PATCH" | "GET" | "DELETE",
     url: string,
     body?: unknown,
     accessToken?: string,
@@ -68,6 +68,8 @@ export function createClient(t: TestApp) {
     post: (url: string, body: unknown, accessToken?: string) =>
       call("POST", url, body, accessToken),
     put: (url: string, body: unknown, accessToken?: string) => call("PUT", url, body, accessToken),
+    patch: (url: string, body: unknown, accessToken?: string) =>
+      call("PATCH", url, body, accessToken),
     del: (url: string, accessToken?: string) => call("DELETE", url, undefined, accessToken),
     tokenFor,
     newOrganization,

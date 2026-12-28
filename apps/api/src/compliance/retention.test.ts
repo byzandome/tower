@@ -60,7 +60,7 @@ beforeAll(async () => {
     requestable: false,
     booking: {
       slotMinutes: 30,
-      creditsPerSlot: 1,
+      pricePerSlotCents: 1,
       minSlots: 1,
       maxSlots: 4,
       advanceDays: 14,
@@ -97,11 +97,6 @@ beforeAll(async () => {
     personId: (accepted.json() as { personId: string }).personId,
     accessToken: await c.signIn("ana@example.com"),
   };
-  await c.post(
-    `${base()}/client-accounts/${acme}/wallet/adjustments`,
-    { amount: 50, note: "x" },
-    admin,
-  );
 
   const reserved = await c.post(
     `${base()}/reservations`,
@@ -198,11 +193,6 @@ it("reports what it would erase without erasing anything", async () => {
 });
 
 it("erases what the policy lets go and keeps what it must keep", async () => {
-  const ledgerBefore = (
-    await handle.db.orm.public.LedgerEntries.where({ organizationId: orgA.id }).aggregate(
-      (agg) => ({ total: agg.count() }),
-    )
-  ).total;
   const result = await retention.run(orgA.id, system, { dryRun: false, now: years(3) });
   expect(result).toMatchObject({
     dryRun: false,
@@ -228,13 +218,6 @@ it("erases what the policy lets go and keeps what it must keep", async () => {
   expect(await handle.db.orm.public.Invitations.where({ organizationId: orgA.id }).all()).toEqual(
     [],
   );
-  const ledgerAfter = (
-    await handle.db.orm.public.LedgerEntries.where({ organizationId: orgA.id }).aggregate(
-      (agg) => ({ total: agg.count() }),
-    )
-  ).total;
-  expect(ledgerAfter).toBe(ledgerBefore); // the ledger is financial history
-
   const ran = await handle.db.orm.public.AuditRecords.where({
     organizationId: orgA.id,
     action: "retention.ran",

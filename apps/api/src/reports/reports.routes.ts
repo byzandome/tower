@@ -10,7 +10,7 @@ const serviceRange = strict({ ...range.shape, serviceId: uuid.optional() });
 
 const dates = (q: { from: string; to: string }) => ({ from: new Date(q.from), to: new Date(q.to) });
 const BASE = "/organizations/:organizationId/reports";
-const csv = (name: string) => ({
+export const csv = (name: string) => ({
   "content-type": "text/csv; charset=utf-8",
   "content-disposition": `attachment; filename="${name}.csv"`,
 });
@@ -37,12 +37,12 @@ export function reportsRoutes(reports: ReportsService): Route[] {
     }),
     route({
       method: "GET",
-      path: `${BASE}/credits.csv`,
+      path: `${BASE}/charges.csv`,
       permission: "reports.view",
-      headers: csv("credits"),
+      headers: csv("charges"),
       params: organizationParams,
       query: range,
-      handler: ({ params, query }) => reports.creditsCsv(params.organizationId, dates(query)),
+      handler: ({ params, query }) => reports.chargesCsv(params.organizationId, dates(query)),
     }),
     route({
       method: "GET",

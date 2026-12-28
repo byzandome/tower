@@ -162,9 +162,17 @@ it("keeps exactly one Account Owner and protects them from removal", async () =>
     }),
   ).rejects.toThrow();
 
-  expect(
-    (await c.put(`${base()}/${accountId}/owner`, { personId: other.personId }, admin)).statusCode,
-  ).toBe(200);
+  // Staff cannot hand over an account that has an owner, and neither can its other Members.
+  const handOver = async (personId: string, token: string) =>
+    (await c.put(`${base()}/${accountId}/owner`, { personId }, token)).statusCode;
+  const first = await c.signIn("first@example.com");
+  const second = await c.signIn("second@example.com");
+  expect(await handOver(other.personId, admin)).toBe(403);
+  expect(await handOver(other.personId, second)).toBe(403);
+  expect((await c.get(`${base()}/${accountId}`, second)).statusCode).toBe(403);
+  expect((await c.get(`${base()}/${accountId}`, first)).json()).toMatchObject({ id: accountId });
+  expect(await handOver(other.personId, first)).toBe(200);
+  expect(await handOver(owner.personId, first)).toBe(403);
   const after = await handle.db.orm.public.ClientAccountMembers.where({
     clientAccountId: accountId,
     role: "owner",
@@ -174,9 +182,7 @@ it("keeps exactly one Account Owner and protects them from removal", async () =>
   expect((await c.del(`${base()}/${accountId}/members/${owner.personId}`, admin)).statusCode).toBe(
     204,
   );
-  expect(
-    (await c.put(`${base()}/${accountId}/owner`, { personId: owner.personId }, admin)).statusCode,
-  ).toBe(400);
+  expect(await handOver(owner.personId, second)).toBe(400);
 });
 
 it("refuses to invite someone who is already a Member", async () => {

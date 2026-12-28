@@ -1,0 +1,528 @@
+[
+  {
+    "id": "createNativeEnumType.meter_kind",
+    "label": "Create enum type \"meter_kind\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "meter_kind"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"meter_kind\"",
+        "sql": "CREATE TYPE \"public\".\"meter_kind\" AS ENUM ('electricity', 'water')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.meter_hours",
+    "label": "Create table \"meter_hours\"",
+    "summary": "Creates table \"meter_hours\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "meter_hours"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"meter_hours\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"meter_hours\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"meter_hours\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"meter_hours\"",
+        "sql": "CREATE TABLE \"public\".\"meter_hours\" (\n  \"amounts\" int4[] NOT NULL,\n  \"day\" date NOT NULL,\n  \"meter_id\" uuid NOT NULL,\n  CONSTRAINT \"meter_hours_meter_id_day_pk\" PRIMARY KEY (\"meter_id\", \"day\"),\n  CONSTRAINT \"meter_hours_amounts_elem_not_null_dfd80d0c\" CHECK (array_position(\"amounts\", NULL) IS NULL),\n  CONSTRAINT \"meter_hours_whole_day_15d432c4\" CHECK (cardinality(amounts) = 24)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"meter_hours\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"meter_hours\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"meter_hours\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.meter_readings",
+    "label": "Create table \"meter_readings\"",
+    "summary": "Creates table \"meter_readings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "meter_readings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"meter_readings\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"meter_readings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"meter_readings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"meter_readings\"",
+        "sql": "CREATE TABLE \"public\".\"meter_readings\" (\n  \"amount\" int4 NOT NULL,\n  \"day\" date NOT NULL,\n  \"meter_id\" uuid NOT NULL,\n  CONSTRAINT \"meter_readings_meter_id_day_pk\" PRIMARY KEY (\"meter_id\", \"day\"),\n  CONSTRAINT \"meter_readings_amount_2ce36fec\" CHECK (amount >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"meter_readings\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"meter_readings\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"meter_readings\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.meters",
+    "label": "Create table \"meters\"",
+    "summary": "Creates table \"meters\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "meters"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"meters\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"meters\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"meters\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"meters\"",
+        "sql": "CREATE TABLE \"public\".\"meters\" (\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"kind\" \"meter_kind\" NOT NULL,\n  \"organization_id\" uuid NOT NULL,\n  \"person_id\" uuid NOT NULL,\n  \"tariff\" jsonb,\n  \"unit_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"meters\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"meters\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"meters\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.meters.meters_personId_unitId_kind_unique",
+    "label": "Add unique constraint on \"meters\" (person_id, unit_id, kind)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "meters_personId_unitId_kind_unique",
+        "table": "meters"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"meters_personId_unitId_kind_unique\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meters_personId_unitId_kind_unique",
+          "public",
+          "\"public\".\"meters\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"meters_personId_unitId_kind_unique\" on \"meters\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"meters_personId_unitId_kind_unique\"",
+        "sql": "ALTER TABLE \"public\".\"meters\" ADD CONSTRAINT \"meters_personId_unitId_kind_unique\" UNIQUE (\"person_id\", \"unit_id\", \"kind\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"meters_personId_unitId_kind_unique\" exists on (person_id, unit_id, kind)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "meters_personId_unitId_kind_unique",
+          "public",
+          "\"public\".\"meters\"",
+          "u",
+          "[\"person_id\",\"unit_id\",\"kind\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.meters.meters_unit_id_index",
+    "label": "Create index \"meters_unit_id_index\" on \"meters\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "meters_unit_id_index",
+        "table": "meters"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"meters_unit_id_index\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"meters_unit_id_index\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"meters_unit_id_index\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"meters_unit_id_index\"",
+        "sql": "CREATE INDEX \"meters_unit_id_index\" ON \"public\".\"meters\" (\"unit_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"meters_unit_id_index\" exists on \"meters\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"meters_unit_id_index\"",
+          "i",
+          "I",
+          "\"public\".\"meters\"",
+          "btree",
+          "[\"unit_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.meter_hours.meter_hours_meter_id_meters_id_fk",
+    "label": "Add foreign key \"meter_hours_meter_id_meters_id_fk\" on \"meter_hours\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "meter_hours_meter_id_meters_id_fk",
+        "table": "meter_hours"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"meter_hours_meter_id_meters_id_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meter_hours_meter_id_meters_id_fk",
+          "public",
+          "\"public\".\"meter_hours\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"meter_hours_meter_id_meters_id_fk\" on \"meter_hours\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"meter_hours_meter_id_meters_id_fk\"",
+        "sql": "ALTER TABLE \"public\".\"meter_hours\"\nADD CONSTRAINT \"meter_hours_meter_id_meters_id_fk\"\nFOREIGN KEY (\"meter_id\")\nREFERENCES \"public\".\"meters\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"meter_hours_meter_id_meters_id_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "meter_hours_meter_id_meters_id_fk",
+          "public",
+          "\"public\".\"meter_hours\"",
+          "f",
+          "[\"meter_id\"]",
+          "\"public\".\"meters\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.meter_readings.meter_readings_meter_id_meters_id_fk",
+    "label": "Add foreign key \"meter_readings_meter_id_meters_id_fk\" on \"meter_readings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "meter_readings_meter_id_meters_id_fk",
+        "table": "meter_readings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"meter_readings_meter_id_meters_id_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meter_readings_meter_id_meters_id_fk",
+          "public",
+          "\"public\".\"meter_readings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"meter_readings_meter_id_meters_id_fk\" on \"meter_readings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"meter_readings_meter_id_meters_id_fk\"",
+        "sql": "ALTER TABLE \"public\".\"meter_readings\"\nADD CONSTRAINT \"meter_readings_meter_id_meters_id_fk\"\nFOREIGN KEY (\"meter_id\")\nREFERENCES \"public\".\"meters\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"meter_readings_meter_id_meters_id_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "meter_readings_meter_id_meters_id_fk",
+          "public",
+          "\"public\".\"meter_readings\"",
+          "f",
+          "[\"meter_id\"]",
+          "\"public\".\"meters\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.meters.meters_organization_id_organizations_id_fk",
+    "label": "Add foreign key \"meters_organization_id_organizations_id_fk\" on \"meters\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "meters_organization_id_organizations_id_fk",
+        "table": "meters"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"meters_organization_id_organizations_id_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meters_organization_id_organizations_id_fk",
+          "public",
+          "\"public\".\"meters\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"meters_organization_id_organizations_id_fk\" on \"meters\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"meters_organization_id_organizations_id_fk\"",
+        "sql": "ALTER TABLE \"public\".\"meters\"\nADD CONSTRAINT \"meters_organization_id_organizations_id_fk\"\nFOREIGN KEY (\"organization_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"meters_organization_id_organizations_id_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "meters_organization_id_organizations_id_fk",
+          "public",
+          "\"public\".\"meters\"",
+          "f",
+          "[\"organization_id\"]",
+          "\"public\".\"organizations\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.meters.meters_person_id_people_id_fk",
+    "label": "Add foreign key \"meters_person_id_people_id_fk\" on \"meters\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "meters_person_id_people_id_fk",
+        "table": "meters"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"meters_person_id_people_id_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meters_person_id_people_id_fk",
+          "public",
+          "\"public\".\"meters\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"meters_person_id_people_id_fk\" on \"meters\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"meters_person_id_people_id_fk\"",
+        "sql": "ALTER TABLE \"public\".\"meters\"\nADD CONSTRAINT \"meters_person_id_people_id_fk\"\nFOREIGN KEY (\"person_id\")\nREFERENCES \"public\".\"people\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"meters_person_id_people_id_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "meters_person_id_people_id_fk",
+          "public",
+          "\"public\".\"meters\"",
+          "f",
+          "[\"person_id\"]",
+          "\"public\".\"people\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.meters.meters_unit_fk",
+    "label": "Add foreign key \"meters_unit_fk\" on \"meters\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "meters_unit_fk",
+        "table": "meters"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"meters_unit_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meters_unit_fk",
+          "public",
+          "\"public\".\"meters\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"meters_unit_fk\" on \"meters\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"meters_unit_fk\"",
+        "sql": "ALTER TABLE \"public\".\"meters\"\nADD CONSTRAINT \"meters_unit_fk\"\nFOREIGN KEY (\"unit_id\", \"organization_id\")\nREFERENCES \"public\".\"units\" (\"id\", \"organization_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"meters_unit_fk\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "meters_unit_fk",
+          "public",
+          "\"public\".\"meters\"",
+          "f",
+          "[\"unit_id\",\"organization_id\"]",
+          "\"public\".\"units\"",
+          "[\"id\",\"organization_id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

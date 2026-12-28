@@ -1,6 +1,6 @@
 # Tower
 
-Workspace and building-services platform: bookings, credits, service requests and news for organizations that share buildings.
+Workspace and building-services platform: bookings, service requests, news and home leases for organizations that share buildings.
 
 > **Source-available, not open source.** Tower is licensed under [PolyForm Noncommercial 1.0.0](./LICENSE). You can read, run and modify it for noncommercial purposes; commercial use is not permitted. See [ADR 0002](./docs/adr/0002-polyform-noncommercial-license.md).
 
