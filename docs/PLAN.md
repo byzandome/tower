@@ -33,13 +33,13 @@ Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of
 1. **Identity and organizations**: Keycloak (ADR 0018), **Invitations**, **Access Requests**, **Roles** with editable permissions, **Consent** and **Privacy Notices**, **Audit Records**.
 2. **Structure**: **Organizations**, **Buildings** (type, time zone, hours, closures), **Floors**, **Client Accounts** and **Members**, **Units** with their **Unit Owner**, and **Leases** (ADR 0022).
 3. **Catalog**: **Services**, **Resources**, **Catalog Items** with stock and scheduled reset, **Cancellation Policies**, custom fields.
-4. **Booking**: **Reservations** with the overlap guarantee, **Access Passes**, reception validation in admin.
+4. **Booking**: **Reservations** with the overlap guarantee, **Access Passes**, reception validation in admin. Members reserve and cancel in `apps/web`; Staff manage **Reservable Services**, their **Resources**, opening hours and closures, and see and cancel **Reservations** in `apps/admin`. Still without screens: **Cancellation Policies**, custom fields, **Access Passes** and reception validation.
 5. **Prices**: euros on **Services** and **Catalog Items**, zero by default, and the **Charges** report (ADR 0021).
 6. **Requests**: states per service, **Fulfillment Team** queues in real time (SSE).
 7. **Content and notifications**: **News Posts**, email, push through a `PushProvider` port.
 8. **Reports**: dashboard (occupancy, charges) plus four reports with CSV export: reservations, charges, requests (food and valet), audit.
 9. **Data subject rights and retention**: **Data Subject Request** flows, retention purges.
-10. **Clients**: `apps/shell` (sign-in, done), `apps/web` and `apps/admin` for all of the above (so far only sign-in and accepting an Invitation); `apps/ios` (client features) once the API is stable.
+10. **Clients**: `apps/shell` (sign-in, done), `apps/web` and `apps/admin` for all of the above (so far accepting an Invitation, residential leasing and **Reservations**); `apps/ios` (client features) once the API is stable.
 
 ### Residential leasing (Spain)
 
