@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.0](https://github.com/byzandome/tower/compare/api-v0.5.0...api-v0.6.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** one initial Prisma 8 migration replaces the previous ones, so a database created before this has to be created again.
+* **api:** the API only accepts Keycloak access tokens; sessions, passkeys and magic links are gone. AUTH_SECRET is now ACCESS_PASS_SECRET and OIDC_ISSUER is required.
+
+### Features
+
+* add the web shell with the web and admin zones ([#49](https://github.com/byzandome/tower/issues/49)) ([2f56b9f](https://github.com/byzandome/tower/commit/2f56b9fa310122dea833f60bba310b87abc86ac6))
+* **api:** add the create-organization command to the image ([#47](https://github.com/byzandome/tower/issues/47)) ([14ed8cc](https://github.com/byzandome/tower/commit/14ed8cc62bc5cdd8f451209949da1102f5a65649))
+* **api:** move the data layer to Prisma 8 ([#46](https://github.com/byzandome/tower/issues/46)) ([c74e057](https://github.com/byzandome/tower/commit/c74e05712053e52db6e0f6e5e1d3fe5742b0b7d0))
+* **api:** run on Bun with Prisma and needle-di, without NestJS ([#41](https://github.com/byzandome/tower/issues/41)) ([5363569](https://github.com/byzandome/tower/commit/5363569393e85e2938b47b317397c4af7f2e82f5))
+* **api:** sign in with Keycloak instead of Better Auth ([#45](https://github.com/byzandome/tower/issues/45)) ([c0042a6](https://github.com/byzandome/tower/commit/c0042a6d5e46bd328dd2e6c5a5f16161cb61b347))
+* run Tower locally with its own Keycloak realm ([#48](https://github.com/byzandome/tower/issues/48)) ([1834727](https://github.com/byzandome/tower/commit/183472786b32309f54891b17c99269d96672e5f2))
+
 ## [0.5.0](https://github.com/byzandome/tower/compare/api-v0.4.0...api-v0.5.0) (2026-12-20)
 
 
