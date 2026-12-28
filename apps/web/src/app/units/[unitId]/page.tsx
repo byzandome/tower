@@ -1,16 +1,30 @@
 import { load, localeOf, session, translator } from "@tower/zone";
-import { Facts, type Lease, styles, type Unit, UnitLeases } from "@tower/zone/ui";
+import {
+  type Expense,
+  Facts,
+  type Lease,
+  styles,
+  type Unit,
+  UnitLeases,
+  YearExpenses,
+  yearOf,
+} from "@tower/zone/ui";
 import { notFound } from "next/navigation";
 
-type Props = { params: Promise<{ unitId: string }> };
+type Props = {
+  params: Promise<{ unitId: string }>;
+  searchParams: Promise<{ year?: string | string[] }>;
+};
 
 /** A Unit as its owner sees it: they lease it out themselves. */
-export default async function OwnedUnit({ params }: Props) {
+export default async function OwnedUnit({ params, searchParams }: Props) {
+  const year = yearOf((await searchParams).year);
   const { unitId } = await params;
   const here = `/units/${unitId}`;
-  const [units, leases] = await Promise.all([
+  const [units, leases, expenses] = await Promise.all([
     load<(Unit & { building: { name: string } })[]>("/me/units", here),
     load<Lease[]>("/me/leases", here),
+    load<Expense[]>("/me/expenses", here),
   ]);
   const unit = units.find(({ id }) => id === unitId);
   if (!unit) notFound();
@@ -21,6 +35,9 @@ export default async function OwnedUnit({ params }: Props) {
     leases
       .filter((lease) => lease.landlord?.id === unit.ownerAccount?.id)
       .map(({ lessee }) => [lessee.id, lessee]),
+  );
+  const own = leases.filter(
+    (lease) => lease.unit.id === unitId && lease.landlord?.id === unit.ownerAccount?.id,
   );
   return (
     <div className={styles.stack}>
@@ -40,11 +57,24 @@ export default async function OwnedUnit({ params }: Props) {
         t={t}
         locale={locale}
         unit={unit}
-        leases={leases.filter(
-          (lease) => lease.unit.id === unitId && lease.landlord?.id === unit.ownerAccount?.id,
-        )}
+        leases={own}
         accounts={[...known.values()]}
         canManage
+      />
+      <YearExpenses
+        t={t}
+        locale={locale}
+        place={{ organizationId: unit.organizationId, buildingId: unit.buildingId, unitId }}
+        year={year}
+        expenses={expenses.filter(
+          (expense) =>
+            expense.as === "owner" &&
+            expense.unit?.id === unitId &&
+            expense.issuedOn.startsWith(`${year}-`),
+        )}
+        bearers={own}
+        canManage
+        path={here}
       />
     </div>
   );

@@ -1,7 +1,9 @@
 import { load, localeOf, session, translator } from "@tower/zone";
 import {
   ApiForm,
+  BorneExpenses,
   Disclosure,
+  type Expense,
   Field,
   formMessages,
   type Lease,
@@ -15,7 +17,11 @@ type Props = { params: Promise<{ leaseId: string }> };
 /** The Lease as the lessee sees it. */
 export default async function RentedUnit({ params }: Props) {
   const { leaseId } = await params;
-  const leases = await load<Lease[]>("/me/leases", `/leases/${leaseId}`);
+  const here = `/leases/${leaseId}`;
+  const [leases, expenses] = await Promise.all([
+    load<Lease[]>("/me/leases", here),
+    load<Expense[]>("/me/expenses", here),
+  ]);
   const lease = leases.find(({ id, as }) => id === leaseId && as === "lessee");
   if (!lease) notFound();
   const locale = await localeOf(await session());
@@ -38,6 +44,13 @@ export default async function RentedUnit({ params }: Props) {
           landlord={lease.landlord?.name ?? lease.organization.name}
         />
       </section>
+      <BorneExpenses
+        t={t}
+        locale={locale}
+        expenses={expenses.filter(
+          (expense) => expense.as === "lessee" && expense.lease?.id === leaseId,
+        )}
+      />
       {lease.state !== "ended" && (
         <Disclosure label={t("home.live_with")}>
           <ApiForm
