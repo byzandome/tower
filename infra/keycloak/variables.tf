@@ -73,3 +73,9 @@ variable "smtp_password" {
   default     = ""
   sensitive   = true
 }
+
+variable "login_theme" {
+  description = "Theme of the sign-in pages: \"tower\" once themes/tower is installed in Keycloak. Empty uses the default."
+  type        = string
+  default     = ""
+}

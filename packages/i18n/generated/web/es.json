@@ -39,5 +39,7 @@
   "invitation.accept": "Aceptar invitación",
   "invitation.accepted": "Listo. Ya puedes usar Tower.",
   "invitation.failed": "Esta invitación no se puede usar: ha caducado, ya se aceptó o se envió a otro correo.",
-  "invitation.continue": "Ir a Tower"
+  "invitation.continue": "Ir a Tower",
+  "home.signed_out.subtitle": "Entra para ver tus reservas y pedidos.",
+  "home.signed_out.new_here": "¿Aún no tienes cuenta? Créala en la siguiente pantalla con el correo en el que recibiste tu invitación."
 }

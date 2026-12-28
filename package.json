@@ -16,7 +16,7 @@
     "contracts:generate": "bun run --filter @tower/api openapi:export && bun run --filter @tower/contracts generate",
     "contracts:check": "bun run contracts:generate && git diff --exit-code -- packages/contracts",
     "tokens:generate": "bun run --filter @tower/design-tokens generate",
-    "tokens:check": "bun run tokens:generate && git diff --exit-code -- packages/design-tokens",
+    "tokens:check": "bun run tokens:generate && git diff --exit-code -- packages/design-tokens infra/keycloak/themes",
     "i18n:generate": "bun run --filter @tower/i18n generate",
     "i18n:check": "bun run i18n:generate && git diff --exit-code -- packages/i18n",
     "typecheck": "bun check ."

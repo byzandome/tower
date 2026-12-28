@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/byzandome/tower/compare/api-v0.7.0...api-v0.7.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* give the API the visitor's address through any proxy ([#63](https://github.com/byzandome/tower/issues/63)) ([4a3ec7f](https://github.com/byzandome/tower/commit/4a3ec7f3e09c116ddd68ba906589aa1acf55fae4))
+
 ## [0.7.0](https://github.com/byzandome/tower/compare/api-v0.6.0...api-v0.7.0) (2026-12-28)
 
 

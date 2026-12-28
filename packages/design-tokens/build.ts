@@ -11,6 +11,14 @@ const sd = new StyleDictionary({
         { destination: "tokens.css", format: "css/variables", options: { outputReferences: true } },
       ],
     },
+    // Keycloak serves its theme from its own folder, so it needs a copy of the variables.
+    keycloak: {
+      transformGroup: "css",
+      buildPath: "../../infra/keycloak/themes/tower/login/resources/css/",
+      files: [
+        { destination: "tokens.css", format: "css/variables", options: { outputReferences: true } },
+      ],
+    },
     ios: {
       transformGroup: "ios-swift",
       buildPath: "generated/swift/",
