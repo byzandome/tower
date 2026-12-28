@@ -46,4 +46,6 @@ El enlace funciona una sola vez y caduca en %3$s días.</string>
     <string name="invitation_accepted">Listo. Ya puedes usar Tower.</string>
     <string name="invitation_failed">Esta invitación no se puede usar: ha caducado, ya se aceptó o se envió a otro correo.</string>
     <string name="invitation_continue">Ir a Tower</string>
+    <string name="home_signed_out_subtitle">Entra para ver tus reservas y pedidos.</string>
+    <string name="home_signed_out_new_here">¿Aún no tienes cuenta? Créala en la siguiente pantalla con el correo en el que recibiste tu invitación.</string>
 </resources>

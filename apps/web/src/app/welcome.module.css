@@ -1,0 +1,111 @@
+/* The same wall and glass as infra/keycloak/themes/tower. */
+.wall {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  display: grid;
+  place-content: safe center;
+  grid-template-columns: minmax(0, 26rem);
+  padding: var(--size-space-6) var(--size-space-4);
+  background:
+    linear-gradient(
+      104deg,
+      transparent 56%,
+      #ffdfaa80 56.5% 63%,
+      transparent 63.5% 70%,
+      #ffdfaa66 70.5% 77%,
+      transparent 77.5%
+    ),
+    radial-gradient(90% 60% at 72% 0%, var(--color-wall-lit), transparent 70%),
+    linear-gradient(160deg, var(--color-haze), var(--color-wall) 48%, var(--color-sage) 120%);
+}
+
+.column {
+  display: grid;
+  gap: var(--size-space-5);
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  gap: var(--size-space-2);
+  margin: 0;
+  font-size: var(--size-text-l);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* The lit window: a placeholder until Tower has a logo. */
+.mark::before {
+  content: "";
+  width: 18px;
+  height: 26px;
+  border-radius: 5px 5px 2px 2px;
+  background:
+    linear-gradient(var(--color-lamp), var(--color-lamp)) 50% 35% / 8px 7px no-repeat,
+    var(--color-ink);
+}
+
+.card {
+  padding: var(--size-space-6) var(--size-space-5);
+  background: var(--glass-fill-strong);
+  backdrop-filter: blur(var(--glass-blur-m)) saturate(1.6);
+  border: 1px solid var(--glass-line);
+  border-top-color: var(--glass-edge);
+  border-radius: var(--size-radius-l);
+  box-shadow: 0 24px 56px -16px rgb(58 47 63 / 0.32);
+}
+
+.card h1 {
+  margin: 0;
+  font-size: var(--size-text-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.soft,
+.hint {
+  color: var(--color-ink-soft);
+  font-size: var(--size-text-s);
+}
+
+.soft {
+  margin: var(--size-space-2) 0 var(--size-space-5);
+}
+
+.hint {
+  margin: var(--size-space-5) 0 0;
+  text-align: center;
+}
+
+.alert {
+  padding: var(--size-space-3);
+  border-radius: var(--size-radius-s);
+  background: #b0463a1a;
+  color: #8f342b;
+  font-size: var(--size-text-s);
+}
+
+.card .button {
+  display: block;
+  padding: var(--size-space-3);
+  border-radius: var(--size-radius-pill);
+  background: var(--color-ink);
+  color: #fff8f0;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--color-lamp);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .card {
+    backdrop-filter: none;
+    background: #f7efe6;
+  }
+}

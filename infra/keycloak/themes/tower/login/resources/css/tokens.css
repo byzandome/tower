@@ -1,0 +1,42 @@
+/**
+ * Do not edit directly, this file was auto-generated.
+ */
+
+:root {
+  --color-wall: #eadfd6; /** Plaster in shade */
+  --color-wall-lit: #f6e3cc; /** Plaster in afternoon sun */
+  --color-haze: #d7d3e3;
+  --color-sage: #b9c8b3;
+  --color-ink: #3a2f3f;
+  --color-ink-soft: #6b5d70;
+  --color-ink-faint: #8f8294;
+  --color-lamp: #d98a2b; /** The lit window: used only for 'now' */
+  --color-moss: #4f7451; /** Confirmed */
+  --color-brick: #b0463a; /** Problem */
+  --glass-fill: rgba(255, 250, 244, 0.46);
+  --glass-fill-strong: rgba(255, 250, 244, 0.66);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-line: rgba(58, 47, 63, 0.08);
+  --glass-blur-s: 14px;
+  --glass-blur-m: 24px;
+  --glass-blur-l: 40px;
+  --size-text-xs: 12px;
+  --size-text-s: 14px;
+  --size-text-m: 16px;
+  --size-text-l: 20px;
+  --size-text-xl: 28px;
+  --size-text-2xl: 40px;
+  --size-space-1: 4px;
+  --size-space-2: 8px;
+  --size-space-3: 12px;
+  --size-space-4: 16px;
+  --size-space-5: 24px;
+  --size-space-6: 32px;
+  --size-space-7: 48px;
+  --size-radius-s: 10px; /** Radius grows with the size of the surface */
+  --size-radius-m: 18px;
+  --size-radius-l: 28px;
+  --size-radius-pill: 999px;
+  --motion-duration-fast: 0.12s;
+  --motion-duration-base: 0.32s;
+}

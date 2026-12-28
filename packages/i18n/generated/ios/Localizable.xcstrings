@@ -657,6 +657,38 @@
           }
         }
       }
+    },
+    "home.signed_out.subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to see your reservations and requests."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra para ver tus reservas y pedidos."
+          }
+        }
+      }
+    },
+    "home.signed_out.new_here": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New to Tower? Create your account on the next screen, with the email your invitation was sent to."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Aún no tienes cuenta? Créala en la siguiente pantalla con el correo en el que recibiste tu invitación."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
