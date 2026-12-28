@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/byzandome/tower/compare/api-v0.6.0...api-v0.7.0) (2026-12-28)
+
+
+### Features
+
+* **api:** report errors to Sentry-compatible tracking ([#57](https://github.com/byzandome/tower/issues/57)) ([c3d62cb](https://github.com/byzandome/tower/commit/c3d62cbc76c7e8f663c1c4dbd454b69c4e2bbede))
+
 ## [0.6.0](https://github.com/byzandome/tower/compare/api-v0.5.0...api-v0.6.0) (2026-12-28)
 
 
