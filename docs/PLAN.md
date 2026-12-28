@@ -48,7 +48,7 @@ For a real-estate company that leases most of its homes and has sold some, and f
 1. **Units, Unit Owners and Leases**: done, API and screens.
 2. **Documents and import**: the signed contract and other papers on a **Lease**, and loading Units, owners and leases from CSV.
 3. **Expenses and Invoices, recorded only**: done, API and screens (ADR 0023). Tower issues nothing and collects nothing.
-4. **Meters**: whoever lives in the Unit may connect its electricity and water, or type or upload readings, and enter their tariff to estimate next month's bill. It is their choice and their data: neither the Organization nor the Landlord sees it unless they share it. Check first what can be connected: Datadis for electricity (by CUPS, with the holder's authorisation); water depends on each supplier.
+4. **Meters**: whoever owns or leases the Unit uploads the hourly electricity file of Datadis or their distributor, or types readings of electricity and water, and enters their tariff to estimate next month's bill. Done, API and screens (ADR 0025). Still open: connecting to Datadis without files, regulated hourly prices (PVPC), and sharing consumption with someone.
 5. **Rent**: monthly receipts from each Lease, the yearly update, reminders, collection by SEPA direct debit or card, and issuing invoices. Before issuing any, settle what Verifactu and mandatory e-invoicing require, and from when, with a tax adviser.
 
 ### Phase 2

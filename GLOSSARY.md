@@ -124,6 +124,18 @@ _Avoid_: Bill, cost, charge
 The document a supplier issued for an **Expense**, with its number, day and VAT. Tower keeps it and issues none.
 _Avoid_: Receipt, bill
 
+**Meter**:
+The electricity or water of a **Unit** as one **Person** follows it, from the days they upload or the **Readings** they type. Only that Person sees it.
+_Avoid_: Supply, device, consumption record
+
+**Reading**:
+What a **Meter** showed at the start of a day.
+_Avoid_: Measurement, entry
+
+**Tariff**:
+The prices a **Person** copies from their supply contract, used to estimate the cost of next month.
+_Avoid_: Plan, rate, **Price** (what a building **Service** costs)
+
 ### Money
 
 **Price**:
