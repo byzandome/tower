@@ -43,7 +43,7 @@ export default async function BuildingPage({ params }: Props) {
     <div className={styles.stack}>
       <div className={styles.heading}>
         <p>
-          <Link className={styles.quiet} href={`/organizations/${organizationId}`}>
+          <Link className={styles.quiet} href={`/organizations/${organizationId}/buildings`}>
             {t("buildings.title")}
           </Link>
         </p>
@@ -61,9 +61,9 @@ export default async function BuildingPage({ params }: Props) {
           <p>
             <Link
               className={styles.quiet}
-              href={`/organizations/${organizationId}/buildings/${buildingId}/expenses`}
+              href={`/organizations/${organizationId}/expenses?buildingId=${buildingId}`}
             >
-              {t("expense.all")}
+              {t("expenses.title")}
             </Link>
           </p>
         )}

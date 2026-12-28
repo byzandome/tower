@@ -8,6 +8,8 @@
     "dev": "bun --env-file=../../.env run next dev --port 3003"
   },
   "dependencies": {
+    "@tanstack/react-table": "^9.3.8",
+    "@tanstack/react-virtual": "^3.15.4",
     "@tower/design-tokens": "workspace:*",
     "@tower/zone": "workspace:*",
     "next": "^16.5.3",
@@ -17,6 +19,7 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "typescript": "^7.0.2"
   }
 }

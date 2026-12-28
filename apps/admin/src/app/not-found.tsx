@@ -1,12 +1,10 @@
-import { localeOf, session, translator } from "@tower/zone";
-import { styles } from "@tower/zone/ui";
+import { Missing } from "../lib/missing.tsx";
+import { Plain } from "../lib/plain.tsx";
 
-export default async function NotFound() {
-  const t = translator(await localeOf(await session()));
+export default function NotFound() {
   return (
-    <div className={styles.group}>
-      <h1>{t("common.not_found.title")}</h1>
-      <p>{t("common.not_found.body")}</p>
-    </div>
+    <Plain>
+      <Missing />
+    </Plain>
   );
 }

@@ -1,1 +1,6 @@
 @import "@tower/zone/base.css";
+
+/* A tool for hours of work: flat and even, without the afternoon light of the client area. */
+body {
+  background: #f2eae2;
+}
