@@ -48,5 +48,9 @@ export type MemberRole = (typeof MEMBER_ROLES)[number];
 export const UNIT_KINDS = ["home", "office", "retail", "parking", "storage"] as const;
 export type UnitKind = (typeof UNIT_KINDS)[number];
 
+/** Worked out from the days of a Lease, not stored. */
+export const LEASE_STATES = ["upcoming", "in_force", "ended"] as const;
+export type LeaseState = (typeof LEASE_STATES)[number];
+
 export const LEASE_KINDS = ["primary_home", "seasonal", "commercial", "other"] as const;
 export type LeaseKind = (typeof LEASE_KINDS)[number];

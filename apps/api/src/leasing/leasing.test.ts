@@ -23,7 +23,7 @@ let poolId: string;
 
 interface Lease {
   id: string;
-  inForce: boolean;
+  state: string;
   landlord: { id: string } | null;
   lessee: { id: string; name: string };
   rentCents: number | null;
@@ -162,7 +162,7 @@ it("leases a home of the organization to a new lessee, who administers their acc
   const res = await lease(rented, { startsOn: day(-30), lessee }, admin);
   expect(res.statusCode).toBe(201);
   expect(res.json()).toMatchObject({
-    inForce: true,
+    state: "in_force",
     landlord: null,
     lessee: { name: "Tino (Residencial Sol, 1A)" },
     rentCents: 95_000,
@@ -218,7 +218,7 @@ it("lets only the owner lease a sold unit, and shows the staff nothing of it", a
   const res = await lease(sold, input, olga);
   expect(res.statusCode).toBe(201);
   // Past the agreed end, but nobody ended it.
-  expect(res.json()).toMatchObject({ inForce: true, rentCents: 120_000 });
+  expect(res.json()).toMatchObject({ state: "in_force", rentCents: 120_000 });
 
   const path = `${base()}/leases/${id(res)}`;
   expect((await c.get(path, admin)).statusCode).toBe(404);
@@ -260,7 +260,7 @@ it("reserves common areas for free, until the lease ends", async () => {
   expect((await end(day(1), tino)).statusCode).toBe(403);
   expect((await end(day(-60))).statusCode).toBe(400);
   // Until the last day has passed, the lessee is still in and the day can be corrected.
-  expect((await end(day(1))).json()).toMatchObject({ inForce: true, endedOn: day(1) });
+  expect((await end(day(1))).json()).toMatchObject({ state: "in_force", endedOn: day(1) });
   expect((await reserve("12")).statusCode).toBe(201);
   const leases = t.app.get(LeasesService);
   expect(await leases.closeEnded()).toBe(0);
@@ -294,7 +294,8 @@ it("moves a lease in force to the new owner and leaves the ended ones with the o
   expect(hers.map((l) => l.id)).not.toContain(id(first));
   expect((await c.get(`${base()}/leases/${id(first)}`, admin)).json()).toMatchObject({
     landlord: null,
-    inForce: false,
+    organization: { name: expect.any(String) },
+    state: "ended",
   });
 });
 
@@ -306,4 +307,27 @@ it("gives a person the units and leases of the accounts they administer", async 
   const body = file.json() as { units: { name: string }[]; leases: { as: string }[] };
   expect(body.units.map((u) => u.name).sort()).toEqual(["2B", "4D"]);
   expect(new Set(body.leases.map((l) => l.as))).toEqual(new Set(["landlord", "lessee"]));
+});
+
+it("sells to someone new by email, and lists where a person works", async () => {
+  const flat = await unit("5E");
+  const path = `${base()}/units/${flat}/owner`;
+  const sale = await c.put(path, { buyer: { name: "Olga", email: "nuria@example.com" } }, admin);
+  // Another Olga has an account already, so this one is numbered.
+  expect(sale.json()).toMatchObject({ ownerAccount: { name: "Olga 2", joined: false } });
+  const again = { email: "nuria@example.com" };
+  expect((await c.post(`${path}/invitations`, again, admin)).statusCode).toBe(201);
+  await c.accept("nuria@example.com", "Nuria");
+  const nuria = await c.signIn("nuria@example.com");
+  expect((await c.get("/me/units", nuria)).json()).toMatchObject([{ id: flat }]);
+  expect((await c.post(`${path}/invitations`, again, admin)).statusCode).toBe(409);
+  expect((await c.put(path, { ownerAccountId: null }, admin)).json()).toMatchObject({
+    ownerAccount: null,
+  });
+  expect((await c.get("/me/units", nuria)).json()).toEqual([]);
+
+  expect((await c.get("/me/organizations", concierge)).json()).toEqual([
+    { id: orgA.id, name: "alpha", permissions: ["units.view", "leases.view"] },
+  ]);
+  expect((await c.get("/me/organizations", nuria)).json()).toEqual([]);
 });

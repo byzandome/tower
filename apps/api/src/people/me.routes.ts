@@ -6,6 +6,11 @@ import type { PeopleService } from "./people.service.ts";
 export function meRoutes(people: PeopleService): Route[] {
   return [
     route({ method: "GET", path: "/me", handler: ({ session }) => people.me(session.user.id) }),
+    route({
+      method: "GET",
+      path: "/me/organizations",
+      handler: ({ session }) => people.organizations(session.user.id),
+    }),
     // Apps call this when the person changes the language, and adopt `locale` of `GET /me` at sign-in.
     route({
       method: "PUT",

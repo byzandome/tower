@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { LEASE_KINDS, UNIT_KINDS } from "../db/enums.ts";
+import { LEASE_KINDS, LEASE_STATES, UNIT_KINDS } from "../db/enums.ts";
 import { actor, type Route, route, strict } from "../http/router.ts";
-import { organizationParams, organizationParamsWith, queryBoolean, uuid } from "../http/schemas.ts";
+import { organizationParams, organizationParamsWith, uuid } from "../http/schemas.ts";
 import { isRealDay } from "../structure/time.ts";
 import type { LeasesService } from "./leases.service.ts";
 import type { UnitsService } from "./units.service.ts";
@@ -11,6 +11,8 @@ const day = z
   .refine(isRealDay, { message: "must be a real day, YYYY-MM-DD" })
   .meta({ example: "2027-01-31" });
 const cents = z.int().min(0).max(1_000_000_000);
+
+const person = strict({ name: z.string().trim().min(1).max(60), email: z.email() });
 
 const unitShape = {
   name: z.string().trim().min(1).max(60).meta({ example: "3º B" }),
@@ -37,7 +39,7 @@ const createLease = strict({
   ...terms,
   startsOn: day,
   lesseeAccountId: uuid.optional().meta({ description: "An existing client account" }),
-  lessee: strict({ name: z.string().trim().min(1).max(60), email: z.email() })
+  lessee: person
     .optional()
     .meta({ description: "A new lessee: gets an account and an invitation to administer it" }),
 });
@@ -88,11 +90,29 @@ export function leasingRoutes(units: UnitsService, leases: LeasesService): Route
       path: `${ORGANIZATION}/units/:unitId/owner`,
       permission: "units.manage",
       params: unitParams,
-      body: strict({
-        ownerAccountId: uuid.nullable().meta({ description: "Null is the organization itself" }),
-      }),
+      body: z.union([
+        strict({
+          ownerAccountId: uuid.nullable().meta({ description: "Null is the organization itself" }),
+        }),
+        strict({ buyer: person }).meta({
+          description: "Someone new: gets an account and an invitation",
+        }),
+      ]),
       handler: ({ params, body, session }) =>
-        units.setOwner(actor(params, session), params.unitId, body.ownerAccountId),
+        units.setOwner(
+          actor(params, session),
+          params.unitId,
+          "buyer" in body ? body.buyer : body.ownerAccountId,
+        ),
+    }),
+    route({
+      method: "POST",
+      path: `${ORGANIZATION}/units/:unitId/owner/invitations`,
+      permission: "units.manage",
+      params: unitParams,
+      body: strict({ email: z.email() }),
+      handler: ({ params, body, session }) =>
+        units.inviteOwner(actor(params, session), params.unitId, body.email),
     }),
     route({
       method: "GET",
@@ -143,7 +163,7 @@ export function leasingRoutes(units: UnitsService, leases: LeasesService): Route
       query: strict({
         buildingId: uuid.optional(),
         unitId: uuid.optional(),
-        inForce: queryBoolean.optional(),
+        state: z.enum(LEASE_STATES).optional(),
       }),
       handler: ({ params, query }) => leases.list(params.organizationId, query),
     }),

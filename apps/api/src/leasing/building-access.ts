@@ -39,3 +39,12 @@ export async function closeBuildingAccess(
     buildingId,
   }).deleteAndCount();
 }
+
+/** The wanted name or, when another account of the Organization has it, the same with a number. */
+export async function freeAccountName(tx: Tx, organizationId: string, wanted: string) {
+  const rows = await tx.orm.public.ClientAccounts.where({ organizationId }).select("name").all();
+  const names = new Set(rows.map((account) => account.name));
+  let name = wanted;
+  for (let n = 2; names.has(name); n++) name = `${wanted} ${n}`;
+  return name;
+}

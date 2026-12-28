@@ -15,5 +15,5 @@ The model is a real-estate company that owns residential buildings in Spain, lea
 - `ends_on` is the agreed end and changes nothing by itself, since a lease of a home usually renews itself. `ended_on` is the real last day.
 - Selling a Unit moves its Lease in force to the new owner. Leases that already ended stay with the old one.
 - Owning or leasing gives the account access to the Building's services, from the moment it is recorded. Access goes with the sale, or the day after a Lease ends, unless the account still has another Unit there. A company that should keep it is linked again by hand. Reservations already made are not cancelled.
-- A new **Lessee** gets their own Client Account and an **Invitation** that makes them its Account Owner. A private owner can only reuse accounts that already leased from them, so they cannot browse who else is in the building.
+- A new **Lessee** or buyer gets their own Client Account and an **Invitation** that makes them its Account Owner. A private owner can only reuse accounts that already leased from them, so they cannot browse who else is in the building.
 - The retention job does not purge Leases.

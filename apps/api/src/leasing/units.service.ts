@@ -1,5 +1,6 @@
 import { inject } from "@needle-di/core";
 import { or } from "@prisma/orm-postgres/orm-client";
+import { InvitationsService } from "../access/invitations.service.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import { localDay } from "../catalog/catalog.service.ts";
 import { type Database, mustExist, type Tx } from "../db/client.ts";
@@ -7,7 +8,8 @@ import type { UnitKind } from "../db/enums.ts";
 import { isUniqueViolation } from "../db/errors.ts";
 import { DB } from "../di.ts";
 import { BadRequestException, ConflictException, NotFoundException } from "../http/errors.ts";
-import { closeBuildingAccess, linkToBuilding } from "./building-access.ts";
+import { Logger } from "../http/logger.ts";
+import { closeBuildingAccess, freeAccountName, linkToBuilding } from "./building-access.ts";
 
 type Scope = { organizationId: string; actorId: string };
 
@@ -18,10 +20,16 @@ export interface UnitInput {
   cadastralReference?: string | null;
 }
 
+/** Who a Unit goes to: nobody (back to the Organization), an account, or someone new by email. */
+export type Buyer = string | null | { name: string; email: string };
+
 export class UnitsService {
+  private readonly logger = new Logger(UnitsService.name);
+
   constructor(
     private readonly db: Database = inject(DB),
     private readonly audit: AuditService = inject(AuditService),
+    private readonly invitations: InvitationsService = inject(InvitationsService),
   ) {}
 
   async create(scope: Scope, buildingId: string, input: UnitInput) {
@@ -65,10 +73,16 @@ export class UnitsService {
 
   async get(organizationId: string, unitId: string) {
     const unit = await this.db.orm.public.Units.where({ id: unitId, organizationId })
-      .include("ownerAccount", (r) => r.select("id", "name"))
+      .include("ownerAccount", (r) =>
+        r
+          .select("id", "name")
+          .include("clientAccountMembers", (r) => r.where({ role: "owner" }).select("id")),
+      )
       .first();
     if (!unit) throw new NotFoundException("Unit not found");
-    return unit;
+    if (!unit.ownerAccount) return { ...unit, ownerAccount: null };
+    const { clientAccountMembers, ...account } = unit.ownerAccount;
+    return { ...unit, ownerAccount: { ...account, joined: clientAccountMembers.length > 0 } };
   }
 
   /** The Units of every Client Account the Person is the Account Owner of. */
@@ -83,14 +97,14 @@ export class UnitsService {
   }
 
   /**
-   * Records a sale: `null` gives the Unit back to the Organization. A Lease in force goes on with
+   * Records a sale. A Lease in force goes on with
    * the new owner as its landlord, and the ones that already ended stay with the old one.
    */
-  async setOwner(scope: Scope, unitId: string, ownerAccountId: string | null, now = new Date()) {
+  async setOwner(scope: Scope, unitId: string, buyer: Buyer, now = new Date()) {
     await this.get(scope.organizationId, unitId);
-    if (ownerAccountId) {
+    if (typeof buyer === "string") {
       const account = await this.db.orm.public.ClientAccounts.where({
-        id: ownerAccountId,
+        id: buyer,
         organizationId: scope.organizationId,
       })
         .select("id")
@@ -99,6 +113,16 @@ export class UnitsService {
     }
     await this.db.transaction(async (tx) => {
       const unit = await tx.orm.public.Units.where({ id: unitId }).forUpdate().firstOrThrow();
+      const ownerAccountId =
+        buyer === null || typeof buyer === "string"
+          ? buyer
+          : (
+              await tx.orm.public.ClientAccounts.create({
+                organizationId: scope.organizationId,
+                name: await freeAccountName(tx, scope.organizationId, buyer.name.trim()),
+                kind: "residential_unit",
+              })
+            ).id;
       if (unit.ownerAccountId === ownerAccountId) return;
       const { timeZone } = await tx.orm.public.Buildings.whereUnique({ id: unit.buildingId })
         .select("timeZone")
@@ -123,7 +147,28 @@ export class UnitsService {
         to: ownerAccountId,
       });
     });
+    if (buyer !== null && typeof buyer !== "string") {
+      // The sale stands even if the mail fails: the Invitation can be sent again.
+      await this.inviteOwner(scope, unitId, buyer.email).catch((error: unknown) =>
+        this.logger.error(`Invitation of a unit owner failed: ${String(error)}`, error),
+      );
+    }
     return this.get(scope.organizationId, unitId);
+  }
+
+  /** Invites the owner to administer their account; again, if the first Invitation expired. */
+  async inviteOwner(scope: Scope, unitId: string, email: string) {
+    const { ownerAccount } = await this.get(scope.organizationId, unitId);
+    if (!ownerAccount) throw new BadRequestException("The unit belongs to the organization");
+    if (ownerAccount.joined)
+      throw new ConflictException("The owner already administers their account");
+    return this.invitations.inviteToClientAccount({
+      organizationId: scope.organizationId,
+      clientAccountId: ownerAccount.id,
+      email,
+      invitedBy: scope.actorId,
+      memberRole: "owner",
+    });
   }
 
   // ---- Helpers --------------------------------------------------------------------------

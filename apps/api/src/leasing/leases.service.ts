@@ -5,7 +5,7 @@ import type { Permission } from "../access/permissions.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import { localDay } from "../catalog/catalog.service.ts";
 import { type Database, mustExist, type Tx } from "../db/client.ts";
-import type { LeaseKind } from "../db/enums.ts";
+import type { LeaseKind, LeaseState } from "../db/enums.ts";
 import { isExclusionViolation, isUniqueViolation } from "../db/errors.ts";
 import { DB } from "../di.ts";
 import {
@@ -14,7 +14,8 @@ import {
   ForbiddenException,
   NotFoundException,
 } from "../http/errors.ts";
-import { closeBuildingAccess, linkToBuilding } from "./building-access.ts";
+import { Logger } from "../http/logger.ts";
+import { closeBuildingAccess, freeAccountName, linkToBuilding } from "./building-access.ts";
 import { ownedAccounts } from "./units.service.ts";
 
 type Scope = { organizationId: string; actorId: string };
@@ -34,7 +35,16 @@ export interface CreateLeaseInput extends LeaseTerms {
   lessee?: { name: string; email: string };
 }
 
+const stateOf = (lease: { startsOn: string; endedOn: string | null }, today: string): LeaseState =>
+  lease.endedOn !== null && lease.endedOn < today
+    ? "ended"
+    : lease.startsOn > today
+      ? "upcoming"
+      : "in_force";
+
 export class LeasesService {
+  private readonly logger = new Logger(LeasesService.name);
+
   constructor(
     private readonly db: Database = inject(DB),
     private readonly audit: AuditService = inject(AuditService),
@@ -69,7 +79,14 @@ export class LeasesService {
         (
           await tx.orm.public.ClientAccounts.create({
             organizationId: scope.organizationId,
-            name: await this.accountName(tx, scope, unit, input.lessee!.name.trim()),
+            // Staff see every account, so the one of a sold Unit does not say where they live.
+            name: await freeAccountName(
+              tx,
+              scope.organizationId,
+              unit.ownerAccountId
+                ? input.lessee!.name.trim()
+                : `${input.lessee!.name.trim()} (${unit.building!.name}, ${unit.name})`,
+            ),
             kind: input.kind === "commercial" ? "company" : "residential_unit",
           })
         ).id;
@@ -84,10 +101,13 @@ export class LeasesService {
       await linkToBuilding(tx, scope.organizationId, lesseeAccountId, unit.buildingId);
       await this.record(tx, scope, "lease.created", created, { unitId, lesseeAccountId });
       return created;
-    }, "That lessee already has an account for this unit: use lesseeAccountId");
+    });
 
     // After the commit: a mail that fails must not undo the Lease, and it can be sent again.
-    if (input.lessee) await this.inviteLessee(scope, lease.id, input.lessee.email);
+    if (input.lessee)
+      await this.inviteLessee(scope, lease.id, input.lessee.email).catch((error: unknown) =>
+        this.logger.error(`Invitation of a lessee failed: ${String(error)}`, error),
+      );
     return this.get(scope, lease.id);
   }
 
@@ -178,7 +198,7 @@ export class LeasesService {
   /** What staff see: the Leases of the Organization. What happens in a sold Unit is its owner's. */
   async list(
     organizationId: string,
-    filter: { buildingId?: string; unitId?: string; inForce?: boolean },
+    filter: { buildingId?: string; unitId?: string; state?: LeaseState },
     now = new Date(),
   ) {
     const rows = await this.detailed()
@@ -191,7 +211,7 @@ export class LeasesService {
       .all();
     return rows
       .map((row) => this.view(row, now))
-      .filter((lease) => filter.inForce === undefined || lease.inForce === filter.inForce);
+      .filter((lease) => !filter.state || lease.state === filter.state);
   }
 
   async get(scope: Scope, leaseId: string, now = new Date()) {
@@ -228,8 +248,13 @@ export class LeasesService {
     return this.db.orm.public.Leases.include("unit", (r) =>
       r.select("id", "name", "kind").include("building", (r) => r.select("id", "name", "timeZone")),
     )
+      .include("organization", (r) => r.select("id", "name"))
       .include("landlordAccount", (r) => r.select("id", "name"))
-      .include("lesseeAccount", (r) => r.select("id", "name"));
+      .include("lesseeAccount", (r) =>
+        r
+          .select("id", "name")
+          .include("clientAccountMembers", (r) => r.where({ role: "owner" }).select("id")),
+      );
   }
 
   private view(
@@ -238,46 +263,26 @@ export class LeasesService {
   ) {
     const { building, ...unit } = row.unit!;
     const { timeZone, ...place } = building!;
+    const { clientAccountMembers, ...lessee } = row.lesseeAccount!;
     const today = localDay(timeZone, now);
     return {
       id: row.id,
       organizationId: row.organizationId,
+      organization: row.organization!,
       unit: { ...unit, building: place },
       kind: row.kind,
       startsOn: row.startsOn,
       endsOn: row.endsOn,
       endedOn: row.endedOn,
-      inForce: row.startsOn <= today && (row.endedOn === null || row.endedOn >= today),
+      state: stateOf(row, today),
       /** `null` is the Organization itself. */
       landlord: row.landlordAccount,
-      lessee: row.lesseeAccount!,
+      /** `joined` says whether anyone accepted the Invitation to administer the account. */
+      lessee: { ...lessee, joined: clientAccountMembers.length > 0 },
       rentCents: row.rentCents,
       depositCents: row.depositCents,
       createdAt: row.createdAt,
     };
-  }
-
-  /**
-   * The name of a new lessee's account. Staff see every account, so the one of a sold Unit does
-   * not say where they live; a number tells apart two people with the same name.
-   */
-  private async accountName(
-    tx: Tx,
-    scope: Scope,
-    unit: { name: string; ownerAccountId: string | null; building: { name: string } | null },
-    lessee: string,
-  ) {
-    if (!unit.ownerAccountId) return `${lessee} (${unit.building!.name}, ${unit.name})`;
-    const names = new Set(
-      (
-        await tx.orm.public.ClientAccounts.where({ organizationId: scope.organizationId })
-          .select("name")
-          .all()
-      ).map((account) => account.name),
-    );
-    let name = lessee;
-    for (let n = 2; names.has(name); n++) name = `${lessee} ${n}`;
-    return name;
   }
 
   private terms(input: LeaseTerms) {
@@ -344,13 +349,14 @@ export class LeasesService {
     return Boolean(staff?.role!.permissions.includes(permission));
   }
 
-  private async write<T>(run: (tx: Tx) => Promise<T>, duplicateMessage = "Duplicate") {
+  private async write<T>(run: (tx: Tx) => Promise<T>) {
     try {
       return await this.db.transaction(run);
     } catch (error) {
       if (isExclusionViolation(error))
         throw new ConflictException("The unit already has a lease on those days");
-      if (isUniqueViolation(error)) throw new ConflictException(duplicateMessage);
+      if (isUniqueViolation(error))
+        throw new ConflictException("Another account just took that name; try again");
       throw error;
     }
   }
