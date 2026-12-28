@@ -50,8 +50,18 @@ export class CatalogService {
 
   // ---- Services -------------------------------------------------------------------------
 
-  async createService(scope: Scope, buildingId: string, input: ServiceInput) {
+  /** With its Resources, if they are given: both are created or neither is. */
+  async createService(
+    scope: Scope,
+    buildingId: string,
+    input: ServiceInput,
+    resources: { name: string; capacity: number }[] = [],
+  ) {
     this.checkService(input);
+    if (resources.length > 0 && !input.reservable)
+      throw new BadRequestException("Only reservable services have resources");
+    if (new Set(resources.map(({ name }) => name)).size !== resources.length)
+      throw new BadRequestException("Each resource name can appear once");
     const building = await this.db.orm.public.Buildings.where({
       id: buildingId,
       organizationId: scope.organizationId,
@@ -65,6 +75,20 @@ export class CatalogService {
         buildingId,
         ...this.serviceColumns(input),
       });
+      for (const resource of resources) {
+        const created = await tx.orm.public.Resources.create({
+          organizationId: scope.organizationId,
+          serviceId: service.id,
+          ...resource,
+        });
+        await this.audit.record(tx, {
+          organizationId: scope.organizationId,
+          actor: { kind: "person", personId: scope.actorId },
+          action: "resource.created",
+          subject: { type: "resource", id: created.id },
+          metadata: { serviceId: service.id },
+        });
+      }
       return { subject: service.id, result: service };
     });
   }
@@ -85,6 +109,9 @@ export class CatalogService {
   listServices(organizationId: string, buildingId?: string) {
     return this.db.orm.public.Services.where({ organizationId })
       .with((q) => buildingId && q.where({ buildingId }))
+      .include("resources", (r) =>
+        r.select("id", "name", "capacity", "active").orderBy((r) => r.name.asc()),
+      )
       .orderBy((r) => r.name.asc())
       .all();
   }

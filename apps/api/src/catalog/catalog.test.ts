@@ -102,6 +102,33 @@ it("validates what a service is", async () => {
   ).toBe(404);
 });
 
+it("creates a service together with its resources, or neither", async () => {
+  const roof = { buildingId, name: "Roof", requestable: false };
+  const twice = [
+    { name: "Grill", capacity: 1 },
+    { name: "Grill", capacity: 1 },
+  ];
+  expect(
+    (await c.post(base(), { ...roof, reservable: true, booking, resources: twice }, admin))
+      .statusCode,
+  ).toBe(400);
+  const items = { ...roof, reservable: false, requestable: true, resources: twice.slice(1) };
+  expect((await c.post(base(), items, admin)).statusCode).toBe(400);
+  const made = await c.post(
+    base(),
+    { ...roof, reservable: true, booking, resources: twice.slice(1) },
+    admin,
+  );
+  expect(made.statusCode).toBe(201);
+  const { id } = made.json() as { id: string };
+  const list = (await c.get(base(), admin)).json() as { id: string }[];
+  expect(list.find((service) => service.id === id)).toMatchObject({
+    resources: [{ name: "Grill", capacity: 1, active: true }],
+  });
+  await handle.db.orm.public.Resources.where({ serviceId: id }).deleteAndCount();
+  await handle.db.orm.public.Services.where({ id }).deleteAndCount();
+});
+
 it("keeps the catalog inside the Organization and behind permissions", async () => {
   expect((await c.get(base(), viewer)).statusCode).toBe(200);
   expect(

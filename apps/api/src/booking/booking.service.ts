@@ -13,9 +13,33 @@ import type { Env } from "../config/env.ts";
 import { type Database, json } from "../db/client.ts";
 import { isExclusionViolation, isUniqueViolation } from "../db/errors.ts";
 import { EARLY_ENTRY_MS, PASS_TTL_MS, signAccessPass, verifyAccessPass } from "./access-pass.ts";
-import { localParts } from "./local-time.ts";
+import { instantAt, localParts } from "./local-time.ts";
+import { bookableRange, type SlotRules, startsOf } from "./slots.ts";
 
 const MINUTE = 60_000;
+
+/** The booking rules of a Service, which are all there when it is reservable. */
+const rulesOf = (service: { [Rule in keyof SlotRules]: number | null }): SlotRules => ({
+  slotMinutes: service.slotMinutes!,
+  minSlots: service.minSlots!,
+  maxSlots: service.maxSlots!,
+  advanceDays: service.advanceDays!,
+  leadMinutes: service.leadMinutes!,
+  bufferMinutes: service.bufferMinutes!,
+});
+
+/** What cancelling at `now` gives back, by the tiers of the Service. */
+function refundOf(
+  reservation: { startsAt: Date; costCents: number },
+  tiers: { hoursBefore: number; refundPercent: number }[],
+  now: Date,
+) {
+  const hoursAhead = (reservation.startsAt.getTime() - now.getTime()) / 3_600_000;
+  const tier = tiers
+    .filter((t) => t.hoursBefore <= hoursAhead)
+    .sort((a, b) => b.hoursBefore - a.hoursBefore)[0];
+  return Math.floor((reservation.costCents * (tier?.refundPercent ?? 0)) / 100);
+}
 
 export interface BookInput {
   resourceId: string;
@@ -141,14 +165,10 @@ export class BookingService {
     if (reservation.status === "cancelled") throw new ConflictException("Already cancelled");
     if (reservation.startsAt <= now) throw new ConflictException("The reservation already started");
 
-    const hoursAhead = (reservation.startsAt.getTime() - now.getTime()) / 3_600_000;
     const tiers = await this.db.orm.public.CancellationTiers.where({
       serviceId: reservation.serviceId,
     }).all();
-    const tier = tiers
-      .filter((t) => t.hoursBefore <= hoursAhead)
-      .sort((a, b) => b.hoursBefore - a.hoursBefore)[0];
-    const refund = Math.floor((reservation.costCents * (tier?.refundPercent ?? 0)) / 100);
+    const refund = refundOf(reservation, tiers, now);
 
     return this.db.transaction(async (tx) => {
       // The conditional update makes a double cancel impossible under concurrency.
@@ -171,10 +191,171 @@ export class BookingService {
     });
   }
 
-  mine(personId: string) {
-    return this.db.orm.public.Reservations.where({ personId })
+  /** The person's Reservations. Those they can still cancel say what cancelling now gives back. */
+  async mine(personId: string, now = new Date()) {
+    const rows = await this.db.orm.public.Reservations.where({ personId })
+      .include("service", (r) =>
+        r
+          .select("id", "name")
+          .include("building", (r) => r.select("id", "name", "timeZone"))
+          .include("cancellationTiers", (r) => r.select("hoursBefore", "refundPercent")),
+      )
+      .include("resource", (r) => r.select("id", "name"))
+      .include("clientAccount", (r) => r.select("id", "name"))
       .orderBy((r) => r.startsAt.asc())
       .all();
+    return rows.map(({ service, ...reservation }) => {
+      const { cancellationTiers, ...rest } = service!;
+      const cancellable = reservation.status === "confirmed" && reservation.startsAt > now;
+      return {
+        ...reservation,
+        service: rest,
+        cancellable,
+        refundCents: cancellable ? refundOf(reservation, cancellationTiers, now) : null,
+      };
+    });
+  }
+
+  // ---- What there is to reserve -----------------------------------------------------------
+
+  /** The Services the person can reserve, each with the Client Accounts they can do it for. */
+  async reservable(personId: string) {
+    const memberships = await this.db.orm.public.ClientAccountMembers.where({ personId })
+      .include("clientAccount", (r) =>
+        r.select("id", "name").include("clientAccountBuildings", (r) => r.select("buildingId")),
+      )
+      .all();
+    const accounts = memberships.map((m) => m.clientAccount!);
+    const buildingIds = [
+      ...new Set(accounts.flatMap((a) => a.clientAccountBuildings.map((b) => b.buildingId))),
+    ];
+    if (buildingIds.length === 0) return [];
+    const services = await this.db.orm.public.Services.where({ reservable: true, active: true })
+      .where((r) => r.buildingId.in(buildingIds))
+      .include("building", (r) => r.select("id", "name", "timeZone"))
+      .include("resources", (r) =>
+        r
+          .where({ active: true })
+          .select("id", "name", "capacity")
+          .orderBy((r) => r.name.asc()),
+      )
+      .include("cancellationTiers", (r) =>
+        r.select("hoursBefore", "refundPercent").orderBy((r) => r.hoursBefore.desc()),
+      )
+      .include("serviceCustomFields", (r) =>
+        r.select("key", "label", "type", "required", "options").orderBy((r) => r.position.asc()),
+      )
+      .orderBy((r) => r.name.asc())
+      .all();
+    return services
+      .filter((service) => service.resources.length > 0)
+      .map((service) => ({
+        id: service.id,
+        organizationId: service.organizationId,
+        name: service.name,
+        description: service.description,
+        building: service.building!,
+        booking: { ...rulesOf(service), pricePerSlotCents: service.pricePerSlotCents! },
+        resources: service.resources,
+        cancellationPolicy: service.cancellationTiers,
+        customFields: service.serviceCustomFields,
+        clientAccounts: accounts
+          .filter((a) => a.clientAccountBuildings.some((b) => b.buildingId === service.buildingId))
+          .map(({ id, name }) => ({ id, name })),
+      }));
+  }
+
+  /**
+   * The free times of a Service on one day of its Building. Only a picture of this moment: `book`
+   * checks everything again.
+   */
+  async availability(
+    organizationId: string,
+    personId: string,
+    serviceId: string,
+    day: string,
+    now = new Date(),
+  ) {
+    const service = await this.db.orm.public.Services.where({
+      id: serviceId,
+      organizationId,
+      reservable: true,
+      active: true,
+    })
+      .include("building", (r) => r.select("timeZone"))
+      .include("resources", (r) =>
+        r
+          .where({ active: true })
+          .select("id", "name", "capacity")
+          .orderBy((r) => r.name.asc()),
+      )
+      .first();
+    // The same answer for a Service that is not there and one that is not for them.
+    if (!service || !(await this.canReserveIn(personId, service.buildingId)))
+      throw new ForbiddenException();
+    const { timeZone } = service.building!;
+    const rules = rulesOf(service);
+    const { first, last } = bookableRange(rules, now);
+    const range = {
+      day,
+      timeZone,
+      firstDay: localParts(timeZone, first).day,
+      lastDay: localParts(timeZone, last).day,
+    };
+
+    const open = await this.openingOf(service.buildingId, day);
+    if (!open) return { ...range, open: null, resources: [] };
+    const from = instantAt(timeZone, day, open.opensAt);
+    const to = instantAt(timeZone, day, open.closesAt);
+    const ids = service.resources.map(({ id }) => id);
+    const reach = new Date(to.getTime() + rules.bufferMinutes * MINUTE);
+    const taken = await this.db.orm.public.Reservations.where({ status: "confirmed" })
+      .where((r) => r.resourceId.in(ids))
+      .where((r) => and(r.startsAt.lt(reach), r.blockedUntil.gt(from)))
+      .select("resourceId", "startsAt", "blockedUntil", "seats")
+      .all();
+    return {
+      ...range,
+      open,
+      resources: service.resources.map((resource) => ({
+        ...resource,
+        starts: startsOf(
+          rules,
+          resource.capacity,
+          { from, to },
+          taken.filter((r) => r.resourceId === resource.id),
+          now,
+        ),
+      })),
+    };
+  }
+
+  /** One Reservation for Staff, with what was asked when reserving. */
+  async get(organizationId: string, reservationId: string, now = new Date()) {
+    const found = await this.db.orm.public.Reservations.where({ id: reservationId, organizationId })
+      .include("service", (r) =>
+        r
+          .select("id", "name")
+          .include("building", (r) => r.select("id", "name", "timeZone"))
+          .include("cancellationTiers", (r) => r.select("hoursBefore", "refundPercent"))
+          .include("serviceCustomFields", (r) =>
+            r.select("key", "label").orderBy((r) => r.position.asc()),
+          ),
+      )
+      .include("resource", (r) => r.select("id", "name"))
+      .include("clientAccount", (r) => r.select("id", "name"))
+      .include("person", (r) => r.select("id", "name", "email"))
+      .first();
+    if (!found) throw new NotFoundException("Reservation not found");
+    const { service, ...reservation } = found;
+    const { cancellationTiers, serviceCustomFields, ...rest } = service!;
+    const cancellable = reservation.status === "confirmed" && reservation.startsAt > now;
+    return {
+      ...reservation,
+      service: { ...rest, customFields: serviceCustomFields },
+      cancellable,
+      refundCents: cancellable ? refundOf(reservation, cancellationTiers, now) : null,
+    };
   }
 
   list(organizationId: string, range: { from?: Date; to?: Date; serviceId?: string }) {
@@ -277,20 +458,32 @@ export class BookingService {
     const endDay =
       to.time === "00:00" ? localParts(timeZone, new Date(end.getTime() - MINUTE)).day : to.day;
     if (from.day !== endDay) throw new BadRequestException("A reservation must fit within one day");
-    const closure = await this.db.orm.public.BuildingClosures.where({
-      buildingId,
-      day: from.day,
-    })
+    const hours = await this.openingOf(buildingId, from.day);
+    if (!hours) throw new BadRequestException("The building is closed that day");
+    const endTime = to.time === "00:00" ? "24:00" : to.time;
+    if (from.time < hours.opensAt || endTime > hours.closesAt)
+      throw new BadRequestException("The building is closed at that time");
+  }
+
+  /** When a Building opens and closes on a day of its calendar, as HH:MM; null if it does not. */
+  private async openingOf(buildingId: string, day: string) {
+    const closure = await this.db.orm.public.BuildingClosures.where({ buildingId, day })
       .select("id")
       .first();
-    if (closure) throw new BadRequestException("The building is closed that day");
+    if (closure) return null;
     const hours = await this.db.orm.public.BuildingOpeningHours.where({
       buildingId,
-      weekday: from.weekday,
+      weekday: new Date(`${day}T00:00:00Z`).getUTCDay(),
     }).first();
-    const endTime = to.time === "00:00" ? "24:00" : to.time;
-    if (!hours || from.time < hours.opensAt.slice(0, 5) || endTime > hours.closesAt.slice(0, 5))
-      throw new BadRequestException("The building is closed at that time");
+    return hours && { opensAt: hours.opensAt.slice(0, 5), closesAt: hours.closesAt.slice(0, 5) };
+  }
+
+  private async canReserveIn(personId: string, buildingId: string) {
+    const link = await this.db.orm.public.ClientAccountBuildings.where({ buildingId })
+      .where((r) => r.clientAccount.some((a) => a.clientAccountMembers.some({ personId })))
+      .select("buildingId")
+      .first();
+    return Boolean(link);
   }
 
   private async assertMember(organizationId: string, clientAccountId: string, personId: string) {

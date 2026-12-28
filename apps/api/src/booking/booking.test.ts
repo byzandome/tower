@@ -439,6 +439,143 @@ it("lists reservations for staff with the permission only", async () => {
   expect((await c.get("/me/reservations", ana.accessToken)).json()).not.toEqual([]);
 });
 
+it("tells each person what they can reserve, and for which account", async () => {
+  const services = (await c.get("/me/reservable-services", ana.accessToken)).json();
+  expect(services).toMatchObject([
+    {
+      id: serviceId,
+      organizationId: orgA.id,
+      name: "Meeting rooms",
+      building: { id: buildingId, name: "Torre", timeZone: "UTC" },
+      booking: { slotMinutes: 30, pricePerSlotCents: 2 },
+      resources: [
+        { id: hallId, name: "Hall", capacity: 10 },
+        { id: roomId, name: "Room A", capacity: 1 },
+      ],
+      cancellationPolicy: [{ hoursBefore: 24 }, { hoursBefore: 2 }],
+      customFields: [{ key: "attendees", required: true }],
+      clientAccounts: [{ id: acme, name: "Acme" }],
+    },
+  ]);
+  // Globex has no building, and working for the Organization is not living there.
+  expect((await c.get("/me/reservable-services", cy.accessToken)).json()).toEqual([]);
+  expect((await c.get("/me/reservable-services", admin)).json()).toEqual([]);
+});
+
+it("shows the free times of a day, and booking agrees with them", async () => {
+  type Availability = {
+    open: object | null;
+    resources: {
+      id: string;
+      starts: { startsAt: string; ends: { endsAt: string; seatsLeft: number }[] }[];
+    }[];
+  };
+  const url = (on: string) => `${base()}/services/${serviceId}/availability?day=${on}`;
+  const free = async (on: string) => (await c.get(url(on), ben.accessToken)).json() as Availability;
+  const startsAt = async (offset: number, hhmm: string) =>
+    (await free(day(offset))).resources
+      .find(({ id }) => id === roomId)!
+      .starts.find((s) => s.startsAt === at(offset, hhmm).toISOString())!;
+
+  expect(await free(day(2))).toMatchObject({
+    open: { opensAt: "08:00", closesAt: "20:00" },
+    timeZone: "UTC",
+  });
+  expect(
+    (await reserve(ana.accessToken, roomId, at(2, "15:00"), at(2, "16:00"), fields)).statusCode,
+  ).toBe(201);
+  // 14:00 to 14:30 leaves room for the buffer of ten minutes; until 15:00 it does not.
+  const before = await startsAt(2, "14:00");
+  expect(before.ends).toEqual([{ endsAt: at(2, "14:30").toISOString(), seatsLeft: 1 }]);
+  expect((await startsAt(2, "14:30")).ends).toEqual([]);
+  expect((await startsAt(2, "15:30")).ends).toEqual([]);
+  expect(
+    (await reserve(ben.accessToken, roomId, at(2, "14:30"), at(2, "15:00"), fields)).statusCode,
+  ).toBe(409);
+  expect(
+    (await reserve(ben.accessToken, roomId, at(2, "14:00"), at(2, "14:30"), fields)).statusCode,
+  ).toBe(201);
+
+  expect(await free(day(6))).toMatchObject({ open: null, resources: [] }); // the closure
+  expect((await free(day(30))).resources.every(({ starts }) => starts.length === 0)).toBe(true);
+  expect((await c.get(url("2027-02-30"), ben.accessToken)).statusCode).toBe(400);
+  for (const outsider of [cy.accessToken, adminB, admin])
+    expect((await c.get(url(day(2)), outsider)).statusCode).toBe(403);
+});
+
+it("says in my reservations what they are and what cancelling gives back", async () => {
+  const mine = (await c.get("/me/reservations", ana.accessToken)).json() as {
+    startsAt: string;
+    status: string;
+  }[];
+  const one = mine.find((r) => r.startsAt === at(2, "15:00").toISOString());
+  expect(one).toMatchObject({
+    service: { name: "Meeting rooms", building: { name: "Torre", timeZone: "UTC" } },
+    resource: { name: "Room A" },
+    clientAccount: { name: "Acme" },
+    cancellable: true,
+    refundCents: 4,
+  });
+  expect(mine.find((r) => r.status === "cancelled")).toMatchObject({
+    cancellable: false,
+    refundCents: null,
+  });
+});
+
+it("gives staff one reservation with what was asked, and nobody else", async () => {
+  const made = (
+    await reserve(ana.accessToken, roomId, at(2, "17:00"), at(2, "17:30"), fields)
+  ).json() as { id: string };
+  const url = `${base()}/reservations/${made.id}`;
+  expect((await c.get(url, admin)).json()).toMatchObject({
+    person: { name: "ana", email: "ana@example.com" },
+    clientAccount: { name: "Acme" },
+    service: { name: "Meeting rooms", customFields: [{ key: "attendees", label: "Attendees" }] },
+    fields: { attendees: 4 },
+    cancellable: true,
+    refundCents: 2,
+  });
+  expect((await c.get(url, ana.accessToken)).statusCode).toBe(403);
+  expect(
+    (await c.get(`/organizations/${orgB.id}/reservations/${made.id}`, adminB)).statusCode,
+  ).toBe(404);
+});
+
+it("finds, filters and adds up the reservations for the table of staff", async () => {
+  const table = async (query: string) => {
+    const res = await c.get(`${base()}/portfolio/reservations?${query}`, admin);
+    expect(res.statusCode).toBe(200);
+    return res.json() as {
+      total: number;
+      rows: { startsAt: string; state: string; person: string; costCents: number }[];
+      totals: { costCents: number };
+    };
+  };
+  const on = `from=${day(2)}&to=${day(2)}`;
+  const found = await table(`${on}&sort=startsAt`);
+  expect(found.rows).toMatchObject([
+    { person: "ben", startsAt: at(2, "14:00").toISOString().replace(".000", ""), costCents: 2 },
+    { person: "ana", resource: "Room A", building: "Torre", account: "Acme", costCents: 4 },
+    { person: "ana", costCents: 2 },
+  ]);
+  expect(found).toMatchObject({ total: 3, totals: { costCents: 8 } });
+  expect((await table(`${on}&q=BEN`)).total).toBe(1);
+  expect((await table(`${on}&state=past`)).total).toBe(0);
+  const cancelled = await table("state=cancelled");
+  expect(cancelled.total).toBeGreaterThan(0);
+  expect(cancelled.rows.every((row) => row.state === "cancelled")).toBe(true);
+  expect(
+    (await table(`serviceId=${serviceId}&buildingId=${buildingId}&limit=1`)).rows,
+  ).toHaveLength(1);
+
+  const url = `${base()}/portfolio/reservations`;
+  expect((await c.get(url, ana.accessToken)).statusCode).toBe(403);
+  expect((await c.get(url, adminB)).statusCode).toBe(403);
+  expect(
+    (await c.get(`/organizations/${orgB.id}/portfolio/reservations`, adminB)).json(),
+  ).toMatchObject({ total: 0 });
+});
+
 it("reads wall-clock time in the building's zone", () => {
   expect(localParts("America/Mexico_City", new Date("2026-12-21T05:30:00Z"))).toEqual({
     day: "2026-12-20",

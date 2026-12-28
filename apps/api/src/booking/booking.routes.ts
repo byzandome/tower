@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type Route, route, strict } from "../http/router.ts";
-import { isoDate, organizationParams, organizationParamsWith, uuid } from "../http/schemas.ts";
+import { day, isoDate, organizationParams, organizationParamsWith, uuid } from "../http/schemas.ts";
 import type { BookingService } from "./booking.service.ts";
 
 const book = strict({
@@ -40,6 +40,19 @@ export function bookingRoutes(booking: BookingService): Route[] {
     }),
     route({
       method: "GET",
+      path: "/me/reservable-services",
+      handler: ({ session }) => booking.reservable(session.user.id),
+    }),
+    route({
+      method: "GET",
+      path: `${BASE}/services/:serviceId/availability`,
+      params: organizationParamsWith("serviceId"),
+      query: strict({ day }),
+      handler: ({ params, query, session }) =>
+        booking.availability(params.organizationId, session.user.id, params.serviceId, query.day),
+    }),
+    route({
+      method: "GET",
       path: `${BASE}/reservations`,
       permission: "reservations.view",
       params: organizationParams,
@@ -54,6 +67,13 @@ export function bookingRoutes(booking: BookingService): Route[] {
           to: query.to ? new Date(query.to) : undefined,
           serviceId: query.serviceId,
         }),
+    }),
+    route({
+      method: "GET",
+      path: `${BASE}/reservations/:reservationId`,
+      permission: "reservations.view",
+      params: organizationParamsWith("reservationId"),
+      handler: ({ params }) => booking.get(params.organizationId, params.reservationId),
     }),
     route({
       method: "GET",

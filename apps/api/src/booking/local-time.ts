@@ -31,3 +31,15 @@ export function localParts(timeZone: string, instant: Date): LocalParts {
     time: `${parts.hour}:${parts.minute}`,
   };
 }
+
+/** The instant at which the clocks of a zone show this day and time (HH:MM). */
+export function instantAt(timeZone: string, day: string, time: string): Date {
+  const wanted = Date.parse(`${day}T${time}:00Z`);
+  let instant = wanted;
+  // The offset depends on the instant looked for, so a second pass settles the days it changes.
+  for (let pass = 0; pass < 2; pass++) {
+    const shown = localParts(timeZone, new Date(instant));
+    instant += wanted - Date.parse(`${shown.day}T${shown.time}:00Z`);
+  }
+  return new Date(instant);
+}

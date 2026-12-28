@@ -15,6 +15,8 @@ export default async function OrganizationLayout({ params, children }: Props) {
     ["units.view", `${home}/units`, t("units.title")],
     ["leases.view", `${home}/leases`, t("leases.title")],
     ["expenses.view", `${home}/expenses`, t("expenses.title")],
+    ["catalog.view", `${home}/areas`, t("areas.title")],
+    ["reservations.view", `${home}/reservations`, t("reservations.title")],
   ] as const;
   return (
     <div className={styles.frame}>
