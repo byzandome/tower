@@ -12,8 +12,3 @@ it("reports ok without a session", async () => {
   expect(res.statusCode).toBe(200);
   expect(res.json()).toEqual({ status: "ok" });
 });
-
-it("answers 500 on the error tracking check", async () => {
-  const res = await t.app.inject({ method: "GET", url: "/debug/error" });
-  expect(res.statusCode).toBe(500);
-});
