@@ -1727,7 +1727,50 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Expenses of the organization itself; all of them change, or none */
+                        expenseIds: string[];
+                        changes: {
+                            /** @enum {string} */
+                            kind?: "community_fee" | "property_tax" | "insurance" | "electricity" | "water" | "gas" | "repair" | "other";
+                            /**
+                             * @description The day of the invoice or receipt
+                             * @example 2027-01-31
+                             */
+                            issuedOn?: string;
+                            /**
+                             * @description Without it, the expense is pending
+                             * @example 2027-01-31
+                             */
+                            paidOn?: string | null;
+                            /** @description The whole amount in euro cents, VAT included */
+                            amountCents?: number;
+                            supplier?: string | null;
+                            invoiceNumber?: string | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         trace?: never;
     };
     "/organizations/{organizationId}/expenses/{expenseId}": {
@@ -1888,6 +1931,47 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/expenses/deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Expenses of the organization itself; all of them change, or none */
+                        expenseIds: string[];
+                    };
+                };
+            };
+            responses: {
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2451,6 +2535,251 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{organizationId}/portfolio/buildings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/portfolio/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    buildingId?: string;
+                    sort?: "issuedOn" | "-issuedOn" | "building" | "-building" | "kind" | "-kind" | "supplier" | "-supplier" | "amount" | "-amount";
+                    offset?: number;
+                    limit?: number;
+                    unitId?: string;
+                    kind?: "community_fee" | "property_tax" | "insurance" | "electricity" | "water" | "gas" | "repair" | "other";
+                    from?: string;
+                    to?: string;
+                    paid?: "true" | "false";
+                    borneBy?: "owner" | "lessee";
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/portfolio/expenses.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    buildingId?: string;
+                    sort?: "issuedOn" | "-issuedOn" | "building" | "-building" | "kind" | "-kind" | "supplier" | "-supplier" | "amount" | "-amount";
+                    offset?: number;
+                    limit?: number;
+                    unitId?: string;
+                    kind?: "community_fee" | "property_tax" | "insurance" | "electricity" | "water" | "gas" | "repair" | "other";
+                    from?: string;
+                    to?: string;
+                    paid?: "true" | "false";
+                    borneBy?: "owner" | "lessee";
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/portfolio/leases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    buildingId?: string;
+                    sort?: "lessee" | "-lessee" | "building" | "-building" | "startsOn" | "-startsOn" | "endsOn" | "-endsOn" | "rent" | "-rent";
+                    offset?: number;
+                    limit?: number;
+                    state?: "upcoming" | "in_force" | "ended";
+                    endsWithinDays?: number;
+                    joined?: "true" | "false";
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/portfolio/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/portfolio/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    buildingId?: string;
+                    sort?: "name" | "-name" | "building" | "-building" | "kind" | "-kind" | "person" | "-person" | "rent" | "-rent";
+                    offset?: number;
+                    limit?: number;
+                    kind?: "home" | "office" | "retail" | "parking" | "storage";
+                    state?: "leased" | "vacant" | "sold";
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organizations/{organizationId}/privacy-notice": {
         parameters: {
             query?: never;
@@ -2671,44 +3000,6 @@ export interface paths {
                 query: {
                     from: string;
                     to: string;
-                };
-                header?: never;
-                path: {
-                    organizationId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/organizations/{organizationId}/reports/expenses.csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query: {
-                    from: string;
-                    to: string;
-                    buildingId?: string;
                 };
                 header?: never;
                 path: {

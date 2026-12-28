@@ -22,6 +22,22 @@ const expense = {
     .meta({ description: "The lease whose lessee bears it, and can see it. Null is the owner" }),
 };
 
+const expenseIds = z
+  .array(uuid)
+  .min(1)
+  .max(1000)
+  .meta({ description: "Expenses of the organization itself; all of them change, or none" });
+
+const { kind, issuedOn, paidOn, amountCents, supplier, invoiceNumber } = expense;
+const changes = strict({
+  kind: kind.optional(),
+  issuedOn: issuedOn.optional(),
+  paidOn,
+  amountCents: amountCents.optional(),
+  supplier,
+  invoiceNumber,
+}).refine((changes) => Object.keys(changes).length > 0, { message: "must change something" });
+
 const EXPENSES = "/organizations/:organizationId/expenses";
 const expenseParams = organizationParamsWith("expenseId");
 
@@ -54,6 +70,26 @@ export function expensesRoutes(expenses: ExpensesService): Route[] {
         year: z.coerce.number().int().min(1900).max(2200).optional(),
       }),
       handler: ({ params, query }) => expenses.list(params.organizationId, query),
+    }),
+    route({
+      method: "PATCH",
+      path: EXPENSES,
+      permission: "expenses.manage",
+      status: 204,
+      params: organizationParams,
+      body: strict({ expenseIds, changes }),
+      handler: ({ params, body, session }) =>
+        expenses.change(actor(params, session), body.expenseIds, body.changes),
+    }),
+    route({
+      method: "POST",
+      path: `${EXPENSES}/deletions`,
+      permission: "expenses.manage",
+      status: 204,
+      params: organizationParams,
+      body: strict({ expenseIds }),
+      handler: ({ params, body, session }) =>
+        expenses.removeAll(actor(params, session), body.expenseIds),
     }),
     route({
       method: "GET",

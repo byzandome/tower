@@ -171,7 +171,7 @@ it("keeps the expenses of a sold unit between its owner and their lessee", async
   expect((await c.get(`${base()}/expenses/${hers}`, admin)).statusCode).toBe(404);
   expect((await download(hers, admin)).status).toBe(404);
   expect(ids(await c.get(`${base()}/expenses?unitId=${sold}`, admin))).toEqual([]);
-  const csv = await c.get(`${base()}/reports/expenses.csv?from=2026-01-01&to=2026-12-31`, reader);
+  const csv = await c.get(`${base()}/portfolio/expenses.csv?from=2026-01-01&to=2026-12-31`, reader);
   expect(csv.body).toContain("Residencial Sol,1A,electricity,Luz del Sur,F-2026/17");
   expect(csv.body).not.toContain("2B");
   const audit = (await handle.db.orm.public.AuditRecords.all()).filter((r) => r.subjectId === hers);
@@ -228,6 +228,52 @@ it("keeps the file of the invoice, for those who see the expense", async () => {
   expect(await handle.db.orm.public.ExpenseDocuments.where({ expenseId: expense }).all()).toEqual(
     [],
   );
+});
+
+it("changes and deletes several at once, all or none, and only the organization's", async () => {
+  const some = [
+    id(await add({ supplier: "Before" }, admin)),
+    id(await add({ unitId: flat, supplier: "Before" }, admin)),
+  ];
+  const hers = id(await add({ unitId: sold }, olga));
+  const change = (expenseIds: string[], changes: object, token = admin) =>
+    c.patch(`${base()}/expenses`, { expenseIds, changes }, token);
+  const read = async (expenseId: string, token = admin) =>
+    (await c.get(`${base()}/expenses/${expenseId}`, token)).json();
+
+  // Twice the same one is once, and what is not named stays.
+  const paid = await change([...some, some[0]!], { paidOn: "2026-04-02" });
+  expect(paid.statusCode).toBe(204);
+  for (const one of some)
+    expect(await read(one)).toMatchObject({
+      paidOn: "2026-04-02",
+      supplier: "Before",
+      vatCents: 2_100,
+    });
+  await change([some[0]!], { paidOn: null, supplier: " ", amountCents: 5_000 });
+  expect(await read(some[0]!)).toMatchObject({ paidOn: null, supplier: null, amountCents: 5_000 });
+
+  // Less than the VAT it includes.
+  expect((await change(some, { amountCents: 2_000 })).statusCode).toBe(400);
+  expect(await read(some[1]!)).toMatchObject({ amountCents: 12_100 });
+  for (const changes of [{}, { leaseId: flatLease }, { amountCents: null }])
+    expect((await change(some, changes)).statusCode).toBe(400);
+  expect((await change([], { paidOn: null })).statusCode).toBe(400);
+
+  const remove = (expenseIds: string[], token = admin) =>
+    c.post(`${base()}/expenses/deletions`, { expenseIds }, token);
+  expect((await change([...some, hers], { supplier: "After" })).statusCode).toBe(403);
+  expect((await remove([...some, hers])).statusCode).toBe(403);
+  for (const token of [reader, olga, tino]) {
+    expect((await change(some, { supplier: "After" }, token)).statusCode).toBe(403);
+    expect((await remove(some, token)).statusCode).toBe(403);
+  }
+  expect(await read(some[1]!)).toMatchObject({ supplier: "Before" });
+  expect(await read(hers, olga)).toMatchObject({ supplier: "Luz del Sur" });
+  expect((await remove(some)).statusCode).toBe(204);
+  for (const one of some)
+    expect((await c.get(`${base()}/expenses/${one}`, admin)).statusCode).toBe(404);
+  await c.del(`${base()}/expenses/${hers}`, olga);
 });
 
 it("exports the expenses of a person who asks for their data", async () => {

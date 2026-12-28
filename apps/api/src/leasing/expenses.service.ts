@@ -29,6 +29,18 @@ export interface ExpenseInput {
   leaseId?: string | null;
 }
 
+/** What Staff may change from the table. */
+export type ExpenseChanges = Partial<
+  Pick<ExpenseInput, "kind" | "issuedOn" | "paidOn" | "amountCents" | "supplier" | "invoiceNumber">
+>;
+
+interface LockedExpense {
+  id: string;
+  ownerAccountId: string | null;
+  amountCents: number;
+  vatCents: number | null;
+}
+
 /**
  * Expenses and the Invoices behind them, recorded only. Each belongs to whoever owned the Unit when
  * it was recorded, and a sale does not move it (ADR 0023).
@@ -96,6 +108,50 @@ export class ExpensesService {
     await this.db.transaction(async (tx) => {
       await tx.orm.public.Expenses.where({ id: expenseId }).deleteAndCount();
       await this.record(tx, scope, "expense.deleted", expense);
+    });
+  }
+
+  // ---- Several at once, from the table of Staff ---------------------------------------------
+
+  /** Changes the same columns of one or more Expenses of the Organization: all of them or none. */
+  async change(scope: Scope, expenseIds: string[], changes: ExpenseChanges) {
+    return this.each(scope, expenseIds, async (tx, expense) => {
+      const { supplier, invoiceNumber, ...rest } = changes;
+      const { amountCents = expense.amountCents } = rest;
+      this.checkAmounts({ amountCents, vatCents: expense.vatCents });
+      await tx.orm.public.Expenses.where({ id: expense.id }).updateFirst({
+        ...rest,
+        ...(supplier !== undefined && { supplier: supplier?.trim() || null }),
+        ...(invoiceNumber !== undefined && { invoiceNumber: invoiceNumber?.trim() || null }),
+      });
+      await this.record(tx, scope, "expense.updated", expense, { changed: Object.keys(changes) });
+    });
+  }
+
+  async removeAll(scope: Scope, expenseIds: string[]) {
+    return this.each(scope, expenseIds, async (tx, expense) => {
+      await tx.orm.public.Expenses.where({ id: expense.id }).deleteAndCount();
+      await this.record(tx, scope, "expense.deleted", expense);
+    });
+  }
+
+  /** Those of a private owner, like those that are not there, make the whole call fail. */
+  private each(
+    { organizationId }: Scope,
+    expenseIds: string[],
+    act: (tx: Tx, expense: LockedExpense) => Promise<void>,
+  ) {
+    const ids = [...new Set(expenseIds)];
+    return this.db.transaction(async (tx) => {
+      const found = await tx.orm.public.Expenses.where({ organizationId, ownerAccountId: null })
+        .where((r) => r.id.in(ids))
+        .select("id", "ownerAccountId", "amountCents", "vatCents")
+        // Always in the same order, so two calls over the same Expenses do not block each other.
+        .orderBy((r) => r.id.asc())
+        .forUpdate()
+        .all();
+      if (found.length !== ids.length) throw new ForbiddenException();
+      for (const expense of found) await act(tx, expense);
     });
   }
 
@@ -238,7 +294,7 @@ export class ExpensesService {
     };
   }
 
-  private checkAmounts(input: ExpenseInput) {
+  private checkAmounts(input: Pick<ExpenseInput, "amountCents" | "vatCents">) {
     if ((input.vatCents ?? 0) > input.amountCents)
       throw new BadRequestException("The VAT cannot be more than the amount, which includes it");
   }
