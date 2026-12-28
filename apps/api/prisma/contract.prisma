@@ -38,6 +38,7 @@ namespace public {
     clientAccounts      ClientAccounts[]
     expenses            Expenses[]
     leases              Leases[]
+    meters              Meters[]
     units               Units[]
     dataSubjectRequests DataSubjectRequests[]
     invitations         Invitations[]
@@ -96,6 +97,7 @@ namespace public {
     invitations                        Invitations[]
     memberships                        Memberships[]
     messages                           Messages[]
+    meters                             Meters[]
     newsPosts                          NewsPosts[]
     notificationPreferences            NotificationPreferences?
     notifications                      Notifications[]
@@ -374,6 +376,7 @@ namespace public {
     createdAt          DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
     expenses           Expenses[]
     leases             Leases[]
+    meters             Meters[]
     building           Buildings              @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "units_building_fk", index: false)
     floor              Floors?                @relation(fields: [floorId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "units_floor_fk", index: false)
     organization       Organizations          @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "units_organization_id_organizations_id_fk", index: "units_organizationId_cadastralReference_unique")
@@ -457,6 +460,47 @@ namespace public {
     expense     Expenses               @relation(fields: [expenseId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "expense_documents_expense_id_expenses_id_fk", index: false)
 
     @@map("expense_documents")
+  }
+
+  model Meters {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    unitId         Uuid                   @map("unit_id")
+    personId       Uuid                   @map("person_id")
+    kind           pg.enum(MeterKind)
+    tariff         Json(storage: jsonb)?
+    createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    hours          MeterHours[]
+    readings       MeterReadings[]
+    organization   Organizations          @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "meters_organization_id_organizations_id_fk", index: false)
+    person         People                 @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "meters_person_id_people_id_fk", index: false)
+    unit           Units                  @relation(fields: [unitId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "meters_unit_fk", index: false)
+
+    @@unique([personId, unitId, kind], map: "meters_personId_unitId_kind_unique")
+    @@index([unitId], map: "meters_unit_id_index")
+    @@map("meters")
+  }
+
+  model MeterReadings {
+    meterId Uuid   @map("meter_id")
+    day     Date
+    amount  Int
+    meter   Meters @relation(fields: [meterId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "meter_readings_meter_id_meters_id_fk", index: false)
+
+    @@id([meterId, day], map: "meter_readings_meter_id_day_pk")
+    @@check(expression: sql`amount >= 0`, name: "meter_readings_amount")
+    @@map("meter_readings")
+  }
+
+  model MeterHours {
+    meterId Uuid   @map("meter_id")
+    day     Date
+    amounts Int[]
+    meter   Meters @relation(fields: [meterId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "meter_hours_meter_id_meters_id_fk", index: false)
+
+    @@id([meterId, day], map: "meter_hours_meter_id_day_pk")
+    @@check(expression: sql`cardinality(amounts) = 24`, name: "meter_hours_whole_day")
+    @@map("meter_hours")
   }
 
   model FulfillmentTeamMembers {
@@ -806,6 +850,13 @@ namespace public {
     residential_unit = "residential_unit"
 
     @@map("client_account_kind")
+  }
+
+  native_enum MeterKind {
+    electricity = "electricity"
+    water = "water"
+
+    @@map("meter_kind")
   }
 
   native_enum CustomFieldType {

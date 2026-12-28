@@ -66,3 +66,6 @@ export const EXPENSE_KINDS = [
   "other",
 ] as const;
 export type ExpenseKind = (typeof EXPENSE_KINDS)[number];
+
+export const METER_KINDS = ["electricity", "water"] as const;
+export type MeterKind = (typeof METER_KINDS)[number];

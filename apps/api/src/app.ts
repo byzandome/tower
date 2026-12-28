@@ -38,6 +38,8 @@ import { leasingRoutes } from "./leasing/leasing.routes.ts";
 import { UnitsService } from "./leasing/units.service.ts";
 import { createMailer, type Mailer } from "./mail/mailer.ts";
 import { Messages } from "./messages/messages.ts";
+import { metersRoutes } from "./metering/meters.routes.ts";
+import { MetersService } from "./metering/meters.service.ts";
 import { notificationsRoutes } from "./notifications/notifications.routes.ts";
 import { NotificationsService } from "./notifications/notifications.service.ts";
 import { LoggingPushProvider, type PushProvider } from "./notifications/push-provider.ts";
@@ -134,6 +136,7 @@ export function createApp({ env, mailer }: AppOptions): App {
     UnitsService,
     LeasesService,
     ExpensesService,
+    MetersService,
     PortfolioService,
     CatalogService,
     BookingService,
@@ -174,6 +177,7 @@ export function createApp({ env, mailer }: AppOptions): App {
     ...clientAccountsRoutes(get(ClientAccountsService)),
     ...leasingRoutes(get(UnitsService), get(LeasesService)),
     ...expensesRoutes(get(ExpensesService)),
+    ...metersRoutes(get(MetersService)),
     ...portfolioRoutes(get(PortfolioService)),
     ...catalogRoutes(get(CatalogService)),
     ...bookingRoutes(get(BookingService)),

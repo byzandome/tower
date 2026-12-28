@@ -67,29 +67,34 @@ export class DataSubjectRequestsService {
       throw new BadRequestException("Only access and export requests produce a data file");
     const personId = request.personId;
     const person = await this.db.orm.public.People.whereUnique({ id: personId }).firstOrThrow();
-    const [staffRows, accountRows, consentRows, filed, activity, filedAccess] = await Promise.all([
-      this.db.orm.public.Memberships.where({ organizationId, personId })
-        .select("createdAt")
-        .include("role", (r) => r.select("name"))
-        .all(),
-      this.db.orm.public.ClientAccountMembers.where({ organizationId, personId })
-        .select("role", "createdAt", "clientAccountId")
-        .include("clientAccount", (r) => r.select("name"))
-        .all(),
-      this.db.orm.public.Consents.where({ organizationId, personId })
-        .select("acceptedAt")
-        .include("privacyNotice", (r) => r.select("version"))
-        .all(),
-      this.db.orm.public.DataSubjectRequests.where({ organizationId, personId })
-        .select("type", "status", "createdAt")
-        .all(),
-      this.db.orm.public.AuditRecords.where({ organizationId, actorPersonId: personId })
-        .select("action", "occurredAt")
-        .all(),
-      this.db.orm.public.AccessRequests.where({ organizationId, email: person.email })
-        .select("createdAt", "status")
-        .all(),
-    ]);
+    const [staffRows, accountRows, consentRows, filed, activity, filedAccess, meters] =
+      await Promise.all([
+        this.db.orm.public.Memberships.where({ organizationId, personId })
+          .select("createdAt")
+          .include("role", (r) => r.select("name"))
+          .all(),
+        this.db.orm.public.ClientAccountMembers.where({ organizationId, personId })
+          .select("role", "createdAt", "clientAccountId")
+          .include("clientAccount", (r) => r.select("name"))
+          .all(),
+        this.db.orm.public.Consents.where({ organizationId, personId })
+          .select("acceptedAt")
+          .include("privacyNotice", (r) => r.select("version"))
+          .all(),
+        this.db.orm.public.DataSubjectRequests.where({ organizationId, personId })
+          .select("type", "status", "createdAt")
+          .all(),
+        this.db.orm.public.AuditRecords.where({ organizationId, actorPersonId: personId })
+          .select("action", "occurredAt")
+          .all(),
+        this.db.orm.public.AccessRequests.where({ organizationId, email: person.email })
+          .select("createdAt", "status")
+          .all(),
+        this.db.orm.public.Meters.where({ organizationId, personId })
+          .select("kind", "createdAt")
+          .include("unit", (r) => r.select("name"))
+          .all(),
+      ]);
     // Only the Account Owner is a party to the Leases of an account; other Members are not.
     const owned = accountRows.filter((m) => m.role === "owner").map((m) => m.clientAccountId);
     const [unitRows, leaseRows, expenseRows] =
@@ -164,6 +169,13 @@ export class DataSubjectRequestsService {
         amountCents: e.amountCents,
         vatCents: e.vatCents,
         document: e.document?.name ?? null,
+      })),
+      // Staff produce this file and may not see consumption (ADR 0025): the Person downloads theirs.
+      meters: meters.map((m) => ({
+        unit: m.unit!.name,
+        kind: m.kind,
+        since: m.createdAt,
+        data: "Only the person can see it, and downloads it from their meters in Tower",
       })),
       consents: given,
       accessRequests: filedAccess,
@@ -263,6 +275,7 @@ export class DataSubjectRequestsService {
 
     await tx.orm.public.Memberships.where({ organizationId, personId }).deleteAndCount();
     await tx.orm.public.ClientAccountMembers.where({ organizationId, personId }).deleteAndCount();
+    await tx.orm.public.Meters.where({ organizationId, personId }).deleteAndCount();
 
     // Still tied to another Organization: leave the identity alone.
     const otherStaff = await tx.orm.public.Memberships.where({ personId }).select("id").first();

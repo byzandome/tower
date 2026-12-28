@@ -11,8 +11,8 @@ const SIGNATURES = {
 
 export const DOCUMENT_TYPES = Object.keys(SIGNATURES) as (keyof typeof SIGNATURES)[];
 
-/** Reads the uploaded file, and stops as soon as it is too big. */
-export async function readDocument(request: Request) {
+/** Reads an uploaded file, and stops as soon as it is too big. */
+export async function readUpload(request: Request) {
   const chunks: Uint8Array[] = [];
   let size = 0;
   for await (const chunk of request.body ?? []) {
@@ -20,7 +20,11 @@ export async function readDocument(request: Request) {
     if (size > MAX_DOCUMENT_BYTES) throw new HttpException("The file must be 10 MB or less", 413);
     chunks.push(chunk);
   }
-  const content = new Uint8Array(Buffer.concat(chunks));
+  return new Uint8Array(Buffer.concat(chunks));
+}
+
+export async function readDocument(request: Request) {
+  const content = await readUpload(request);
   // What the bytes say, not what the client says: this file is served to other people.
   const contentType = DOCUMENT_TYPES.find((type) =>
     SIGNATURES[type].every((byte, i) => content[i] === byte),
