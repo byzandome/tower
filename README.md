@@ -13,7 +13,7 @@ apps/web        Next.js, client-facing
 apps/admin      Next.js, administrators and staff
 apps/ios        SwiftUI
 apps/android    Jetpack Compose
-packages/       contracts, design tokens, i18n catalog, zone (shared by web and admin), config
+packages/       contracts, design tokens, i18n catalog, zone (shared by web and admin)
 infra/keycloak  the realm that signs people in
 ```
 
@@ -21,14 +21,15 @@ Only what [docs/PLAN.md](./docs/PLAN.md) has reached exists so far.
 
 ## Getting started
 
-Tools are pinned in `mise.toml`; nothing is installed globally. Docker is required for local services.
+You need git, [mise](https://mise.jdx.dev) (with its shell activation) and Docker. Every other tool is pinned in `mise.toml`; nothing is installed globally. Ports 1025, 3000 to 3003, 5432, 8025 and 8080 must be free.
 
 ```sh
+git clone https://github.com/byzandome/tower.git && cd tower
+mise trust
 mise install
-mise run setup
 bun install
 cp .env.example .env
-mise run dev:up      # postgres, mailpit, Keycloak with Tower's realm, S3-compatible storage
+mise run dev:up      # postgres, mailpit, Keycloak with Tower's realm
 bun run --filter @tower/api db:migrate
 mise run dev         # http://localhost:3001
 ```
@@ -49,6 +50,8 @@ curl localhost:3000/me -H "Authorization: Bearer $TOKEN"
 ```
 
 If your `.env` is from before the shell existed, copy the new variables from `.env.example`.
+
+The tools for the coding-agent skills of this repository are optional and not installed by these steps (see [CONTRIBUTING.md](./CONTRIBUTING.md#setup)).
 
 Other tasks: `mise run dev:down`, `mise run dev:reset` (also deletes data), `mise run lint`, `mise run format`, `mise run test`.
 

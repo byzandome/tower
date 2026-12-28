@@ -1,7 +1,10 @@
-# External tools cloned by `mise run setup` (see mise.toml)
+# External tools cloned by `mise -E agents run setup` (see mise.agents.toml)
 .tools/
 .venv/
 uml-viewer-log.txt
+
+# Which optional mise files this machine loads (mise.agents.toml)
+.miserc.toml
 
 # Local-only Claude Code settings
 .claude/settings.local.json

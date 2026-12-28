@@ -16,5 +16,5 @@ Tower ran on Node with pnpm, a NestJS + Fastify API compiled by `tsc`, vitest wi
 
 - The generated OpenAPI document changed in form (schemas are inline, there are no `operationId`s or tags, and no named `components`); the 106 operations are the same.
 - Request validation is stricter in one way and looser in none: unknown keys are still rejected, and a malformed id is now a 400 before the permission lookup instead of a database error.
-- Better Auth runs on Bun, covered by the API tests. Its CLI generated a different schema under `bun --bun`, which was the only reason to keep Node in the toolchain; [ADR 0017](./0017-prisma-replaces-drizzle.md) removes the CLI, and Node stays in `mise.toml` only for `agent-browser`.
+- Better Auth runs on Bun, covered by the API tests. Its CLI generated a different schema under `bun --bun`, which was the only reason to keep Node in the toolchain; [ADR 0017](./0017-prisma-replaces-drizzle.md) removes the CLI, and Node stays in `mise.toml` for Next.js.
 - Production deployment is still undecided; `apps/api/Dockerfile` is a starting point (build from the repository root).
