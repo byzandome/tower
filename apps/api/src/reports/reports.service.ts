@@ -3,7 +3,7 @@ import { and } from "@prisma/orm-postgres/orm-client";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
 import { BadRequestException } from "../http/errors.ts";
-import { type Cell, toCsv } from "./csv.ts";
+import { type Cell, euros, toCsv } from "./csv.ts";
 
 const DAY = 86_400_000;
 const ROW_LIMIT = 50_000;
@@ -17,9 +17,6 @@ const minutes = (time: string) => {
   const [h, m] = time.split(":").map(Number);
   return h! * 60 + m!;
 };
-
-/** Cents as euros with two decimals, for a spreadsheet. */
-const euros = (cents: number) => (cents / 100).toFixed(2);
 
 export class ReportsService {
   constructor(private readonly db: Database = inject(DB)) {}
@@ -288,53 +285,6 @@ export class ReportsService {
         euros(r.costCents),
         euros(r.refundedCents ?? 0),
         euros(r.costCents - (r.refundedCents ?? 0)),
-      ]),
-    );
-  }
-
-  /** The Expenses of the Organization by the day of their Invoice, never those of private owners. */
-  async expensesCsv(
-    organizationId: string,
-    { from, to, buildingId }: { from: string; to: string; buildingId?: string },
-  ) {
-    if (from > to) throw new BadRequestException("`from` must not be after `to`");
-    const rows = await this.db.orm.public.Expenses.where({ organizationId, ownerAccountId: null })
-      .where((r) => and(r.issuedOn.gte(from), r.issuedOn.lte(to)))
-      .with((q) => buildingId && q.where({ buildingId }))
-      .include("building", (r) => r.select("name"))
-      .include("unit", (r) => r.select("name"))
-      .include("lease", (r) => r.include("lesseeAccount", (r) => r.select("name")))
-      .orderBy([(r) => r.issuedOn.asc(), (r) => r.createdAt.asc()])
-      .limit(ROW_LIMIT)
-      .all();
-    return toCsv(
-      [
-        "id",
-        "issued_on",
-        "building",
-        "unit",
-        "kind",
-        "supplier",
-        "invoice_number",
-        "description",
-        "amount_eur",
-        "vat_eur",
-        "paid_on",
-        "borne_by_lessee",
-      ],
-      rows.map((r) => [
-        r.id,
-        r.issuedOn,
-        r.building!.name,
-        r.unit?.name ?? null,
-        r.kind,
-        r.supplier,
-        r.invoiceNumber,
-        r.description,
-        euros(r.amountCents),
-        r.vatCents === null ? null : euros(r.vatCents),
-        r.paidOn,
-        r.lease?.lesseeAccount!.name ?? null,
       ]),
     );
   }

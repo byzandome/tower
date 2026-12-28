@@ -13,3 +13,6 @@ export function toCsv(headers: string[], rows: Cell[][]): string {
   };
   return [headers, ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }
+
+/** Cents as euros with two decimals, for a spreadsheet. */
+export const euros = (cents: number) => (cents / 100).toFixed(2);

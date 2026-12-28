@@ -45,6 +45,8 @@ import { RemindersService } from "./notifications/reminders.service.ts";
 import { RequestNotifier } from "./notifications/request-notifier.ts";
 import { meRoutes } from "./people/me.routes.ts";
 import { PeopleService } from "./people/people.service.ts";
+import { portfolioRoutes } from "./portfolio/portfolio.routes.ts";
+import { PortfolioService } from "./portfolio/portfolio.service.ts";
 import { RateLimiter } from "./rate-limit/rate-limiter.ts";
 import { reportsRoutes } from "./reports/reports.routes.ts";
 import { ReportsService } from "./reports/reports.service.ts";
@@ -132,6 +134,7 @@ export function createApp({ env, mailer }: AppOptions): App {
     UnitsService,
     LeasesService,
     ExpensesService,
+    PortfolioService,
     CatalogService,
     BookingService,
     RequestsService,
@@ -171,6 +174,7 @@ export function createApp({ env, mailer }: AppOptions): App {
     ...clientAccountsRoutes(get(ClientAccountsService)),
     ...leasingRoutes(get(UnitsService), get(LeasesService)),
     ...expensesRoutes(get(ExpensesService)),
+    ...portfolioRoutes(get(PortfolioService)),
     ...catalogRoutes(get(CatalogService)),
     ...bookingRoutes(get(BookingService)),
     ...requestsRoutes(get(RequestsService), events),
