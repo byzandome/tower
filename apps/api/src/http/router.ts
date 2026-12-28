@@ -115,7 +115,7 @@ function failure(error: unknown, headers: Record<string, string>) {
     const message = error.issues.map((i) => `${i.path.join(".") || "request"} ${i.message}`);
     return json(400, { statusCode: 400, message, error: "Bad Request" }, headers);
   }
-  logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+  logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error), error);
   return json(500, { statusCode: 500, message: "Internal server error" }, headers);
 }
 
@@ -178,7 +178,7 @@ export function createFetch(routes: Route[], deps: RouterDeps) {
         );
       } catch (error) {
         // A broken counter must not take the endpoint down with it.
-        logger.error(`rate limiter failed: ${String(error)}`);
+        logger.error(`rate limiter failed: ${String(error)}`, error);
         continue;
       }
       if (!verdict.allowed) {
