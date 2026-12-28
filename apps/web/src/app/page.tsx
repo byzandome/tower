@@ -1,7 +1,8 @@
 import { load, localeOf, session, translator } from "@tower/zone";
-import { formatEuros, type Lease, styles, type Unit, Window } from "@tower/zone/ui";
+import { formatEuros, formatWhen, type Lease, styles, type Unit, Window } from "@tower/zone/ui";
 import Link from "next/link";
 import type { Meter } from "../lib/meters.tsx";
+import { isAhead, type ReservableService, type Reservation } from "../lib/reservations.tsx";
 import { Welcome } from "./welcome.tsx";
 
 type Props = { searchParams: Promise<{ sign_in?: string }> };
@@ -15,11 +16,14 @@ export default async function Home({ searchParams }: Props) {
     return <Welcome t={t} failed={(await searchParams).sign_in === "failed"} />;
   if (current.state === "no-person") return <p>{t("session.no_person")}</p>;
 
-  const [leases, units, meters] = await Promise.all([
+  const [leases, units, meters, reservations, services] = await Promise.all([
     load<Lease[]>("/me/leases", "/"),
     load<(Unit & { building: { name: string } })[]>("/me/units", "/"),
     load<Meter[]>("/me/meters", "/"),
+    load<Reservation[]>("/me/reservations", "/"),
+    load<ReservableService[]>("/me/reservable-services", "/"),
   ]);
+  const booked = reservations.filter((reservation) => isAhead(reservation));
   const rented = leases.filter((lease) => lease.as === "lessee" && lease.state !== "ended");
   const held = new Set([...rented.map(({ unit }) => unit.id), ...units.map(({ id }) => id)]);
   const left = new Map(
@@ -76,6 +80,27 @@ export default async function Home({ searchParams }: Props) {
                 );
               })}
             </ul>
+          </section>
+        )}
+        {(services.length > 0 || booked.length > 0) && (
+          <section className={styles.panel}>
+            <h2>{t("reservations.title")}</h2>
+            {booked.length === 0 ? (
+              <p>{t("reservations.none")}</p>
+            ) : (
+              <ul className={styles.list}>
+                {booked.slice(0, 3).map(({ id, service, startsAt, endsAt }) => (
+                  <li key={id} className={styles.row}>
+                    <span>
+                      <strong>{service.name}</strong>
+                      <br />
+                      {formatWhen(t, locale, service.building.timeZone, startsAt, endsAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link href="/reservations">{t("home.reservations.open")}</Link>
           </section>
         )}
         {left.size > 0 && (

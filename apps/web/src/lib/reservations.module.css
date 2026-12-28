@@ -1,0 +1,145 @@
+.reservation {
+  display: grid;
+  gap: var(--size-space-3);
+  padding: var(--size-space-4) 0;
+}
+
+.gone {
+  text-decoration: line-through;
+}
+
+.rules {
+  margin: 0;
+  padding: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--size-text-s);
+  list-style: none;
+}
+
+/* ---- Choosing the day ---- */
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--size-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  display: grid;
+  justify-items: center;
+  min-height: 44px;
+  padding: var(--size-space-2) 0;
+  border-radius: var(--size-radius-s);
+  font-size: var(--size-text-s);
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.day strong {
+  font-size: var(--size-text-l);
+  font-variant-numeric: tabular-nums;
+}
+
+.day:hover {
+  background: var(--glass-fill-strong);
+}
+
+.day[aria-current] {
+  background: var(--color-ink);
+  color: #fff8f0;
+}
+
+.turn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--size-space-3) var(--size-space-5);
+}
+
+.turn nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-space-2) var(--size-space-5);
+}
+
+/* ---- Choosing the time ---- */
+
+.options {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.options legend {
+  padding: 0;
+  margin-bottom: var(--size-space-2);
+  font-weight: 600;
+}
+
+.pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+  gap: var(--size-space-2);
+}
+
+.pill {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: var(--size-space-2) var(--size-space-3);
+  border: 1px solid var(--color-ink-soft);
+  border-radius: var(--size-radius-s);
+  background: #fffaf4;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+/* The radio covers the pill, so it keeps its keys, its focus and its name. */
+.pill input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.pill:has(:checked) {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff8f0;
+}
+
+.pill:has(:focus-visible) {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.pill:has(:disabled) {
+  border-color: var(--glass-line);
+  background: none;
+  color: var(--color-ink-soft);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.summary {
+  max-width: 34rem;
+  font-size: var(--size-text-l);
+  line-height: 1.35;
+  text-wrap: balance;
+}
