@@ -175,5 +175,6 @@ it("lets an existing Person join another Organization only with the invited emai
   expect(ok.statusCode).toBe(201);
   const person = await handle.db.orm.public.People.where({ email: "admin-a@example.com" }).first();
   const rows = await handle.db.orm.public.Memberships.where({ personId: person!.id }).all();
-  expect(rows.map((r) => r.organizationId).sort()).toEqual([orgA.id, orgB.id].sort());
+  const byId = (a: string, b: string) => a.localeCompare(b);
+  expect(rows.map((r) => r.organizationId).sort(byId)).toEqual([orgA.id, orgB.id].sort(byId));
 });
