@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "separate-pull-requests": true,
   "include-component-in-tag": true,
-  "pull-request-title-pattern": "chore(api): release ${version}",
+  "pull-request-title-pattern": "chore(${component}): release ${version}",
   "packages": {
     "apps/api": {
       "release-type": "node",
@@ -10,15 +10,18 @@
     },
     "apps/shell": {
       "release-type": "node",
-      "component": "shell"
+      "component": "shell",
+      "initial-version": "0.1.0"
     },
     "apps/web": {
       "release-type": "node",
-      "component": "web"
+      "component": "web",
+      "initial-version": "0.1.0"
     },
     "apps/admin": {
       "release-type": "node",
-      "component": "admin"
+      "component": "admin",
+      "initial-version": "0.1.0"
     }
   },
   "bump-minor-pre-major": true,
