@@ -166,6 +166,7 @@ namespace public {
     subjectType    String                 @map("subject_type")
     subjectId      Uuid                   @map("subject_id")
     metadata       Json(storage: jsonb)   @default(json`{}`)
+    isPrivate      Boolean                @default(false) @map("private")
     occurredAt     DateTime(precision: 6) @default(now()) @onCreate(now()) @map("occurred_at")
     actorPerson    People?                @relation(fields: [actorPersonId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "audit_records_actor_person_id_people_id_fk", index: false)
     organization   Organizations?         @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "audit_records_organization_id_organizations_id_fk", index: "audit_records_organization_id_occurred_at_index")

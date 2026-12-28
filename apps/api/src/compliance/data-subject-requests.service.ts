@@ -84,8 +84,8 @@ export class DataSubjectRequestsService {
       ...data,
       // Always the same words, so they do not tell whether there is anything.
       notIncluded:
-        "Leases and expenses of private owners, electricity and water meters, and what the " +
-        "person did with leases and expenses, if any. " +
+        "Leases and expenses of private owners, what was done with them, and electricity and " +
+        "water meters, if any. " +
         "Only the person can see them, in the file they download from Tower.",
     };
   }
@@ -93,18 +93,21 @@ export class DataSubjectRequestsService {
   /** The same for every Organization at once and with what is private, for nobody but them. */
   async own(personId: string) {
     const person = await this.db.orm.public.People.whereUnique({ id: personId }).firstOrThrow();
-    const [staff, members, consents, requests, meters] = await Promise.all([
+    // Whoever left an Organization may still have data there.
+    const [staff, members, consents, filed, reservations, requests, meters] = await Promise.all([
       this.db.orm.public.Memberships.where({ personId }).select("organizationId").all(),
       this.db.orm.public.ClientAccountMembers.where({ personId }).select("organizationId").all(),
       this.db.orm.public.Consents.where({ personId }).select("organizationId").all(),
       this.db.orm.public.DataSubjectRequests.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.Reservations.where({ personId }).select("organizationId").all(),
+      this.db.orm.public.ServiceRequests.where({ personId }).select("organizationId").all(),
       this.db.orm.public.Meters.where({ personId })
         .include("unit", (r) => r.select("name"))
         .include("readings", (r) => r.select("day", "amount").orderBy((r) => r.day.asc()))
         .include("hours", (r) => r.select("day", "amounts").orderBy((r) => r.day.asc()))
         .all(),
     ]);
-    const ids = [staff, members, consents, requests, meters].flatMap((rows) =>
+    const ids = [staff, members, consents, filed, reservations, requests, meters].flatMap((rows) =>
       rows.map((row) => row.organizationId),
     );
     const organizations = await this.db.orm.public.Organizations.where((r) =>
@@ -143,7 +146,16 @@ export class DataSubjectRequestsService {
     { privateToo }: { privateToo: boolean },
   ) {
     const personId = person.id;
-    const [staffRows, accountRows, consentRows, filed, activity, filedAccess] = await Promise.all([
+    const [
+      staffRows,
+      accountRows,
+      consentRows,
+      filed,
+      activity,
+      filedAccess,
+      reservationRows,
+      requestRows,
+    ] = await Promise.all([
       this.db.orm.public.Memberships.where({ organizationId, personId })
         .select("createdAt")
         .include("role", (r) => r.select("name"))
@@ -160,10 +172,24 @@ export class DataSubjectRequestsService {
         .select("type", "status", "createdAt")
         .all(),
       this.db.orm.public.AuditRecords.where({ organizationId, actorPersonId: personId })
+        .with((q) => !privateToo && q.where({ isPrivate: false }))
         .select("action", "occurredAt")
         .all(),
       this.db.orm.public.AccessRequests.where({ organizationId, email: person.email })
         .select("createdAt", "status")
+        .all(),
+      this.db.orm.public.Reservations.where({ organizationId, personId })
+        .include("service", (r) => r.select("name"))
+        .include("resource", (r) => r.select("name"))
+        .include("clientAccount", (r) => r.select("name"))
+        .orderBy((r) => r.startsAt.asc())
+        .all(),
+      this.db.orm.public.ServiceRequests.where({ organizationId, personId })
+        .include("service", (r) => r.select("name"))
+        .include("state", (r) => r.select("name"))
+        .include("clientAccount", (r) => r.select("name"))
+        .include("requestItems", (r) => r.select("name", "quantity", "unitPriceCents"))
+        .orderBy((r) => r.createdAt.asc())
         .all(),
     ]);
     // Only the Account Owner is a party to the Leases of an account; other Members are not.
@@ -235,11 +261,38 @@ export class DataSubjectRequestsService {
         vatCents: e.vatCents,
         document: e.document?.name ?? null,
       })),
+      reservations: reservationRows.map((r) => ({
+        service: r.service!.name,
+        resource: r.resource!.name,
+        clientAccount: r.clientAccount!.name,
+        startsAt: r.startsAt,
+        endsAt: r.endsAt,
+        seats: r.seats,
+        status: r.status,
+        costCents: r.costCents,
+        refundedCents: r.refundedCents,
+        details: r.fields,
+        checkedInAt: r.checkedInAt,
+        cancelledAt: r.cancelledAt,
+        createdAt: r.createdAt,
+      })),
+      requests: requestRows.map((r) => ({
+        service: r.service!.name,
+        clientAccount: r.clientAccount!.name,
+        items: r.requestItems,
+        note: r.note,
+        details: r.fields,
+        state: r.state!.name,
+        status: r.status,
+        costCents: r.costCents,
+        refundedCents: r.refundedCents,
+        createdAt: r.createdAt,
+        closedAt: r.closedAt,
+      })),
       consents: given,
       accessRequests: filedAccess,
       dataSubjectRequests: filed,
-      // Having created a Lease already tells that there is one.
-      activity: activity.filter(({ action }) => privateToo || !/^(lease|expense)\./.test(action)),
+      activity,
     };
   }
 

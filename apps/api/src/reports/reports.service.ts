@@ -348,7 +348,7 @@ export class ReportsService {
 
   async auditCsv(organizationId: string, range: Range) {
     this.checkRange(range, 366);
-    const rows = await this.db.orm.public.AuditRecords.where({ organizationId })
+    const rows = await this.db.orm.public.AuditRecords.where({ organizationId, isPrivate: false })
       .where((r) => and(r.occurredAt.gte(range.from), r.occurredAt.lt(range.to)))
       .orderBy([(r) => r.occurredAt.asc(), (r) => r.id.asc()])
       .limit(ROW_LIMIT)

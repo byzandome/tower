@@ -154,6 +154,7 @@ export class LeasesService {
       email,
       invitedBy: scope.actorId,
       memberRole: "owner",
+      private: lease.landlordAccountId !== null,
     });
   }
 
@@ -185,6 +186,7 @@ export class LeasesService {
           actor: { kind: "system" },
           action: "lease.access_closed",
           subject: { type: "lease", id: lease.id },
+          private: lease.landlordAccountId !== null,
         });
         closed++;
       });
@@ -362,6 +364,7 @@ export class LeasesService {
       action,
       subject: { type: "lease", id: lease.id },
       metadata: lease.landlordAccountId ? undefined : metadata,
+      private: lease.landlordAccountId !== null,
     });
   }
 }

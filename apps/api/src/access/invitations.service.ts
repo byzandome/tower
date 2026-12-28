@@ -107,6 +107,8 @@ export class InvitationsService {
     invitedBy: string;
     /** `owner` makes them the Account Owner, unless the account has one by the time they accept. */
     memberRole?: MemberRole;
+    /** From a private landlord to their lessee, which Staff do not get to know. */
+    private?: boolean;
   }) {
     const email = normalizeEmail(input.email);
     const account = await this.db.orm.public.ClientAccounts.where({
@@ -146,6 +148,7 @@ export class InvitationsService {
         action: "invitation.created",
         subject: { type: "invitation", id: created.id },
         metadata: { clientAccountId: account.id },
+        private: input.private,
       });
       return created;
     });

@@ -340,6 +340,7 @@ export class ExpensesService {
       action,
       subject: { type: "expense", id: expense.id },
       metadata: expense.ownerAccountId ? undefined : metadata,
+      private: expense.ownerAccountId !== null,
     });
   }
 }

@@ -201,6 +201,26 @@ it("exports what each account owes, requests and the audit trail", async () => {
   expect(audit.body).not.toContain("beta");
 });
 
+it("gives a person their reservations and requests, as staff export them too", async () => {
+  const filed = await c.post(
+    `${base()}/data-subject-requests`,
+    { type: "access" },
+    ana.accessToken,
+  );
+  const { id: requestId } = filed.json() as { id: string };
+  const file = (
+    await c.get(`${base()}/data-subject-requests/${requestId}/export`, admin)
+  ).json() as { reservations: { costCents: number }[]; requests: object[] };
+  expect(file.reservations.length).toBeGreaterThan(0);
+  expect(file.requests).toMatchObject([
+    { items: [{ name: "Coffee, large", quantity: 2, unitPriceCents: 3 }], costCents: 6 },
+  ]);
+  const own = (await c.get("/me/data", ana.accessToken)).json() as { organizations: object[] };
+  expect(own.organizations).toMatchObject([
+    { reservations: file.reservations, requests: file.requests },
+  ]);
+});
+
 it("shows reports only to the right people and organization", async () => {
   expect((await c.get(`${base()}/reports/dashboard?${window()}`, ana.accessToken)).statusCode).toBe(
     403,

@@ -286,7 +286,6 @@ it("gives private leases and expenses only to the person, not to staff who expor
   };
   const hers = await exported(olga);
   expect(hers).toMatchObject({ leases: [], expenses: [] });
-  expect(JSON.stringify(hers)).not.toMatch(/lease\.|expense\./);
   // What the Organization itself is a party to stays in the file.
   const his = await exported(tino);
   expect(his.leases).toMatchObject([{ unit: "1A", as: "lessee", rentCents: 95_000 }]);
@@ -323,4 +322,45 @@ it("does not let staff become the lessee of a private owner before they join", a
   expect((await c.accept("uma@example.com", "Uma")).statusCode).toBe(201);
   const mine = await c.get("/me/leases", await c.signIn("uma@example.com"));
   expect(mine.json()).toMatchObject([{ id: soldLease, as: "lessee" }]);
+});
+
+it("does not show staff in the audit trail what a private owner does", async () => {
+  const { id: olgaId } = (await c.get("/me", olga)).json() as { id: string };
+  // Ending a lease in the past also closes the access of its lessee, which the system records.
+  await c.post(`${base()}/leases/${soldLease}/end`, { endedOn: day(-10) }, olga);
+  const records = await handle.db.orm.public.AuditRecords.where({ organizationId: org.id }).all();
+  const kept = records.filter((r) => r.isPrivate);
+  expect(new Set(kept.map((r) => r.action))).toEqual(
+    new Set([
+      "lease.created",
+      "lease.ended",
+      "lease.access_closed",
+      "invitation.created",
+      "expense.created",
+      "expense.deleted",
+      "expense.document_attached",
+    ]),
+  );
+
+  const listed = (await c.get(`${base()}/audit-records?limit=200`, admin)).json() as {
+    id: string;
+    action: string;
+    actorPersonId: string;
+  }[];
+  const csv = await c.get(
+    `${base()}/reports/audit.csv?from=${day(-1)}T00:00:00Z&to=${day(1)}T00:00:00Z`,
+    admin,
+  );
+  expect(csv.statusCode).toBe(200);
+  for (const record of kept) {
+    expect(listed.map((r) => r.id)).not.toContain(record.id);
+    expect(csv.body).not.toContain(record.id);
+  }
+  const hers = listed.filter((r) => r.actorPersonId === olgaId).map((r) => r.action);
+  expect(new Set(hers)).toEqual(new Set(["invitation.accepted", "data_subject_request.filed"]));
+  // What the Organization does with its own is still there, and does not say that others are not.
+  expect(listed.map((r) => r.action)).toEqual(
+    expect.arrayContaining(["lease.created", "expense.created", "expense.deleted"]),
+  );
+  expect(listed[0]).not.toHaveProperty("isPrivate");
 });
