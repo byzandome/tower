@@ -1,13 +1,10 @@
 import { signInPath, type translator } from "@tower/zone";
-import { Figtree } from "next/font/google";
 import styles from "./welcome.module.css";
-
-const figtree = Figtree({ subsets: ["latin"] });
 
 /** What a visitor sees before signing in. It looks like the Keycloak theme they go to next. */
 export function Welcome({ t, failed }: { t: ReturnType<typeof translator>; failed: boolean }) {
   return (
-    <div className={`${styles.wall} ${figtree.className}`}>
+    <div className={styles.wall}>
       <div className={styles.column}>
         <p className={styles.mark}>Tower</p>
         <div className={styles.card}>
