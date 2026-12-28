@@ -50,7 +50,12 @@ export const formatDay = (locale: Locale, day: string) =>
   );
 
 export const formatEuros = (locale: Locale, cents: number) =>
-  new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cents / 100);
+  new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "EUR",
+    // Spanish leaves out the separator below 10,000, which is hard to compare in a column.
+    useGrouping: "always",
+  }).format(cents / 100);
 
 /** The window of a Unit: lit while someone leases it, dark when vacant, shut when sold. */
 export function Window({ state }: { state: "lit" | "dark" | "shut" }) {

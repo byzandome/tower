@@ -568,17 +568,9 @@
     "en": "Nothing recorded this year.",
     "es": "No hay nada registrado este año."
   },
-  "expense.all": {
-    "en": "Building expenses",
-    "es": "Gastos del edificio"
-  },
   "expense.csv": {
     "en": "Download the year as CSV",
     "es": "Descargar el año en CSV"
-  },
-  "expense.whole_building": {
-    "en": "Whole building",
-    "es": "Todo el edificio"
   },
   "expense.add": {
     "en": "Add expense or invoice",
@@ -743,5 +735,301 @@
   "expense.add.building": {
     "en": "For the whole building. Add those of a unit from its own page.",
     "es": "Se anota para todo el edificio. Los de un inmueble se añaden desde su ficha."
+  },
+  "nav.summary": {
+    "en": "Overview",
+    "es": "Resumen"
+  },
+  "nav.menu": {
+    "en": "Administration",
+    "es": "Administración"
+  },
+  "nav.other_organization": {
+    "en": "Change organization",
+    "es": "Cambiar de organización"
+  },
+  "units.title": {
+    "en": "Units",
+    "es": "Inmuebles"
+  },
+  "leases.title": {
+    "en": "Leases",
+    "es": "Alquileres"
+  },
+  "expenses.title": {
+    "en": "Expenses and invoices",
+    "es": "Gastos y facturas"
+  },
+  "expense.whole_building": {
+    "en": "Whole building",
+    "es": "Todo el edificio"
+  },
+  "table.search": {
+    "en": "Search",
+    "es": "Buscar"
+  },
+  "table.building": {
+    "en": "Building",
+    "es": "Edificio"
+  },
+  "table.all": {
+    "en": "All",
+    "es": "Todos"
+  },
+  "table.state": {
+    "en": "Status",
+    "es": "Estado"
+  },
+  "table.count": {
+    "en": "{count} results",
+    "es": "{count} resultados"
+  },
+  "table.count.one": {
+    "en": "1 result",
+    "es": "1 resultado"
+  },
+  "table.none": {
+    "en": "Nothing matches these filters.",
+    "es": "Nada coincide con estos filtros."
+  },
+  "table.empty": {
+    "en": "Nothing here yet.",
+    "es": "Todavía no hay nada."
+  },
+  "table.clear": {
+    "en": "Clear filters",
+    "es": "Quitar filtros"
+  },
+  "table.csv": {
+    "en": "Download CSV",
+    "es": "Descargar CSV"
+  },
+  "table.close": {
+    "en": "Close",
+    "es": "Cerrar"
+  },
+  "table.gone": {
+    "en": "It is no longer here.",
+    "es": "Ya no está aquí."
+  },
+  "table.from": {
+    "en": "From",
+    "es": "Desde"
+  },
+  "table.to": {
+    "en": "Until",
+    "es": "Hasta"
+  },
+  "table.columns": {
+    "en": "Columns",
+    "es": "Columnas"
+  },
+  "table.columns.reset": {
+    "en": "Reset columns",
+    "es": "Restablecer columnas"
+  },
+  "table.column.earlier": {
+    "en": "Move {column} earlier",
+    "es": "Mover {column} hacia delante"
+  },
+  "table.column.later": {
+    "en": "Move {column} later",
+    "es": "Mover {column} hacia atrás"
+  },
+  "table.column.width": {
+    "en": "Width of {column}",
+    "es": "Ancho de {column}"
+  },
+  "table.selected": {
+    "en": "{count} selected",
+    "es": "{count} seleccionados"
+  },
+  "table.selected.one": {
+    "en": "1 selected",
+    "es": "1 seleccionado"
+  },
+  "table.select.row": {
+    "en": "Select {name}",
+    "es": "Seleccionar {name}"
+  },
+  "table.select.all": {
+    "en": "Select all the rows",
+    "es": "Seleccionar todas las filas"
+  },
+  "table.select.found": {
+    "en": "Select all {count} found",
+    "es": "Seleccionar los {count} encontrados"
+  },
+  "table.select.clear": {
+    "en": "Clear selection",
+    "es": "Quitar selección"
+  },
+  "table.edit": {
+    "en": "Change {column}",
+    "es": "Cambiar {column}"
+  },
+  "table.edit.empty": {
+    "en": "Add",
+    "es": "Añadir"
+  },
+  "table.loading": {
+    "en": "Loading more rows…",
+    "es": "Cargando más filas…"
+  },
+  "table.load_failed": {
+    "en": "More rows could not be loaded.",
+    "es": "No se han podido cargar más filas."
+  },
+  "units.unit": {
+    "en": "Unit",
+    "es": "Inmueble"
+  },
+  "units.person": {
+    "en": "Lessee or owner",
+    "es": "Inquilino o propietario"
+  },
+  "units.rent": {
+    "en": "Monthly rent",
+    "es": "Renta mensual"
+  },
+  "units.place": {
+    "en": "Which building is it in?",
+    "es": "¿En qué edificio está?"
+  },
+  "leases.new": {
+    "en": "Lease a unit",
+    "es": "Alquilar un inmueble"
+  },
+  "leases.ends": {
+    "en": "Ends",
+    "es": "Termina"
+  },
+  "leases.ends.soon": {
+    "en": "In 90 days or less",
+    "es": "En 90 días o menos"
+  },
+  "leases.ends.renews": {
+    "en": "{day}, agreed",
+    "es": "{day}, pactado"
+  },
+  "leases.invitation": {
+    "en": "Invitation",
+    "es": "Invitación"
+  },
+  "leases.invitation.accepted": {
+    "en": "Accepted",
+    "es": "Aceptada"
+  },
+  "leases.invitation.pending": {
+    "en": "Not accepted",
+    "es": "Sin aceptar"
+  },
+  "leases.total": {
+    "en": "{amount} a month in force",
+    "es": "{amount} al mes en vigor"
+  },
+  "expense.place": {
+    "en": "What is it for?",
+    "es": "¿De qué es el gasto?"
+  },
+  "expense.place.choose": {
+    "en": "Choose a building or unit",
+    "es": "Elige un edificio o inmueble"
+  },
+  "expense.document": {
+    "en": "File",
+    "es": "Archivo"
+  },
+  "expense.document.yes": {
+    "en": "Yes",
+    "es": "Sí"
+  },
+  "expense.payment": {
+    "en": "Payment",
+    "es": "Pago"
+  },
+  "expense.borne_by.lessee": {
+    "en": "The lessee",
+    "es": "El inquilino"
+  },
+  "expense.bulk.pay": {
+    "en": "Mark as paid",
+    "es": "Marcar como pagados"
+  },
+  "expense.bulk.unpay": {
+    "en": "Mark as pending",
+    "es": "Marcar como pendientes"
+  },
+  "expense.bulk.delete": {
+    "en": "Delete",
+    "es": "Eliminar"
+  },
+  "expense.bulk.delete.submit": {
+    "en": "Delete {count} forever",
+    "es": "Eliminar {count} para siempre"
+  },
+  "buildings.units": {
+    "en": "Units",
+    "es": "Inmuebles"
+  },
+  "buildings.leased": {
+    "en": "Leased",
+    "es": "Alquilados"
+  },
+  "buildings.vacant": {
+    "en": "Vacant",
+    "es": "Libres"
+  },
+  "buildings.sold": {
+    "en": "Sold",
+    "es": "Vendidos"
+  },
+  "buildings.choose": {
+    "en": "Choose a building",
+    "es": "Elige un edificio"
+  },
+  "summary.attention": {
+    "en": "Needs attention",
+    "es": "Por atender"
+  },
+  "summary.ending": {
+    "en": "Leases that end in {days} days or less",
+    "es": "Contratos que terminan en {days} días o menos"
+  },
+  "summary.not_joined": {
+    "en": "Lessees who have not accepted the invitation",
+    "es": "Inquilinos que no han aceptado la invitación"
+  },
+  "summary.unpaid": {
+    "en": "Expenses to pay, {amount}",
+    "es": "Gastos por pagar, {amount}"
+  },
+  "summary.vacant": {
+    "en": "Vacant units",
+    "es": "Inmuebles libres"
+  },
+  "summary.occupancy": {
+    "en": "Occupancy",
+    "es": "Ocupación"
+  },
+  "summary.occupancy.value": {
+    "en": "{leased} of your {available} units are leased",
+    "es": "{leased} de tus {available} inmuebles están alquilados"
+  },
+  "summary.rent": {
+    "en": "Rent in force",
+    "es": "Renta en vigor"
+  },
+  "summary.rent.value": {
+    "en": "{amount} a month",
+    "es": "{amount} al mes"
+  },
+  "summary.by_month": {
+    "en": "Expenses of the last 12 months",
+    "es": "Gastos de los últimos 12 meses"
+  },
+  "summary.nothing": {
+    "en": "Your role does not let you see the units of this organization.",
+    "es": "Tu rol no te permite ver los inmuebles de esta organización."
   }
 }

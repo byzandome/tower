@@ -74,7 +74,7 @@ export default async function OwnedUnit({ params, searchParams }: Props) {
         )}
         bearers={own}
         canManage
-        path={here}
+        yearHref={(other) => `${here}?year=${other}#expenses`}
       />
     </div>
   );

@@ -5,7 +5,7 @@ import { Disclosure, Facts, Field, formMessages, Select, type T } from "./kit.ts
 import { formatDay, formatEuros } from "./leasing.tsx";
 import styles from "./ui.module.css";
 
-const EXPENSE_KINDS = [
+export const EXPENSE_KINDS = [
   "community_fee",
   "property_tax",
   "insurance",
@@ -40,7 +40,6 @@ export interface Expense {
 /** A Lease whose lessee may bear an Expense. */
 export interface Bearer {
   id: string;
-  unit: { id: string };
   lessee: { name: string };
 }
 
@@ -63,7 +62,7 @@ function ExpenseFields({ t, expense, bearers }: { t: T; expense?: Expense; beare
   const euros = { as: "euros", type: "number", step: "0.01", inputMode: "decimal" } as const;
   // The Lease it already names may have gone to a new owner with the Unit since.
   const known = expense?.lease && !bearers.some(({ id }) => id === expense.lease!.id);
-  const leases: Omit<Bearer, "unit">[] = known ? [...bearers, expense.lease!] : bearers;
+  const leases: Bearer[] = known ? [...bearers, expense.lease!] : bearers;
   return (
     <div className={styles.fields}>
       <Select
@@ -148,14 +147,14 @@ const fileMessages = (t: T) => ({
   failed: t("expense.file.failed"),
 });
 
-function ExpenseRow({
+/** All there is about an Expense, and what its owner can do with it. */
+export function ExpenseDetail({
   t,
   locale,
   expense,
   bearers,
   canManage,
-  showUnit,
-}: Texts & { expense: Expense; bearers: Bearer[]; canManage: boolean; showUnit?: boolean }) {
+}: Texts & { expense: Expense; bearers: Bearer[]; canManage: boolean }) {
   const action = `/organizations/${expense.organizationId}/expenses/${expense.id}`;
   const items: [string, string][] = [
     [t("expense.issued_on"), formatDay(locale, expense.issuedOn)],
@@ -171,19 +170,85 @@ function ExpenseRow({
   if (expense.lease && expense.as !== "lessee")
     items.push([t("expense.borne_by"), expense.lease.lessee.name]);
   return (
+    <div className={styles.group}>
+      {expense.description && <p>{expense.description}</p>}
+      <Facts items={items} />
+      {expense.document && (
+        <a href={`/api${action}/document`} download>
+          {t("expense.download", { name: expense.document.name })}
+        </a>
+      )}
+      {canManage && (
+        <div className={styles.actions}>
+          <Disclosure label={t("expense.edit")}>
+            <ApiForm
+              key={JSON.stringify(expense)}
+              method="PUT"
+              action={action}
+              submit={t("common.save")}
+              messages={formMessages(t)}
+              file={fileMessages(t)}
+            >
+              <ExpenseFields t={t} expense={expense} bearers={bearers} />
+            </ApiForm>
+          </Disclosure>
+          <Disclosure label={t("expense.delete")}>
+            <ApiForm
+              method="DELETE"
+              action={action}
+              submit={t("expense.delete.submit")}
+              messages={formMessages(t)}
+            >
+              <p className={styles.soft}>{t("expense.delete.explain")}</p>
+            </ApiForm>
+          </Disclosure>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Where a new Expense goes: a Unit or, without one, the whole Building. */
+export interface ExpensePlace {
+  organizationId: string;
+  buildingId: string;
+  unitId?: string;
+}
+
+export function NewExpense({
+  t,
+  place,
+  bearers,
+}: {
+  t: T;
+  place: ExpensePlace;
+  bearers: Bearer[];
+}) {
+  return (
+    <ApiForm
+      method="POST"
+      action={`/organizations/${place.organizationId}/expenses`}
+      submit={t("expense.add.submit")}
+      messages={formMessages(t)}
+      file={fileMessages(t)}
+    >
+      <input type="hidden" name="buildingId" value={place.buildingId} />
+      {place.unitId && <input type="hidden" name="unitId" value={place.unitId} />}
+      <ExpenseFields t={t} bearers={bearers} />
+    </ApiForm>
+  );
+}
+
+function ExpenseRow(props: Texts & { expense: Expense; bearers: Bearer[]; canManage: boolean }) {
+  const { t, locale, expense } = props;
+  return (
     <details className={styles.expense}>
       <summary className={styles.row}>
         <span>
           <strong>{t(`expense.kind.${expense.kind}`)}</strong>
           <br />
           <span className={styles.soft}>
-            {[
-              formatDay(locale, expense.issuedOn),
-              showUnit && (expense.unit?.name ?? t("expense.whole_building")),
-              expense.supplier,
-            ]
-              .filter(Boolean)
-              .join(", ")}
+            {[formatDay(locale, expense.issuedOn), expense.supplier].filter(Boolean).join(", ")}
           </span>
         </span>
         <span className={styles.amount}>
@@ -194,41 +259,7 @@ function ExpenseRow({
           </span>
         </span>
       </summary>
-      <div className={styles.group}>
-        {expense.description && <p>{expense.description}</p>}
-        <Facts items={items} />
-        {expense.document && (
-          <a href={`/api${action}/document`} download>
-            {t("expense.download", { name: expense.document.name })}
-          </a>
-        )}
-        {canManage && (
-          <div className={styles.actions}>
-            <Disclosure label={t("expense.edit")}>
-              <ApiForm
-                key={JSON.stringify(expense)}
-                method="PUT"
-                action={action}
-                submit={t("common.save")}
-                messages={formMessages(t)}
-                file={fileMessages(t)}
-              >
-                <ExpenseFields t={t} expense={expense} bearers={bearers} />
-              </ApiForm>
-            </Disclosure>
-            <Disclosure label={t("expense.delete")}>
-              <ApiForm
-                method="DELETE"
-                action={action}
-                submit={t("expense.delete.submit")}
-                messages={formMessages(t)}
-              >
-                <p className={styles.soft}>{t("expense.delete.explain")}</p>
-              </ApiForm>
-            </Disclosure>
-          </div>
-        )}
-      </div>
+      <ExpenseDetail {...props} />
     </details>
   );
 }
@@ -237,20 +268,16 @@ function ExpenseRow({
 export function YearExpenses(
   props: Texts & {
     /** Where new ones go. */
-    place: { organizationId: string; buildingId: string; unitId?: string };
+    place: ExpensePlace;
     year: number;
     expenses: Expense[];
-    bearers?: Bearer[];
+    bearers: Bearer[];
     canManage: boolean;
-    /** The page, to go to another year of it. */
-    path: string;
-    /** Names the Unit of each one, in a list of several. */
-    showUnit?: boolean;
+    /** The same page in another year. */
+    yearHref: (year: number) => string;
   },
 ) {
-  const { t, locale, place, year, expenses, canManage } = props;
-  const bearersOf = (unitId?: string) =>
-    (props.bearers ?? []).filter((lease) => lease.unit.id === unitId);
+  const { t, locale, place, year, expenses, bearers, canManage } = props;
   const pending = expenses.filter((expense) => !expense.paidOn);
   const passedOn = expenses.filter((expense) => expense.lease);
   return (
@@ -259,7 +286,7 @@ export function YearExpenses(
         <h2>{t("expense.title", { year: String(year) })}</h2>
         <nav className={styles.years} aria-label={t("expense.years")}>
           {[year - 1, year + 1].map((other) => (
-            <a key={other} className={styles.quiet} href={`${props.path}?year=${other}#expenses`}>
+            <a key={other} className={styles.quiet} href={props.yearHref(other)}>
               {other}
             </a>
           ))}
@@ -290,9 +317,8 @@ export function YearExpenses(
                   t={t}
                   locale={locale}
                   expense={expense}
-                  bearers={bearersOf(expense.unit?.id)}
+                  bearers={bearers}
                   canManage={canManage}
-                  showUnit={props.showUnit}
                 />
               </li>
             ))}
@@ -301,18 +327,7 @@ export function YearExpenses(
       )}
       {canManage && (
         <Disclosure label={t("expense.add")}>
-          <ApiForm
-            method="POST"
-            action={`/organizations/${place.organizationId}/expenses`}
-            submit={t("expense.add.submit")}
-            messages={formMessages(t)}
-            file={fileMessages(t)}
-          >
-            <input type="hidden" name="buildingId" value={place.buildingId} />
-            {place.unitId && <input type="hidden" name="unitId" value={place.unitId} />}
-            {!place.unitId && <p className={styles.soft}>{t("expense.add.building")}</p>}
-            <ExpenseFields t={t} bearers={bearersOf(place.unitId)} />
-          </ApiForm>
+          <NewExpense t={t} place={place} bearers={bearers} />
         </Disclosure>
       )}
     </section>

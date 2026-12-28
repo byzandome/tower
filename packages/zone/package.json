@@ -8,6 +8,7 @@
     "./translate": "./src/translate.ts",
     "./ui": "./src/ui/index.ts",
     "./load-failed": "./src/ui/load-failed.tsx",
+    "./ui.module.css": "./src/ui/ui.module.css",
     "./base.css": "./src/base.css"
   },
   "dependencies": {
