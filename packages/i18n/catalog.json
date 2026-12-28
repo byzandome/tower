@@ -555,5 +555,193 @@
   "home.live_with.submit": {
     "en": "Send invitation",
     "es": "Enviar invitación"
+  },
+  "expense.title": {
+    "en": "Expenses of {year}",
+    "es": "Gastos de {year}"
+  },
+  "expense.years": {
+    "en": "Other years",
+    "es": "Otros años"
+  },
+  "expense.none": {
+    "en": "Nothing recorded this year.",
+    "es": "No hay nada registrado este año."
+  },
+  "expense.all": {
+    "en": "Building expenses",
+    "es": "Gastos del edificio"
+  },
+  "expense.csv": {
+    "en": "Download the year as CSV",
+    "es": "Descargar el año en CSV"
+  },
+  "expense.whole_building": {
+    "en": "Whole building",
+    "es": "Todo el edificio"
+  },
+  "expense.add": {
+    "en": "Add expense or invoice",
+    "es": "Añadir gasto o factura"
+  },
+  "expense.add.submit": {
+    "en": "Add expense",
+    "es": "Añadir gasto"
+  },
+  "expense.edit": {
+    "en": "Edit expense",
+    "es": "Editar gasto"
+  },
+  "expense.delete": {
+    "en": "Delete expense",
+    "es": "Eliminar gasto"
+  },
+  "expense.delete.submit": {
+    "en": "Delete for good",
+    "es": "Eliminar para siempre"
+  },
+  "expense.delete.explain": {
+    "en": "Its file is deleted too.",
+    "es": "También se elimina su archivo."
+  },
+  "expense.kind": {
+    "en": "Type",
+    "es": "Tipo"
+  },
+  "expense.kind.community_fee": {
+    "en": "Community fee",
+    "es": "Comunidad"
+  },
+  "expense.kind.property_tax": {
+    "en": "Property tax (IBI)",
+    "es": "IBI"
+  },
+  "expense.kind.insurance": {
+    "en": "Insurance",
+    "es": "Seguro"
+  },
+  "expense.kind.electricity": {
+    "en": "Electricity",
+    "es": "Luz"
+  },
+  "expense.kind.water": {
+    "en": "Water",
+    "es": "Agua"
+  },
+  "expense.kind.gas": {
+    "en": "Gas",
+    "es": "Gas"
+  },
+  "expense.kind.repair": {
+    "en": "Repair",
+    "es": "Reparación"
+  },
+  "expense.kind.other": {
+    "en": "Other",
+    "es": "Otro"
+  },
+  "expense.issued_on": {
+    "en": "Invoice date",
+    "es": "Fecha de la factura"
+  },
+  "expense.amount": {
+    "en": "Total amount",
+    "es": "Importe total"
+  },
+  "expense.amount.hint": {
+    "en": "VAT included",
+    "es": "IVA incluido"
+  },
+  "expense.vat": {
+    "en": "VAT",
+    "es": "IVA"
+  },
+  "expense.supplier": {
+    "en": "Supplier",
+    "es": "Proveedor"
+  },
+  "expense.invoice_number": {
+    "en": "Invoice number",
+    "es": "Número de factura"
+  },
+  "expense.description": {
+    "en": "Notes",
+    "es": "Notas"
+  },
+  "expense.paid_on": {
+    "en": "Paid on",
+    "es": "Pagado el"
+  },
+  "expense.paid_on.hint": {
+    "en": "Leave it empty while it is pending",
+    "es": "Déjalo vacío mientras esté pendiente"
+  },
+  "expense.paid": {
+    "en": "Paid",
+    "es": "Pagado"
+  },
+  "expense.pending": {
+    "en": "Pending",
+    "es": "Pendiente"
+  },
+  "expense.borne_by": {
+    "en": "Borne by",
+    "es": "A cargo de"
+  },
+  "expense.borne_by.owner": {
+    "en": "The owner",
+    "es": "El propietario"
+  },
+  "expense.borne_by.hint": {
+    "en": "The lessee sees the expense and its file",
+    "es": "El inquilino verá el gasto y su archivo"
+  },
+  "expense.file": {
+    "en": "Invoice file",
+    "es": "Archivo de la factura"
+  },
+  "expense.file.replace": {
+    "en": "Replace the invoice file",
+    "es": "Cambiar el archivo de la factura"
+  },
+  "expense.file.hint": {
+    "en": "PDF, JPEG or PNG, up to 10 MB",
+    "es": "PDF, JPEG o PNG, hasta 10 MB"
+  },
+  "expense.file.invalid": {
+    "en": "The file must be a PDF, JPEG or PNG of up to 10 MB.",
+    "es": "El archivo tiene que ser un PDF, JPEG o PNG de 10 MB como máximo."
+  },
+  "expense.file.failed": {
+    "en": "The expense is saved, but its file is not. Edit the expense to send it again.",
+    "es": "El gasto está guardado, pero su archivo no. Edita el gasto para volver a enviarlo."
+  },
+  "expense.download": {
+    "en": "Download {name}",
+    "es": "Descargar {name}"
+  },
+  "expense.total": {
+    "en": "Total",
+    "es": "Total"
+  },
+  "expense.total.pending": {
+    "en": "Pending",
+    "es": "Pendiente"
+  },
+  "expense.total.lessee": {
+    "en": "Borne by lessees",
+    "es": "A cargo de inquilinos"
+  },
+  "expense.borne": {
+    "en": "Expenses you bear",
+    "es": "Gastos a tu cargo"
+  },
+  "expense.borne.none": {
+    "en": "You have no expenses besides the rent.",
+    "es": "No tienes gastos aparte de la renta."
+  },
+  "expense.add.building": {
+    "en": "For the whole building. Add those of a unit from its own page.",
+    "es": "Se anota para todo el edificio. Los de un inmueble se añaden desde su ficha."
   }
 }

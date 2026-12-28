@@ -124,6 +124,42 @@ a.row:hover strong {
   text-underline-offset: 3px;
 }
 
+.expense > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.expense > summary::-webkit-details-marker {
+  display: none;
+}
+
+.expense > summary:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.expense[open] {
+  padding-bottom: var(--size-space-4);
+}
+
+.amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.titled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--size-space-1) var(--size-space-4);
+}
+
+.years {
+  display: flex;
+  gap: var(--size-space-4);
+}
+
 /* ---- Forms ---- */
 
 .actions {

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
+import { FILE_FIELD, FILE_TYPES } from "./file-field.ts";
 import styles from "./ui.module.css";
 
 export interface FormMessages {
@@ -12,6 +13,8 @@ export interface FormMessages {
   expired: string;
   unavailable: string;
 }
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 /**
  * The fields as the JSON the API expects: `a.b` nests, `data-as` says what the text means, and an
@@ -35,30 +38,51 @@ function bodyOf(form: HTMLFormElement) {
 
 /** A form that sends JSON to the API through the shell and then shows the page as it is now. */
 export function ApiForm(props: {
-  method: "POST" | "PUT";
+  method: "POST" | "PUT" | "DELETE";
   action: string;
   submit: string;
   messages: FormMessages;
   /** Sent as it is, instead of any field. */
   body?: Record<string, unknown>;
+  /** For a form with a file, which goes to `document` under what was saved. */
+  file?: { invalid: string; failed: string };
   children?: ReactNode;
 }) {
   const { messages } = props;
   const router = useRouter();
   const [state, setState] = useState<"ready" | "sending" | "done" | { error: string }>("ready");
 
+  async function upload(file: File, created?: { id: string }) {
+    const saved = created ? `${props.action}/${created.id}` : props.action;
+    const name = encodeURIComponent(file.name.slice(-200));
+    const response = await fetch(`/api${saved}/document?name=${name}`, {
+      method: "PUT",
+      headers: { "content-type": file.type },
+      body: file,
+    }).catch(() => undefined);
+    return Boolean(response?.ok);
+  }
+
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
+    const chosen = props.file && new FormData(form).get(FILE_FIELD);
+    const file = chosen instanceof File && chosen.size > 0 ? chosen : undefined;
+    if (file && (file.size > MAX_FILE_BYTES || !FILE_TYPES.includes(file.type))) {
+      setState({ error: props.file!.invalid });
+      return;
+    }
     setState("sending");
     const response = await fetch(`/api${props.action}`, {
       method: props.method,
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(props.body ?? bodyOf(form)),
+      body: props.method === "DELETE" ? undefined : JSON.stringify(props.body ?? bodyOf(form)),
     }).catch(() => undefined);
     if (response?.ok) {
+      const sent =
+        !file || (await upload(file, props.method === "POST" ? await response.json() : undefined));
       if (props.method === "POST") form.reset();
-      setState("done");
+      setState(sent ? "done" : { error: props.file!.failed });
       router.refresh();
       return;
     }

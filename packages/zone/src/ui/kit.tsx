@@ -40,6 +40,7 @@ export function Field({
 
 export function Select(props: {
   label: string;
+  hint?: string;
   name: string;
   options: { value: string; label: string }[];
   defaultValue?: string;
@@ -54,6 +55,7 @@ export function Select(props: {
           </option>
         ))}
       </select>
+      {props.hint && <small>{props.hint}</small>}
     </label>
   );
 }
