@@ -1,3 +1,5 @@
+import { ingestDsn } from "../observability/error-tracking.ts";
+
 /** Reads the environment once; fails at start-up on anything missing instead of at first use. */
 export interface Env {
   port: number;
@@ -23,6 +25,8 @@ export interface Env {
   jobsEnabled: boolean;
   /** Trust `X-Forwarded-For`. Turn on only behind a proxy that sets it, or clients can pick their own address. */
   trustProxy: boolean;
+  /** Where errors are sent (Temps sets `SENTRY_DSN` in its containers); without it they are only logged. */
+  sentryDsn?: string;
 }
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
@@ -55,5 +59,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     mailFrom: source.MAIL_FROM ?? "Tower <no-reply@tower.localhost>",
     jobsEnabled: source.JOBS_ENABLED !== "false",
     trustProxy: source.TRUST_PROXY === "true",
+    sentryDsn: source.SENTRY_DSN
+      ? ingestDsn(source.SENTRY_DSN, source.SENTRY_INGEST_HOST)
+      : undefined,
   };
 }

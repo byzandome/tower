@@ -35,6 +35,8 @@ terraform apply -var-file=server.tfvars
 | `APP_URL` | recommended | Where the links in emails point: the address of the shell |
 | `MAIL_FROM` | recommended | `Tower <no-reply@example.com>` |
 | `TRUST_PROXY` | behind a proxy | `true` only if the proxy sets `X-Forwarded-For` |
+| `SENTRY_DSN` | no | Sends unexpected errors to Sentry or anything that speaks its protocol. Temps sets it |
+| `SENTRY_INGEST_HOST` | no | Replaces the host of `SENTRY_DSN`, if the container cannot send events to it |
 | `OIDC_JWKS_URI` | no | If the container cannot reach the issuer's address |
 | `OIDC_AUDIENCE`, `PORT`, `JOBS_ENABLED` | no | `tower-api`, `3000`, `true` |
 

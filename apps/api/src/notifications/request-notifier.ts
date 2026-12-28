@@ -24,7 +24,7 @@ export class RequestNotifier {
           kind: event.status === "delivered" ? "request.delivered" : "request.advanced",
           data: { requestId: event.requestId, state: event.state },
         })
-        .catch((error: unknown) => this.logger.error(`notify failed: ${String(error)}`));
+        .catch((error: unknown) => this.logger.error(`notify failed: ${String(error)}`, error));
     });
   }
 

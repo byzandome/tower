@@ -49,7 +49,7 @@ export class JobsService {
       try {
         await job();
       } catch (error) {
-        this.logger.error(`${name} failed: ${String(error)}`);
+        this.logger.error(`${name} failed: ${String(error)}`, error);
       }
     }
   }

@@ -66,7 +66,7 @@ export class NotificationsService {
       })),
     );
     const delivery = this.deliver(records, recipients).catch((error: unknown) =>
-      this.logger.error(`delivery failed: ${String(error)}`),
+      this.logger.error(`delivery failed: ${String(error)}`, error),
     );
     return { delivery, messageIds: records.map((m) => m.id) };
   }
