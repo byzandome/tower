@@ -1,4 +1,5 @@
 {
+  "sortTailwindcss": {},
   "ignorePatterns": [
     "bun.lock",
     ".agents",

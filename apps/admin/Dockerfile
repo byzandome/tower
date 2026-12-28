@@ -14,7 +14,7 @@ COPY packages/zone/package.json packages/zone/
 RUN bun install --frozen-lockfile --ignore-scripts --filter @tower/admin
 
 # Next.js supports Node.js, not Bun, as its server.
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=dependencies /repo ./
@@ -24,7 +24,7 @@ RUN cd apps/admin && node node_modules/next/dist/bin/next build
 
 # Alpine and the small heap keep the server near 50 MB instead of 180 MB. Raise the heap if a page
 # ever needs more: Node.js ends with "heap out of memory".
-FROM node:24-alpine
+FROM node:26-alpine
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 ENV NODE_OPTIONS="--max-old-space-size=96 --max-semi-space-size=1"
 WORKDIR /app

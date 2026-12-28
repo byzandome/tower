@@ -8,7 +8,7 @@ let container: StartedPostgreSqlContainer;
 let handle: ReturnType<typeof createDb>;
 
 beforeAll(async () => {
-  container = await new PostgreSqlContainer("postgres:17").start();
+  container = await new PostgreSqlContainer("postgres:18").start();
   handle = createDb(container.getConnectionUri());
   await runMigrations(
     container.getConnectionUri(),
