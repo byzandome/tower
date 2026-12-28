@@ -55,7 +55,7 @@ services:
 
   # Creates or updates the realm, then exits. `mise run dev:up` runs it.
   keycloak-realm:
-    image: hashicorp/terraform:1.17.0
+    image: hashicorp/terraform:1.17.3
     profiles: [setup]
     depends_on:
       keycloak: { condition: service_healthy }

@@ -1,7 +1,7 @@
 [tools]
 node = "lts"
 bun = "1.5.0"
-terraform = "1.17.0" # Keycloak realm on a server (infra/keycloak); same version in docker-compose.yml
+terraform = "1.17.3" # Keycloak realm on a server (infra/keycloak); same version in docker-compose.yml
 
 # Tools for the coding-agent skills are optional: see mise.agents.toml.
 
