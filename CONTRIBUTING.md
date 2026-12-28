@@ -46,7 +46,7 @@ type(scope): summary
 - **Summary:** imperative, lower case, under 72 characters, with no trailing period.
 - **Breaking changes:** add `!` after the scope (`feat(api)!: ...`) and explain it in the body.
 
-Examples: `feat(api): add reservation overlap constraint`, `fix(ios): keep the access pass visible when offline`, `docs: clarify credit refund policy`.
+Examples: `feat(api): add reservation overlap constraint`, `fix(ios): keep the access pass visible when offline`, `docs: clarify cancellation policy`.
 
 Each app is versioned on its own from these commits by Release Please (`release-please-config.json`), so a wrong type or scope produces a wrong release. Register each new app in that config and in `.release-please-manifest.json`.
 

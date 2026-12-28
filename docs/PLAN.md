@@ -31,20 +31,30 @@ Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of
 
 ### Phase 1: core (v1)
 1. **Identity and organizations**: Keycloak (ADR 0018), **Invitations**, **Access Requests**, **Roles** with editable permissions, **Consent** and **Privacy Notices**, **Audit Records**.
-2. **Structure**: **Organizations**, **Buildings** (type, time zone, hours, closures), **Floors**, **Client Accounts** and **Members**.
+2. **Structure**: **Organizations**, **Buildings** (type, time zone, hours, closures), **Floors**, **Client Accounts** and **Members**, **Units** with their **Unit Owner**, and **Leases** (ADR 0022).
 3. **Catalog**: **Services**, **Resources**, **Catalog Items** with stock and scheduled reset, **Cancellation Policies**, custom fields.
 4. **Booking**: **Reservations** with the overlap guarantee, **Access Passes**, reception validation in admin.
-5. **Credits**: **Wallets**, **Ledger Entries**, **Allocations**, **Credit Requests**, scheduled recharge.
+5. **Prices**: euros on **Services** and **Catalog Items**, zero by default, and the **Charges** report (ADR 0021).
 6. **Requests**: states per service, **Fulfillment Team** queues in real time (SSE).
 7. **Content and notifications**: **News Posts**, email, push through a `PushProvider` port.
-8. **Reports**: dashboard (occupancy, consumption) plus four reports with CSV export: reservations, credit consumption, requests (food and valet), audit.
+8. **Reports**: dashboard (occupancy, charges) plus four reports with CSV export: reservations, charges, requests (food and valet), audit.
 9. **Data subject rights and retention**: **Data Subject Request** flows, retention purges.
 10. **Clients**: `apps/shell` (sign-in, done), `apps/web` and `apps/admin` for all of the above (so far only sign-in and accepting an Invitation); `apps/ios` (client features) once the API is stable.
+
+### Residential leasing (Spain)
+
+For a real-estate company that leases most of its homes and has sold some, and for the owners of those. Each step includes its screens in `apps/admin` (Staff) and `apps/web` (owners and lessees).
+
+1. **Units, Unit Owners and Leases**: the API is done; screens pending.
+2. **Documents and import**: file storage behind a port, the signed contract and other papers on a **Lease**, and loading Units, owners and leases from CSV.
+3. **Expenses and invoices, recorded only**: community fees, property tax (IBI), utilities and repairs, with who bears each one and the PDF attached. Tower issues nothing and collects nothing.
+4. **Meters**: whoever lives in the Unit may connect its electricity and water, or type or upload readings, and enter their tariff to estimate next month's bill. It is their choice and their data: neither the Organization nor the Landlord sees it unless they share it. Check first what can be connected: Datadis for electricity (by CUPS, with the holder's authorisation); water depends on each supplier.
+5. **Rent**: monthly receipts from each Lease, the yearly update, reminders, collection by SEPA direct debit or card, and issuing invoices. Before issuing any, settle what Verifactu and mandatory e-invoicing require, and from when, with a tax adviser.
 
 ### Phase 2
 - `apps/android` (client features), against the stable API and validated iOS design.
 - **Vouchers**, sales and voucher reports.
-- Online payments behind a `PaymentProvider` port (Stripe first), card storage by token only, optional monthly billing.
+- Online payments in euros for paid **Services**, behind a `PaymentProvider` port (Stripe first), card storage by token only, optional monthly billing. Rent uses the same port.
 - Door integrations with per-building API keys.
 
 ### Later, not committed
@@ -64,8 +74,8 @@ Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of
 
 ## Behaviour carried over from the original (to re-specify, not port)
 
-- Reservation cost is `(duration / minimum slot) * cost` credits; credits are held while a reservation is pending and consumed when it starts.
+- Reservation cost is `(duration / minimum slot) * price`, in euros.
 - Reminders before a reservation starts (15 min) and ends (10 min).
-- Monthly credit recharge and daily menu stock reset, both in the building's time zone.
+- Daily menu stock reset, in the building's time zone.
 - Request lifecycle requested, accepted, delivered for food and valet.
-- Reports: credits, extra credits, food, requests, valet, reservations, sales, courtesies.
+- Reports: charges, food, requests, valet, reservations, sales, courtesies.
