@@ -66,22 +66,6 @@
         }
       }
     },
-    "credits.month_balance": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ credits"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Créditos de %1$@"
-          }
-        }
-      }
-    },
     "request.status.preparing": {
       "localizations": {
         "en": {

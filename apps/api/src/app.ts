@@ -25,14 +25,15 @@ import { RetentionService } from "./compliance/retention.service.ts";
 import type { Env } from "./config/env.ts";
 import { newsRoutes } from "./content/news.routes.ts";
 import { NewsService } from "./content/news.service.ts";
-import { creditsRoutes } from "./credits/credits.routes.ts";
-import { CreditsService } from "./credits/credits.service.ts";
 import { createDb } from "./db/client.ts";
 import { ACCESS_TOKENS, DB, ENV, MAILER, PUSH_PROVIDER } from "./di.ts";
 import { healthRoutes } from "./health/health.routes.ts";
 import { buildOpenApiDocument } from "./http/openapi.ts";
 import { createFetch, type Route } from "./http/router.ts";
 import { JobsService } from "./jobs/jobs.service.ts";
+import { LeasesService } from "./leasing/leases.service.ts";
+import { leasingRoutes } from "./leasing/leasing.routes.ts";
+import { UnitsService } from "./leasing/units.service.ts";
 import { createMailer, type Mailer } from "./mail/mailer.ts";
 import { Messages } from "./messages/messages.ts";
 import { notificationsRoutes } from "./notifications/notifications.routes.ts";
@@ -126,8 +127,9 @@ export function createApp({ env, mailer }: AppOptions): App {
     BaseRolesSync,
     BuildingsService,
     ClientAccountsService,
+    UnitsService,
+    LeasesService,
     CatalogService,
-    CreditsService,
     BookingService,
     RequestsService,
     NotificationsService,
@@ -164,9 +166,9 @@ export function createApp({ env, mailer }: AppOptions): App {
     ...auditRoutes(audit),
     ...buildingsRoutes(get(BuildingsService)),
     ...clientAccountsRoutes(get(ClientAccountsService)),
+    ...leasingRoutes(get(UnitsService), get(LeasesService)),
     ...catalogRoutes(get(CatalogService)),
     ...bookingRoutes(get(BookingService)),
-    ...creditsRoutes(get(CreditsService)),
     ...requestsRoutes(get(RequestsService), events),
     ...notificationsRoutes(get(NotificationsService)),
     ...newsRoutes(get(NewsService)),

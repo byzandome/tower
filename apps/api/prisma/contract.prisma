@@ -36,6 +36,8 @@ namespace public {
     auditRecords        AuditRecords[]
     buildings           Buildings[]
     clientAccounts      ClientAccounts[]
+    leases              Leases[]
+    units               Units[]
     dataSubjectRequests DataSubjectRequests[]
     invitations         Invitations[]
     memberships         Memberships[]
@@ -48,7 +50,6 @@ namespace public {
     roles               Roles[]
     serviceRequests     ServiceRequests[]
     services            Services[]
-    wallets             Wallets[]
 
     @@unique([slug], map: "organizations_slug_unique")
     @@check(expression: sql`default_locale = ANY (ARRAY['en'::text, 'es'::text])`, name: "organizations_locale_supported")
@@ -69,6 +70,7 @@ namespace public {
     floors                 Floors[]
     newsPosts              NewsPosts[]
     services               Services[]
+    units                  Units[]
     organization           Organizations            @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "buildings_organization_id_organizations_id_fk", index: "buildings_organizationId_name_unique")
 
     @@unique([id, organizationId], map: "buildings_id_organizationId_unique")
@@ -85,13 +87,11 @@ namespace public {
     updatedAt                          DateTime(storage: timestamp, precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
     locale                             String                                     @default("en")
     accessRequests                     AccessRequests[]
-    allocations                        Allocations[]
     auditRecords                       AuditRecords[]
     clientAccountMembers               ClientAccountMembers[]
     consents                           Consents[]
     fulfillmentTeamMembers             FulfillmentTeamMembers[]
     invitations                        Invitations[]
-    ledgerEntries                      LedgerEntries[]
     memberships                        Memberships[]
     messages                           Messages[]
     newsPosts                          NewsPosts[]
@@ -102,8 +102,6 @@ namespace public {
     requestEvents                      RequestEvents[]
     reservations                       Reservations[]
     serviceRequests                    ServiceRequests[]
-    creditRequestsByDecidedByRel       CreditRequests[]                           @relation(name: "CreditRequests_decidedByRel")
-    creditRequestsByPerson             CreditRequests[]                           @relation(name: "CreditRequests_person")
     dataSubjectRequestsByPerson        DataSubjectRequests[]                      @relation(name: "DataSubjectRequests_person")
     dataSubjectRequestsByResolvedByRel DataSubjectRequests[]                      @relation(name: "DataSubjectRequests_resolvedByRel")
 
@@ -144,45 +142,14 @@ namespace public {
     invitations            Invitations[]
     reservations           Reservations[]
     serviceRequests        ServiceRequests[]
-    wallets                Wallets[]
+    ownedUnits             Units[]
+    leasesAsLandlord       Leases[]                   @relation(name: "Leases_landlord")
+    leasesAsLessee         Leases[]                   @relation(name: "Leases_lessee")
     organization           Organizations              @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "client_accounts_organization_id_organizations_id_fk", index: "client_accounts_organizationId_name_unique")
 
     @@unique([id, organizationId], map: "client_accounts_id_organizationId_unique")
     @@unique([organizationId, name], map: "client_accounts_organizationId_name_unique")
     @@map("client_accounts")
-  }
-
-  model Wallets {
-    id              Uuid                   @id @default(sql`gen_random_uuid()`)
-    organizationId  Uuid                   @map("organization_id")
-    clientAccountId Uuid                   @map("client_account_id")
-    monthlyRecharge Int                    @default(0) @map("monthly_recharge")
-    createdAt       DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
-    allocations     Allocations[]
-    creditRequests  CreditRequests[]
-    ledgerEntries   LedgerEntries[]
-    clientAccount   ClientAccounts         @relation(fields: [clientAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "wallets_account_fk", index: false)
-    organization    Organizations          @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallets_organization_id_organizations_id_fk", index: false)
-
-    @@unique([id, organizationId], map: "wallets_id_organizationId_unique")
-    @@unique([clientAccountId], map: "wallets_clientAccountId_unique")
-    @@check(expression: sql`monthly_recharge >= 0`, name: "wallets_recharge_not_negative")
-    @@map("wallets")
-  }
-
-  model Allocations {
-    id             Uuid                   @id @default(sql`gen_random_uuid()`)
-    organizationId Uuid                   @map("organization_id")
-    walletId       Uuid                   @map("wallet_id")
-    personId       Uuid                   @map("person_id")
-    monthlyLimit   Int                    @map("monthly_limit")
-    updatedAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("updated_at")
-    person         People                 @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "allocations_person_id_people_id_fk", index: false)
-    wallet         Wallets                @relation(fields: [walletId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "allocations_wallet_fk", index: false)
-
-    @@unique([walletId, personId], map: "allocations_walletId_personId_unique")
-    @@check(expression: sql`monthly_limit >= 0`, name: "allocations_limit_not_negative")
-    @@map("allocations")
   }
 
   model AuditRecords {
@@ -239,7 +206,7 @@ namespace public {
     requestable            Boolean                  @default(false)
     active                 Boolean                  @default(true)
     slotMinutes            Int?                     @map("slot_minutes")
-    creditsPerSlot         Int?                     @map("credits_per_slot")
+    pricePerSlotCents      Int?                     @map("price_per_slot_cents")
     minSlots               Int?                     @map("min_slots")
     maxSlots               Int?                     @map("max_slots")
     advanceDays            Int?                     @map("advance_days")
@@ -259,7 +226,7 @@ namespace public {
 
     @@unique([buildingId, name], map: "services_buildingId_name_unique")
     @@unique([id, organizationId], map: "services_id_organizationId_unique")
-    @@check(expression: sql`(NOT reservable) OR ((slot_minutes > 0) AND (credits_per_slot >= 0) AND (min_slots >= 1) AND (max_slots >= min_slots) AND (advance_days >= 0) AND (lead_minutes >= 0) AND (buffer_minutes >= 0))`, name: "services_booking_rules")
+    @@check(expression: sql`(NOT reservable) OR ((slot_minutes > 0) AND (price_per_slot_cents >= 0) AND (min_slots >= 1) AND (max_slots >= min_slots) AND (advance_days >= 0) AND (lead_minutes >= 0) AND (buffer_minutes >= 0))`, name: "services_booking_rules")
     @@check(expression: sql`reservable OR requestable`, name: "services_has_a_kind")
     @@map("services")
   }
@@ -283,7 +250,7 @@ namespace public {
     serviceId      Uuid                   @map("service_id")
     name           String
     description    String?
-    priceCredits   Int                    @map("price_credits")
+    priceCents     Int                    @default(0) @map("price_cents")
     dailyStock     Int?                   @map("daily_stock")
     stockRemaining Int?                   @map("stock_remaining")
     lastResetOn    Date?                  @map("last_reset_on")
@@ -294,7 +261,7 @@ namespace public {
 
     @@unique([id, organizationId], map: "catalog_items_id_organizationId_unique")
     @@unique([serviceId, name], map: "catalog_items_serviceId_name_unique")
-    @@check(expression: sql`price_credits >= 0`, name: "catalog_items_price")
+    @@check(expression: sql`price_cents >= 0`, name: "catalog_items_price")
     @@check(expression: sql`((daily_stock IS NULL) AND (stock_remaining IS NULL)) OR ((daily_stock >= 0) AND ((stock_remaining >= 0) AND (stock_remaining <= daily_stock)))`, name: "catalog_items_stock")
     @@map("catalog_items")
   }
@@ -357,27 +324,6 @@ namespace public {
     @@map("consents")
   }
 
-  model CreditRequests {
-    id             Uuid                         @id @default(sql`gen_random_uuid()`)
-    organizationId Uuid                         @map("organization_id")
-    walletId       Uuid                         @map("wallet_id")
-    personId       Uuid                         @map("person_id")
-    amount         Int
-    reason         String?
-    status         pg.enum(CreditRequestStatus) @default("pending")
-    period         String?
-    decidedBy      Uuid?                        @map("decided_by")
-    decidedAt      DateTime(precision: 6)?      @map("decided_at")
-    createdAt      DateTime(precision: 6)       @default(now()) @onCreate(now()) @map("created_at")
-    decidedByRel   People?                      @relation(name: "CreditRequests_decidedByRel", fields: [decidedBy], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "credit_requests_decided_by_people_id_fk", index: false)
-    person         People                       @relation(name: "CreditRequests_person", fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "credit_requests_person_id_people_id_fk", index: false)
-    wallet         Wallets                      @relation(fields: [walletId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "credit_requests_wallet_fk", index: false)
-
-    @@index([walletId, status], map: "credit_requests_wallet_id_status_index")
-    @@check(expression: sql`amount > 0`, name: "credit_requests_amount_positive")
-    @@map("credit_requests")
-  }
-
   model DataSubjectRequests {
     id             Uuid                              @id @default(sql`gen_random_uuid()`)
     organizationId Uuid                              @map("organization_id")
@@ -405,11 +351,62 @@ namespace public {
     name           String
     level          Int
     createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    units          Units[]
     building       Buildings              @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "floors_building_fk", index: false)
 
     @@unique([buildingId, level], map: "floors_buildingId_level_unique")
     @@unique([id, organizationId], map: "floors_id_organizationId_unique")
     @@map("floors")
+  }
+
+  model Units {
+    id                 Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId     Uuid                   @map("organization_id")
+    buildingId         Uuid                   @map("building_id")
+    floorId            Uuid?                  @map("floor_id")
+    name               String
+    kind               pg.enum(UnitKind)
+    cadastralReference String?                @map("cadastral_reference")
+    ownerAccountId     Uuid?                  @map("owner_account_id")
+    createdAt          DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    leases             Leases[]
+    building           Buildings              @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "units_building_fk", index: false)
+    floor              Floors?                @relation(fields: [floorId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "units_floor_fk", index: false)
+    organization       Organizations          @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "units_organization_id_organizations_id_fk", index: "units_organizationId_cadastralReference_unique")
+    ownerAccount       ClientAccounts?        @relation(fields: [ownerAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "units_owner_account_fk", index: false)
+
+    @@unique([buildingId, name], map: "units_buildingId_name_unique")
+    @@unique([id, organizationId], map: "units_id_organizationId_unique")
+    @@unique([organizationId, cadastralReference], map: "units_organizationId_cadastralReference_unique")
+    @@index([ownerAccountId], map: "units_owner_account_id_index")
+    @@map("units")
+  }
+
+  model Leases {
+    id                Uuid                    @id @default(sql`gen_random_uuid()`)
+    organizationId    Uuid                    @map("organization_id")
+    unitId            Uuid                    @map("unit_id")
+    landlordAccountId Uuid?                   @map("landlord_account_id")
+    lesseeAccountId   Uuid                    @map("lessee_account_id")
+    kind              pg.enum(LeaseKind)
+    startsOn          Date                    @map("starts_on")
+    endsOn            Date?                   @map("ends_on")
+    endedOn           Date?                   @map("ended_on")
+    rentCents         Int                     @map("rent_cents")
+    depositCents      Int                     @default(0) @map("deposit_cents")
+    accessClosedAt    DateTime(precision: 6)? @map("access_closed_at")
+    createdAt         DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("created_at")
+    landlordAccount   ClientAccounts?         @relation(name: "Leases_landlord", fields: [landlordAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "leases_landlord_account_fk", index: false)
+    lesseeAccount     ClientAccounts          @relation(name: "Leases_lessee", fields: [lesseeAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "leases_lessee_account_fk", index: false)
+    organization      Organizations           @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "leases_organization_id_organizations_id_fk", index: "leases_organization_id_starts_on_index")
+    unit              Units                   @relation(fields: [unitId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "leases_unit_fk", index: false)
+
+    @@index([organizationId, startsOn], map: "leases_organization_id_starts_on_index")
+    @@index([landlordAccountId], map: "leases_landlord_account_id_index")
+    @@index([lesseeAccountId], map: "leases_lessee_account_id_index")
+    @@check(expression: sql`(rent_cents >= 0) AND (deposit_cents >= 0)`, name: "leases_amounts")
+    @@check(expression: sql`((ends_on IS NULL) OR (ends_on >= starts_on)) AND ((ended_on IS NULL) OR (ended_on >= starts_on))`, name: "leases_day_order")
+    @@map("leases")
   }
 
   model FulfillmentTeamMembers {
@@ -451,6 +448,7 @@ namespace public {
     revokedAt       DateTime(precision: 6)? @map("revoked_at")
     createdAt       DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("created_at")
     clientAccountId Uuid?                   @map("client_account_id")
+    memberRole      pg.enum(MemberRole)     @default("member") @map("member_role")
     clientAccount   ClientAccounts?         @relation(fields: [clientAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "invitations_client_account_fk", index: false)
     invitedByRel    People?                 @relation(fields: [invitedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "invitations_invited_by_people_id_fk", index: false)
     organization    Organizations           @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invitations_organization_id_organizations_id_fk", index: "invitations_organization_id_email_index")
@@ -492,15 +490,14 @@ namespace public {
     seats               Int                        @default(1)
     exclusive           Boolean
     status              pg.enum(ReservationStatus) @default("confirmed")
-    creditsCost         Int                        @map("credits_cost")
-    creditsRefunded     Int?                       @map("credits_refunded")
+    costCents           Int                        @default(0) @map("cost_cents")
+    refundedCents       Int?                       @map("refunded_cents")
     fields              Json(storage: jsonb)       @default(json`{}`)
     checkedInAt         DateTime(precision: 6)?    @map("checked_in_at")
     cancelledAt         DateTime(precision: 6)?    @map("cancelled_at")
     createdAt           DateTime(precision: 6)     @default(now()) @onCreate(now()) @map("created_at")
     startReminderSentAt DateTime(precision: 6)?    @map("start_reminder_sent_at")
     endReminderSentAt   DateTime(precision: 6)?    @map("end_reminder_sent_at")
-    ledgerEntries       LedgerEntries[]
     clientAccount       ClientAccounts             @relation(fields: [clientAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "reservations_account_fk", index: false)
     organization        Organizations              @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "reservations_organization_id_organizations_id_fk", index: "reservations_organization_id_starts_at_index")
     person              People                     @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "reservations_person_id_people_id_fk", index: "reservations_person_id_starts_at_index")
@@ -540,12 +537,11 @@ namespace public {
     status          pg.enum(RequestStatus)  @default("open")
     note            String?
     fields          Json(storage: jsonb)    @default(json`{}`)
-    creditsCost     Int                     @map("credits_cost")
-    creditsRefunded Int?                    @map("credits_refunded")
+    costCents       Int                     @default(0) @map("cost_cents")
+    refundedCents   Int?                    @map("refunded_cents")
     createdAt       DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("created_at")
     updatedAt       DateTime(precision: 6)  @default(now()) @onCreate(now()) @map("updated_at")
     closedAt        DateTime(precision: 6)? @map("closed_at")
-    ledgerEntries   LedgerEntries[]
     requestEvents   RequestEvents[]
     requestItems    RequestItems[]
     clientAccount   ClientAccounts          @relation(fields: [clientAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "service_requests_account_fk", index: false)
@@ -557,34 +553,8 @@ namespace public {
     @@unique([id, organizationId], map: "service_requests_id_organizationId_unique")
     @@index([personId, createdAt], map: "service_requests_person_id_created_at_index")
     @@index([serviceId, status, createdAt], map: "service_requests_service_id_status_created_at_index")
-    @@check(expression: sql`credits_cost >= 0`, name: "service_requests_cost")
+    @@check(expression: sql`cost_cents >= 0`, name: "service_requests_cost")
     @@map("service_requests")
-  }
-
-  model LedgerEntries {
-    id             Uuid                   @id @default(sql`gen_random_uuid()`)
-    organizationId Uuid                   @map("organization_id")
-    walletId       Uuid                   @map("wallet_id")
-    amount         Int
-    kind           pg.enum(LedgerKind)
-    personId       Uuid?                  @map("person_id")
-    reservationId  Uuid?                  @map("reservation_id")
-    period         String?
-    note           String?
-    createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
-    requestId      Uuid?                  @map("request_id")
-    person         People?                @relation(fields: [personId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ledger_entries_person_id_people_id_fk", index: "ledger_entries_person_id_created_at_index")
-    request        ServiceRequests?       @relation(fields: [requestId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ledger_entries_request_id_service_requests_id_fk", index: false)
-    reservation    Reservations?          @relation(fields: [reservationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ledger_entries_reservation_id_reservations_id_fk", index: false)
-    wallet         Wallets                @relation(fields: [walletId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "ledger_entries_wallet_fk", index: false)
-
-    @@index([personId, createdAt], map: "ledger_entries_person_id_created_at_index")
-    @@index([walletId, createdAt], map: "ledger_entries_wallet_id_created_at_index")
-    @@check(expression: sql`amount <> 0`, name: "ledger_entries_amount_not_zero")
-    @@index([requestId, kind], unique: true, where: sql`request_id IS NOT NULL`, name: "ledger_entries_one_per_request")
-    @@index([reservationId, kind], unique: true, where: sql`reservation_id IS NOT NULL`, name: "ledger_entries_one_per_reservation")
-    @@index([walletId, period], unique: true, where: sql`kind = 'recharge'::ledger_kind`, name: "ledger_entries_one_recharge_per_period")
-    @@map("ledger_entries")
   }
 
   model Memberships {
@@ -724,12 +694,12 @@ namespace public {
     catalogItemId  Uuid            @map("catalog_item_id")
     name           String
     quantity       Int
-    unitCredits    Int             @map("unit_credits")
+    unitPriceCents Int             @default(0) @map("unit_price_cents")
     catalogItem    CatalogItems    @relation(fields: [catalogItemId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "request_items_item_fk", index: false)
     request        ServiceRequests @relation(fields: [requestId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "request_items_request_fk", index: false)
 
     @@unique([requestId, catalogItemId], map: "request_items_requestId_catalogItemId_unique")
-    @@check(expression: sql`(quantity >= 1) AND (unit_credits >= 0)`, name: "request_items_quantity")
+    @@check(expression: sql`(quantity >= 1) AND (unit_price_cents >= 0)`, name: "request_items_quantity")
     @@map("request_items")
   }
 
@@ -788,14 +758,6 @@ namespace public {
     @@map("client_account_kind")
   }
 
-  native_enum CreditRequestStatus {
-    pending = "pending"
-    approved = "approved"
-    rejected = "rejected"
-
-    @@map("credit_request_status")
-  }
-
   native_enum CustomFieldType {
     text = "text"
     number = "number"
@@ -831,15 +793,23 @@ namespace public {
     @@map("delivery_status")
   }
 
-  native_enum LedgerKind {
-    adjustment = "adjustment"
-    recharge = "recharge"
-    reservation = "reservation"
-    refund = "refund"
-    request = "request"
-    request_refund = "request_refund"
+  native_enum LeaseKind {
+    primary_home = "primary_home"
+    seasonal = "seasonal"
+    commercial = "commercial"
+    other = "other"
 
-    @@map("ledger_kind")
+    @@map("lease_kind")
+  }
+
+  native_enum UnitKind {
+    home = "home"
+    office = "office"
+    retail = "retail"
+    parking = "parking"
+    storage = "storage"
+
+    @@map("unit_kind")
   }
 
   native_enum MemberRole {

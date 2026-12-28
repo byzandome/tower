@@ -9,7 +9,9 @@ const name = z.string().min(1).max(120);
 
 const bookingRules = strict({
   slotMinutes: int(5, 1440).meta({ description: "Length of one slot" }),
-  creditsPerSlot: int(0, 100_000).meta({ description: "Credits charged per slot" }),
+  pricePerSlotCents: int(0, 10_000_000).optional().meta({
+    description: "Price of one slot in euro cents. Omit when it is reserved but not paid",
+  }),
   minSlots: int(1, 1000),
   maxSlots: int(1, 1000),
   advanceDays: int(0, 730).meta({ description: "How far ahead a reservation may start, in days" }),
@@ -42,7 +44,9 @@ const updateResource = strict({ ...resourceShape, active: z.boolean() });
 const item = strict({
   name,
   description: z.string().max(2000).optional(),
-  priceCredits: int(0, 100_000),
+  priceCents: int(0, 10_000_000).optional().meta({
+    description: "Price in euro cents. Omit when it is free",
+  }),
   dailyStock: int(0, 100_000)
     .nullable()
     .optional()
@@ -56,7 +60,7 @@ const cancellationPolicy = strict({
       strict({
         hoursBefore: int(0, 8760).meta({ description: "Cancel at least this many hours ahead…" }),
         refundPercent: int(0, 100).meta({
-          description: "…to get this percentage of the credits back",
+          description: "…to get this percentage of the price back",
         }),
       }),
     )

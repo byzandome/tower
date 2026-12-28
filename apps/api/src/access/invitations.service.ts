@@ -10,6 +10,7 @@ import {
 } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import type { Identity } from "../auth/access-tokens.ts";
+import type { MemberRole } from "../db/enums.ts";
 import type { Env } from "../config/env.ts";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 import { Messages } from "../messages/messages.ts";
@@ -104,6 +105,8 @@ export class InvitationsService {
     clientAccountId: string;
     email: string;
     invitedBy: string;
+    /** `owner` makes them the Account Owner, unless the account has one by the time they accept. */
+    memberRole?: MemberRole;
   }) {
     const email = normalizeEmail(input.email);
     const account = await this.db.orm.public.ClientAccounts.where({
@@ -131,6 +134,7 @@ export class InvitationsService {
       const created = await tx.orm.public.Invitations.create({
         organizationId: input.organizationId,
         clientAccountId: account.id,
+        memberRole: input.memberRole ?? "member",
         email,
         tokenHash: hashToken(token),
         invitedBy: input.invitedBy,
@@ -214,12 +218,19 @@ export class InvitationsService {
       );
     }
     if (invitation.clientAccountId) {
+      const hasOwner = await tx.orm.public.ClientAccountMembers.where({
+        clientAccountId: invitation.clientAccountId,
+        role: "owner",
+      })
+        .select("id")
+        .first();
       await tx.orm.public.ClientAccountMembers.createAndCount(
         [
           {
             organizationId: invitation.organizationId,
             clientAccountId: invitation.clientAccountId,
             personId,
+            role: hasOwner ? "member" : invitation.memberRole,
           },
         ],
         { onConflict: "skip" },

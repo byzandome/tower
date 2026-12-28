@@ -37,12 +37,12 @@ export function reportsRoutes(reports: ReportsService): Route[] {
     }),
     route({
       method: "GET",
-      path: `${BASE}/credits.csv`,
+      path: `${BASE}/charges.csv`,
       permission: "reports.view",
-      headers: csv("credits"),
+      headers: csv("charges"),
       params: organizationParams,
       query: range,
-      handler: ({ params, query }) => reports.creditsCsv(params.organizationId, dates(query)),
+      handler: ({ params, query }) => reports.chargesCsv(params.organizationId, dates(query)),
     }),
     route({
       method: "GET",

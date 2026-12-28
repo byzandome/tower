@@ -66,7 +66,7 @@ beforeAll(async () => {
     requestable: false,
     booking: {
       slotMinutes: 30,
-      creditsPerSlot: 2,
+      pricePerSlotCents: 2,
       minSlots: 1,
       maxSlots: 8,
       advanceDays: 14,
@@ -88,7 +88,7 @@ beforeAll(async () => {
   });
   coffeeId = await post(`${base()}/services/${cafeId}/items`, {
     name: "Coffee, large",
-    priceCredits: 3,
+    priceCents: 3,
   });
   acme = await post(`${base()}/client-accounts`, { name: "Acme", kind: "company" });
   await c.put(`${base()}/client-accounts/${acme}/buildings`, { buildingIds: [buildingId] }, admin);
@@ -102,13 +102,8 @@ beforeAll(async () => {
     personId: (accepted.json() as { personId: string }).personId,
     accessToken: await c.signIn("ana@example.com"),
   };
-  await c.post(
-    `${base()}/client-accounts/${acme}/wallet/adjustments`,
-    { amount: 100, note: "Seed" },
-    admin,
-  );
-  expect((await reserve(2, "10:00", "12:00")).statusCode).toBe(201); // 4 slots x 2 = 8 credits, 2 h
-  const second = await reserve(3, "10:00", "11:00"); // 4 credits
+  expect((await reserve(2, "10:00", "12:00")).statusCode).toBe(201); // 4 slots x 2 = 8 cents, 2 h
+  const second = await reserve(3, "10:00", "11:00"); // 4 cents
   await c.post(
     `${base()}/reservations/${(second.json() as { id: string }).id}/cancel`,
     {},
@@ -130,7 +125,7 @@ afterAll(async () => {
   await t?.stop();
 });
 
-it("summarises reservations, occupancy, credits and requests for a period", async () => {
+it("summarises reservations, occupancy, charges and requests for a period", async () => {
   const res = await c.get(`${base()}/reports/dashboard?${window()}`, admin);
   expect(res.statusCode).toBe(200);
   const body = res.json() as {
@@ -140,13 +135,13 @@ it("summarises reservations, occupancy, credits and requests for a period", asyn
       bookedHours: number;
       byService: { occupancyPercent: number }[];
     };
-    credits: { spent: number; refunded: number; recharged: number; adjusted: number };
+    charges: { chargedCents: number; refundedCents: number };
     requests: { open: number; delivered: number; byService: { name: string }[] };
   };
   expect(body.reservations).toMatchObject({ confirmed: 1, cancelled: 1, bookedHours: 2 });
   // 2 booked hours over 7 days x 12 open hours x 1 room.
   expect(body.reservations.byService[0]!.occupancyPercent).toBeCloseTo(2.4, 1);
-  expect(body.credits).toEqual({ spent: 18, refunded: 4, recharged: 0, adjusted: 100 });
+  expect(body.charges).toEqual({ chargedCents: 18, refundedCents: 4 });
   expect(body.requests).toMatchObject({ open: 1, delivered: 0 });
   expect(body.requests.byService[0]!.name).toBe("Cafeteria");
 });
@@ -162,7 +157,7 @@ it("rejects empty, reversed and oversized periods", async () => {
     ).statusCode,
   ).toBe(400);
   expect((await c.get(`${base()}/reports/dashboard?${window(120)}`, admin)).statusCode).toBe(400);
-  expect((await c.get(`${base()}/reports/credits.csv?${window(400)}`, admin)).statusCode).toBe(400);
+  expect((await c.get(`${base()}/reports/charges.csv?${window(400)}`, admin)).statusCode).toBe(400);
 });
 
 it("exports the reservations as CSV, with formulas defused", async () => {
@@ -172,22 +167,25 @@ it("exports the reservations as CSV, with formulas defused", async () => {
   expect(res.headers["content-disposition"]).toContain("reservations.csv");
   const lines = res.body.trim().split("\r\n");
   expect(lines[0]).toBe(
-    "id,service,resource,client_account,person,starts_at,ends_at,seats,status,credits_cost,credits_refunded,checked_in_at",
+    "id,service,resource,client_account,person,starts_at,ends_at,seats,status,cost_eur,refunded_eur,checked_in_at",
   );
   expect(lines).toHaveLength(3);
   expect(lines[1]).toContain("Meeting rooms,Room A,Acme,'=SUM(1)");
-  expect(lines[1]).toContain(",confirmed,8,");
-  expect(lines[2]).toContain(",cancelled,4,4,");
+  expect(lines[1]).toContain(",confirmed,0.08,");
+  expect(lines[2]).toContain(",cancelled,0.04,0.04,");
 });
 
-it("exports credit movements, requests and the audit trail", async () => {
-  const credits = (await c.get(`${base()}/reports/credits.csv?${window()}`, admin)).body
+it("exports what each account owes, requests and the audit trail", async () => {
+  const charges = (await c.get(`${base()}/reports/charges.csv?${window()}`, admin)).body
     .trim()
     .split("\r\n");
-  expect(credits[0]).toContain("kind,amount");
-  expect(credits.filter((l) => l.includes(",adjustment,100,"))).toHaveLength(1);
-  expect(credits.filter((l) => l.includes(",reservation,-"))).toHaveLength(2);
-  expect(credits.filter((l) => l.includes(",refund,4,"))).toHaveLength(1);
+  expect(charges).toHaveLength(4);
+  expect(charges[0]).toBe(
+    "kind,id,at,client_account,person,service,status,cost_eur,refunded_eur,due_eur",
+  );
+  expect(charges.filter((l) => l.endsWith(",confirmed,0.08,0.00,0.08"))).toHaveLength(1);
+  expect(charges.filter((l) => l.endsWith(",cancelled,0.04,0.04,0.00"))).toHaveLength(1);
+  expect(charges.filter((l) => l.endsWith(",open,0.06,0.00,0.06"))).toHaveLength(1);
 
   const requests = (
     await c.get(`${base()}/reports/requests.csv?${window()}&serviceId=${cafeId}`, admin)
@@ -195,7 +193,7 @@ it("exports credit movements, requests and the audit trail", async () => {
     .trim()
     .split("\r\n");
   expect(requests).toHaveLength(2);
-  expect(requests[1]).toContain(',open,6,"Coffee, large",2,3');
+  expect(requests[1]).toContain(',open,0.06,"Coffee, large",2,0.03');
 
   const audit = await c.get(`${base()}/reports/audit.csv?${window()}`, admin);
   expect(audit.body).toContain("reservation.created");

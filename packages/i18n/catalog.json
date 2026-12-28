@@ -16,10 +16,6 @@
     "en": "Show access pass",
     "es": "Mostrar pase de acceso"
   },
-  "credits.month_balance": {
-    "en": "{month} credits",
-    "es": "Créditos de {month}"
-  },
   "request.status.preparing": {
     "en": "Preparing",
     "es": "Preparando"

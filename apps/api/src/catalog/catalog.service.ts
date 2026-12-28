@@ -10,7 +10,8 @@ type Scope = { organizationId: string; actorId: string };
 
 export interface BookingRules {
   slotMinutes: number;
-  creditsPerSlot: number;
+  /** Omit for a service that is reserved but not paid, such as a common area. */
+  pricePerSlotCents?: number;
   minSlots: number;
   maxSlots: number;
   advanceDays: number;
@@ -30,7 +31,8 @@ export interface ServiceInput {
 export interface ItemInput {
   name: string;
   description?: string;
-  priceCredits: number;
+  /** Omit for free. */
+  priceCents?: number;
   /** Omit for unlimited stock. */
   dailyStock?: number | null;
   active?: boolean;
@@ -172,7 +174,7 @@ export class CatalogService {
           serviceId,
           name: input.name,
           description: input.description ?? null,
-          priceCredits: input.priceCredits,
+          priceCents: input.priceCents ?? 0,
           dailyStock,
           stockRemaining: dailyStock,
           lastResetOn: dailyStock === null ? null : localDay(timeZone, now),
@@ -205,7 +207,7 @@ export class CatalogService {
           await tx.orm.public.CatalogItems.where({ id: itemId }).updateFirst({
             name: input.name,
             description: input.description ?? null,
-            priceCredits: input.priceCredits,
+            priceCents: input.priceCents ?? 0,
             dailyStock,
             stockRemaining: refill ? dailyStock : current.stockRemaining,
             lastResetOn:
@@ -326,7 +328,7 @@ export class CatalogService {
       requestable: input.requestable,
       active: input.active ?? true,
       slotMinutes: b?.slotMinutes ?? null,
-      creditsPerSlot: b?.creditsPerSlot ?? null,
+      pricePerSlotCents: b ? (b.pricePerSlotCents ?? 0) : null,
       minSlots: b?.minSlots ?? null,
       maxSlots: b?.maxSlots ?? null,
       advanceDays: b?.advanceDays ?? null,

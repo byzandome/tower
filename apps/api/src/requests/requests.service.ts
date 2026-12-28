@@ -10,7 +10,6 @@ import {
 import { AuditService } from "../audit/audit.service.ts";
 import { CatalogService } from "../catalog/catalog.service.ts";
 import { assertCustomFields } from "../catalog/custom-fields.ts";
-import { CreditsService } from "../credits/credits.service.ts";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 import { RequestEvents } from "./request-events.ts";
 
@@ -28,7 +27,6 @@ export class RequestsService {
   constructor(
     private readonly db: Database = inject(DB),
     private readonly audit: AuditService = inject(AuditService),
-    private readonly credits: CreditsService = inject(CreditsService),
     private readonly catalog: CatalogService = inject(CatalogService),
     private readonly events: RequestEvents = inject(RequestEvents),
   ) {}
@@ -183,7 +181,7 @@ export class RequestsService {
           throw new ConflictException(`Not enough ${item.name} left`);
         lines.push({ item, quantity: wanted.quantity });
       }
-      const creditsCost = lines.reduce((sum, l) => sum + l.item.priceCredits * l.quantity, 0);
+      const costCents = lines.reduce((sum, l) => sum + l.item.priceCents * l.quantity, 0);
 
       const request = await tx.orm.public.ServiceRequests.create({
         organizationId,
@@ -193,7 +191,7 @@ export class RequestsService {
         stateId: first.id,
         note: input.note ?? null,
         fields: json(input.fields),
-        creditsCost,
+        costCents,
       });
       if (lines.length > 0)
         await tx.orm.public.RequestItems.createAndCount(
@@ -203,20 +201,9 @@ export class RequestsService {
             catalogItemId: l.item.id,
             name: l.item.name,
             quantity: l.quantity,
-            unitCredits: l.item.priceCredits,
+            unitPriceCents: l.item.priceCents,
           })),
         );
-      await this.credits.charge(
-        tx,
-        {
-          organizationId,
-          clientAccountId: input.clientAccountId,
-          personId,
-          requestId: request.id,
-          amount: creditsCost,
-        },
-        now,
-      );
       await tx.orm.public.RequestEvents.create({
         organizationId,
         requestId: request.id,
@@ -230,7 +217,7 @@ export class RequestsService {
         actor: { kind: "person", personId },
         action: "request.created",
         subject: { type: "request", id: request.id },
-        metadata: { serviceId: service.id, creditsCost },
+        metadata: { serviceId: service.id, costCents },
       });
       return { request, state: first.name };
     });
@@ -246,7 +233,7 @@ export class RequestsService {
     return this.get(organizationId, created.request.id);
   }
 
-  /** Cancels a Request nobody has started yet, gives the Credits back and returns the stock. */
+  /** Cancels a Request nobody has started yet, charges nothing for it and returns the stock. */
   async cancel(organizationId: string, actorId: string, requestId: string, now = new Date()) {
     const request = await this.find(organizationId, requestId);
     const owner = await this.db.orm.public.ClientAccountMembers.where({
@@ -277,7 +264,7 @@ export class RequestsService {
         status: "cancelled",
         closedAt: now,
         updatedAt: now,
-        creditsRefunded: request.creditsCost,
+        refundedCents: request.costCents,
       });
       if (cancelled === 0) throw new ConflictException("The request is already being prepared");
       const items = await tx.orm.public.RequestItems.where({ requestId }).all();
@@ -290,17 +277,6 @@ export class RequestsService {
           .build();
         await tx.execute(giveBack);
       }
-      await this.credits.refund(
-        tx,
-        {
-          organizationId,
-          clientAccountId: request.clientAccountId,
-          personId: request.personId,
-          requestId,
-          amount: request.creditsCost,
-        },
-        now,
-      );
       await tx.orm.public.RequestEvents.create({
         organizationId,
         requestId,
@@ -314,7 +290,7 @@ export class RequestsService {
         actor: { kind: "person", personId: actorId },
         action: "request.cancelled",
         subject: { type: "request", id: requestId },
-        metadata: { creditsRefunded: request.creditsCost },
+        metadata: { refundedCents: request.costCents },
       });
     });
     this.events.publish({
@@ -466,7 +442,9 @@ export class RequestsService {
       .where((r) => r.id.in(ids))
       .include("state", (r) => r.select("name"))
       .include("person", (r) => r.select("name"))
-      .include("requestItems", (r) => r.select("catalogItemId", "name", "quantity", "unitCredits"))
+      .include("requestItems", (r) =>
+        r.select("catalogItemId", "name", "quantity", "unitPriceCents"),
+      )
       .all();
     return ids
       .map((id) => rows.find((r) => r.id === id))

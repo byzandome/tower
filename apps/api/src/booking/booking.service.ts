@@ -9,7 +9,6 @@ import {
 } from "../http/errors.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import { assertCustomFields } from "../catalog/custom-fields.ts";
-import { CreditsService } from "../credits/credits.service.ts";
 import type { Env } from "../config/env.ts";
 import { type Database, json } from "../db/client.ts";
 import { isExclusionViolation, isUniqueViolation } from "../db/errors.ts";
@@ -32,7 +31,6 @@ export class BookingService {
     private readonly db: Database = inject(DB),
     private readonly env: Env = inject(ENV),
     private readonly audit: AuditService = inject(AuditService),
-    private readonly credits: CreditsService = inject(CreditsService),
   ) {}
 
   async book(organizationId: string, personId: string, input: BookInput, now = new Date()) {
@@ -83,13 +81,10 @@ export class BookingService {
 
     const blockedUntil = new Date(input.endsAt.getTime() + service.bufferMinutes! * MINUTE);
     const exclusive = resource.capacity === 1;
-    const creditsCost = slots * service.creditsPerSlot!;
+    const costCents = slots * service.pricePerSlotCents!;
 
     try {
       return await this.db.transaction(async (tx) => {
-        // Wallet first, then the Resource and the time slot: one order for every booking.
-        if (creditsCost > 0)
-          await this.credits.lock(tx, organizationId, input.clientAccountId, now);
         if (!exclusive) {
           // Serialise bookings of one shared Resource so the seat count cannot race.
           await tx.orm.public.Resources.where({ id: resource.id }).select("id").forUpdate().first();
@@ -113,26 +108,15 @@ export class BookingService {
           blockedUntil,
           seats: input.seats,
           exclusive,
-          creditsCost,
+          costCents,
           fields: json(input.fields),
         });
-        await this.credits.charge(
-          tx,
-          {
-            organizationId,
-            clientAccountId: input.clientAccountId,
-            personId,
-            reservationId: created.id,
-            amount: creditsCost,
-          },
-          now,
-        );
         await this.audit.record(tx, {
           organizationId,
           actor: { kind: "person", personId },
           action: "reservation.created",
           subject: { type: "reservation", id: created.id },
-          metadata: { resourceId: resource.id, creditsCost },
+          metadata: { resourceId: resource.id, costCents },
         });
         return created;
       });
@@ -164,35 +148,24 @@ export class BookingService {
     const tier = tiers
       .filter((t) => t.hoursBefore <= hoursAhead)
       .sort((a, b) => b.hoursBefore - a.hoursBefore)[0];
-    const refund = Math.floor((reservation.creditsCost * (tier?.refundPercent ?? 0)) / 100);
+    const refund = Math.floor((reservation.costCents * (tier?.refundPercent ?? 0)) / 100);
 
     return this.db.transaction(async (tx) => {
       // The conditional update makes a double cancel impossible under concurrency.
       const claimed = await tx.orm.public.Reservations.where({
         id: reservationId,
         status: "confirmed",
-      }).updateAndCount({ status: "cancelled", cancelledAt: now, creditsRefunded: refund });
+      }).updateAndCount({ status: "cancelled", cancelledAt: now, refundedCents: refund });
       if (claimed === 0) throw new ConflictException("Already cancelled");
       const cancelled = await tx.orm.public.Reservations.whereUnique({
         id: reservationId,
       }).firstOrThrow();
-      await this.credits.refund(
-        tx,
-        {
-          organizationId,
-          clientAccountId: cancelled.clientAccountId,
-          personId: cancelled.personId,
-          reservationId,
-          amount: refund,
-        },
-        now,
-      );
       await this.audit.record(tx, {
         organizationId,
         actor: { kind: "person", personId: actorId },
         action: "reservation.cancelled",
         subject: { type: "reservation", id: reservationId },
-        metadata: { creditsRefunded: refund },
+        metadata: { refundedCents: refund },
       });
       return cancelled;
     });

@@ -20,7 +20,7 @@ let kitchenId: string;
 const base = () => `/organizations/${orgA.id}/services`;
 const booking = {
   slotMinutes: 30,
-  creditsPerSlot: 2,
+  pricePerSlotCents: 2,
   minSlots: 1,
   maxSlots: 4,
   advanceDays: 14,
@@ -125,11 +125,11 @@ it("updates booking rules", async () => {
       name: "Meeting rooms",
       reservable: true,
       requestable: false,
-      booking: { ...booking, creditsPerSlot: 3 },
+      booking: { ...booking, pricePerSlotCents: 3 },
     },
     admin,
   );
-  expect(res.json()).toMatchObject({ creditsPerSlot: 3, slotMinutes: 30 });
+  expect(res.json()).toMatchObject({ pricePerSlotCents: 3, slotMinutes: 30 });
 });
 
 it("adds resources only to reservable services, and the schema refuses another Organization's", async () => {
@@ -235,28 +235,25 @@ it("stores custom fields in order and checks select options", async () => {
 it("manages catalog items with daily stock that refills at the building's local midnight", async () => {
   const catalog = t.app.get(CatalogService);
   expect(
-    (await c.post(`${base()}/${roomsId}/items`, { name: "Nope", priceCredits: 1 }, admin))
-      .statusCode,
+    (await c.post(`${base()}/${roomsId}/items`, { name: "Nope", priceCents: 1 }, admin)).statusCode,
   ).toBe(400);
   const created = await c.post(
     `${base()}/${kitchenId}/items`,
-    { name: "Soup", priceCredits: 3, dailyStock: 5 },
+    { name: "Soup", priceCents: 3, dailyStock: 5 },
     admin,
   );
   expect(created.statusCode).toBe(201);
   const item = created.json() as { id: string; stockRemaining: number };
   expect(item.stockRemaining).toBe(5);
   expect(
-    (
-      await c.post(`${base()}/${kitchenId}/items`, { name: "Water", priceCredits: 0 }, admin)
-    ).json(),
+    (await c.post(`${base()}/${kitchenId}/items`, { name: "Water", priceCents: 0 }, admin)).json(),
   ).toMatchObject({ dailyStock: null, stockRemaining: null });
   expect(
-    (await c.post(`${base()}/${kitchenId}/items`, { name: "Soup", priceCredits: 1 }, admin))
+    (await c.post(`${base()}/${kitchenId}/items`, { name: "Soup", priceCents: 1 }, admin))
       .statusCode,
   ).toBe(409);
   expect(
-    (await c.post(`${base()}/${kitchenId}/items`, { name: "Bad", priceCredits: -1 }, admin))
+    (await c.post(`${base()}/${kitchenId}/items`, { name: "Bad", priceCents: -1 }, admin))
       .statusCode,
   ).toBe(400);
 
@@ -275,13 +272,13 @@ it("manages catalog items with daily stock that refills at the building's local 
   // Changing the daily amount refills; unlimited clears the counters.
   const updated = await c.put(
     `${base()}/${kitchenId}/items/${item.id}`,
-    { name: "Soup", priceCredits: 3, dailyStock: 8 },
+    { name: "Soup", priceCents: 3, dailyStock: 8 },
     admin,
   );
   expect(updated.json()).toMatchObject({ dailyStock: 8, stockRemaining: 8 });
   const unlimited = await c.put(
     `${base()}/${kitchenId}/items/${item.id}`,
-    { name: "Soup", priceCredits: 3, dailyStock: null },
+    { name: "Soup", priceCents: 3, dailyStock: null },
     admin,
   );
   expect(unlimited.json()).toMatchObject({

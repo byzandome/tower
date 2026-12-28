@@ -1,5 +1,6 @@
 import { type Database, type Executor, mustExist, type Tx } from "../db/client.ts";
 import { inject } from "@needle-di/core";
+import { or } from "@prisma/orm-postgres/orm-client";
 import { DB } from "../di.ts";
 import {
   BadRequestException,
@@ -72,7 +73,7 @@ export class DataSubjectRequestsService {
         .include("role", (r) => r.select("name"))
         .all(),
       this.db.orm.public.ClientAccountMembers.where({ organizationId, personId })
-        .select("role", "createdAt")
+        .select("role", "createdAt", "clientAccountId")
         .include("clientAccount", (r) => r.select("name"))
         .all(),
       this.db.orm.public.Consents.where({ organizationId, personId })
@@ -89,6 +90,22 @@ export class DataSubjectRequestsService {
         .select("createdAt", "status")
         .all(),
     ]);
+    // Only the Account Owner is a party to the Leases of an account; other Members are not.
+    const owned = accountRows.filter((m) => m.role === "owner").map((m) => m.clientAccountId);
+    const [unitRows, leaseRows] =
+      owned.length === 0
+        ? [[], []]
+        : await Promise.all([
+            this.db.orm.public.Units.where({ organizationId })
+              .where((r) => r.ownerAccountId.in(owned))
+              .select("name", "cadastralReference")
+              .include("building", (r) => r.select("name"))
+              .all(),
+            this.db.orm.public.Leases.where({ organizationId })
+              .where((r) => or(r.lesseeAccountId.in(owned), r.landlordAccountId.in(owned)))
+              .include("unit", (r) => r.select("name"))
+              .all(),
+          ]);
     const staff = staffRows.map((m) => ({ role: m.role!.name, since: m.createdAt }));
     const accountsOf = accountRows.map((m) => ({
       clientAccount: m.clientAccount!.name,
@@ -110,6 +127,21 @@ export class DataSubjectRequestsService {
       person: { name: person.name, email: person.email, createdAt: person.createdAt },
       staffMemberships: staff,
       clientAccountMemberships: accountsOf,
+      units: unitRows.map((u) => ({
+        building: u.building!.name,
+        name: u.name,
+        cadastralReference: u.cadastralReference,
+      })),
+      leases: leaseRows.map((l) => ({
+        unit: l.unit!.name,
+        as: owned.includes(l.lesseeAccountId) ? "lessee" : "landlord",
+        kind: l.kind,
+        startsOn: l.startsOn,
+        endsOn: l.endsOn,
+        endedOn: l.endedOn,
+        rentCents: l.rentCents,
+        depositCents: l.depositCents,
+      })),
       consents: given,
       accessRequests: filedAccess,
       dataSubjectRequests: filed,
@@ -119,7 +151,7 @@ export class DataSubjectRequestsService {
 
   /**
    * Completes a request. Deletion detaches the Person from this Organization and, when nothing
-   * else ties them to Tower, anonymises their identity so rows the ledger depends on survive.
+   * else ties them to Tower, anonymises their identity so the Reservations, Requests and Leases of others survive.
    */
   async complete(organizationId: string, actorId: string, requestId: string, note?: string) {
     const request = await this.find(organizationId, requestId);

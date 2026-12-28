@@ -32,9 +32,6 @@ const order = (accessToken: string, items: object[], extra: object = {}, service
     accessToken,
   );
 const coffees = (quantity = 1) => [{ catalogItemId: coffeeId, quantity }];
-const balance = async () =>
-  ((await c.get(`${base()}/client-accounts/${acme}/wallet`, admin)).json() as { balance: number })
-    .balance;
 const stock = async () => {
   const row = await handle.db.orm.public.CatalogItems.where({ id: coffeeId }).first();
   return row!.stockRemaining;
@@ -93,12 +90,12 @@ beforeAll(async () => {
   );
   coffeeId = await post(`${base()}/services/${serviceId}/items`, {
     name: "Coffee",
-    priceCredits: 2,
+    priceCents: 2,
     dailyStock: 3,
   });
   sandwichId = await post(`${base()}/services/${serviceId}/items`, {
     name: "Sandwich",
-    priceCredits: 5,
+    priceCents: 5,
   });
 
   acme = await post(`${base()}/client-accounts`, { name: "Acme", kind: "company" });
@@ -108,11 +105,6 @@ beforeAll(async () => {
   ben = await newMember("ben@example.com", acme);
   cy = await newMember("cy@example.com", globex);
   await c.put(`${base()}/client-accounts/${acme}/owner`, { personId: ben.personId }, admin);
-  await c.post(
-    `${base()}/client-accounts/${acme}/wallet/adjustments`,
-    { amount: 100, note: "Test credits" },
-    admin,
-  );
 }, 180_000);
 
 afterAll(async () => {
@@ -171,7 +163,7 @@ it("sets the Fulfillment Team from the organization's staff only", async () => {
   expect((set.json() as { personId: string }[]).map((m) => m.personId)).toEqual([chef.personId]);
 });
 
-it("takes the stock and the credits when someone orders", async () => {
+it("takes the stock and records the price when someone orders", async () => {
   const res = await order(
     ana.accessToken,
     [...coffees(2), { catalogItemId: sandwichId, quantity: 1 }],
@@ -183,12 +175,11 @@ it("takes the stock and the credits when someone orders", async () => {
   expect(res.json()).toMatchObject({
     state: "Ordered",
     status: "open",
-    creditsCost: 9,
+    costCents: 9,
     note: "No sugar",
     requesterName: "ana",
   });
   expect(await stock()).toBe(1);
-  expect(await balance()).toBe(91);
 });
 
 it("validates who orders, what and from where", async () => {
@@ -204,29 +195,17 @@ it("validates who orders, what and from where", async () => {
   expect((await order(ana.accessToken, [], {}, valetId)).statusCode).toBe(400); // plate is required
   const valet = await order(ana.accessToken, [], { fields: { plate: "1234-ABC" } }, valetId);
   expect(valet.statusCode).toBe(201);
-  expect(valet.json()).toMatchObject({ creditsCost: 0, fields: { plate: "1234-ABC" } });
+  expect(valet.json()).toMatchObject({ costCents: 0, fields: { plate: "1234-ABC" } });
   expect(await stock()).toBe(1);
 });
 
-it("rolls everything back when the wallet cannot pay", async () => {
-  await c.post(
-    `${base()}/client-accounts/${acme}/wallet/adjustments`,
-    { amount: -88, note: "x" },
-    admin,
-  );
-  expect(await balance()).toBe(3);
-  const res = await order(
-    ana.accessToken,
-    coffees(1).concat([{ catalogItemId: sandwichId, quantity: 1 }]),
-  );
-  expect(res.statusCode).toBe(402);
-  expect(await stock()).toBe(1); // the coffee taken before the charge failed came back
-  expect(await balance()).toBe(3);
-  await c.post(
-    `${base()}/client-accounts/${acme}/wallet/adjustments`,
-    { amount: 97, note: "x" },
-    admin,
-  );
+it("rolls everything back when one item runs out", async () => {
+  const res = await order(ana.accessToken, [
+    ...coffees(1),
+    { catalogItemId: crypto.randomUUID(), quantity: 1 },
+  ]);
+  expect(res.statusCode).toBe(400);
+  expect(await stock()).toBe(1); // the coffee taken before the failure came back
 });
 
 it("lets only as many simultaneous orders succeed as there is stock", async () => {
@@ -239,21 +218,17 @@ it("lets only as many simultaneous orders succeed as there is stock", async () =
   expect(await stock()).toBe(0);
 });
 
-it("cancels an untouched request: credits and stock come back, once", async () => {
-  const before = { credits: await balance(), stock: await stock() };
+it("cancels an untouched request: nothing is owed and the stock comes back, once", async () => {
   const created = await order(ana.accessToken, [{ catalogItemId: sandwichId, quantity: 2 }]);
   const id = (created.json() as { id: string }).id;
-  expect(await balance()).toBe(before.credits - 10);
   expect((await c.post(`${base()}/requests/${id}/cancel`, {}, cy.accessToken)).statusCode).toBe(
     403,
   );
   const cancelled = await c.post(`${base()}/requests/${id}/cancel`, {}, ana.accessToken);
-  expect(cancelled.json()).toMatchObject({ status: "cancelled", creditsRefunded: 10 });
-  expect(await balance()).toBe(before.credits);
+  expect(cancelled.json()).toMatchObject({ status: "cancelled", refundedCents: 10 });
   expect((await c.post(`${base()}/requests/${id}/cancel`, {}, ana.accessToken)).statusCode).toBe(
     409,
   );
-  expect(await balance()).toBe(before.credits);
 
   // A coffee returns to the stock, never above the daily amount.
   await handle.db.orm.public.CatalogItems.where({ id: coffeeId }).updateAndCount({
