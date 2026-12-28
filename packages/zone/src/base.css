@@ -1,0 +1,68 @@
+/* Elements shared by the zones. Components have their own styles in src/ui. */
+@import "@tower/design-tokens/tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background:
+    radial-gradient(90% 32rem at 72% 0, var(--color-wall-lit), transparent 70%), var(--color-wall);
+  color: var(--color-ink);
+  font-size: var(--size-text-m);
+  line-height: 1.5;
+}
+
+main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--size-space-6) var(--size-space-4) var(--size-space-7);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--size-text-2xl);
+}
+
+h2 {
+  font-size: var(--size-text-l);
+}
+
+h3 {
+  font-size: var(--size-text-m);
+}
+
+p {
+  margin: 0;
+  max-width: 65ch;
+}
+
+a {
+  color: inherit;
+}
+
+a,
+button,
+input,
+select,
+summary {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}

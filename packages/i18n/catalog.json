@@ -167,5 +167,393 @@
   "home.signed_out.new_here": {
     "en": "New to Tower? Create your account on the next screen, with the email your invitation was sent to.",
     "es": "¿Aún no tienes cuenta? Créala en la siguiente pantalla con el correo en el que recibiste tu invitación."
+  },
+  "session.expired": {
+    "en": "Your session ended. Sign in again.",
+    "es": "Tu sesión ha terminado. Vuelve a iniciar sesión."
+  },
+  "common.save": {
+    "en": "Save changes",
+    "es": "Guardar cambios"
+  },
+  "common.saved": {
+    "en": "Saved.",
+    "es": "Guardado."
+  },
+  "common.not_found.title": {
+    "en": "This page is not here",
+    "es": "Esta página no existe"
+  },
+  "common.not_found.body": {
+    "en": "It may have been removed, or your account cannot see it.",
+    "es": "Puede que se haya eliminado o que tu cuenta no pueda verla."
+  },
+  "common.error.title": {
+    "en": "This page could not be loaded",
+    "es": "No se ha podido cargar esta página"
+  },
+  "common.error.retry": {
+    "en": "Try again",
+    "es": "Reintentar"
+  },
+  "common.optional": {
+    "en": "optional",
+    "es": "opcional"
+  },
+  "common.name": {
+    "en": "Name",
+    "es": "Nombre"
+  },
+  "common.email": {
+    "en": "Email",
+    "es": "Correo electrónico"
+  },
+  "form.invalid": {
+    "en": "Some value is not valid. Check the form.",
+    "es": "Hay algún dato no válido. Revisa el formulario."
+  },
+  "form.forbidden": {
+    "en": "Your account cannot do this.",
+    "es": "Tu cuenta no puede hacer esto."
+  },
+  "form.conflict": {
+    "en": "This clashes with something already saved. Reload the page and try again.",
+    "es": "Choca con algo que ya está guardado. Recarga la página e inténtalo de nuevo."
+  },
+  "organizations.title": {
+    "en": "Choose an organization",
+    "es": "Elige una organización"
+  },
+  "organizations.empty": {
+    "en": "You do not work for any organization in Tower.",
+    "es": "No trabajas para ninguna organización en Tower."
+  },
+  "buildings.title": {
+    "en": "Buildings",
+    "es": "Edificios"
+  },
+  "buildings.empty": {
+    "en": "No buildings yet. Add the first one to start listing its units.",
+    "es": "Todavía no hay edificios. Añade el primero para empezar a registrar sus inmuebles."
+  },
+  "buildings.add": {
+    "en": "Add building",
+    "es": "Añadir edificio"
+  },
+  "buildings.type": {
+    "en": "Type",
+    "es": "Tipo"
+  },
+  "buildings.type.office": {
+    "en": "Offices",
+    "es": "Oficinas"
+  },
+  "buildings.type.residential": {
+    "en": "Residential",
+    "es": "Residencial"
+  },
+  "buildings.time_zone": {
+    "en": "Time zone",
+    "es": "Zona horaria"
+  },
+  "buildings.conflict": {
+    "en": "There is already a building with this name.",
+    "es": "Ya hay un edificio con este nombre."
+  },
+  "floors.add": {
+    "en": "Add floor",
+    "es": "Añadir planta"
+  },
+  "floors.level": {
+    "en": "Number (0 is the ground floor)",
+    "es": "Número (0 es la planta baja)"
+  },
+  "floors.none": {
+    "en": "No floor",
+    "es": "Sin planta"
+  },
+  "floors.conflict": {
+    "en": "That floor already exists.",
+    "es": "Esa planta ya existe."
+  },
+  "units.empty": {
+    "en": "No units yet. Add its homes, offices, parking spaces and storage rooms.",
+    "es": "Todavía no hay inmuebles. Añade sus viviendas, oficinas, garajes y trasteros."
+  },
+  "units.add": {
+    "en": "Add unit",
+    "es": "Añadir inmueble"
+  },
+  "units.edit": {
+    "en": "Edit unit",
+    "es": "Editar inmueble"
+  },
+  "units.name": {
+    "en": "Door or number",
+    "es": "Puerta o número"
+  },
+  "units.kind": {
+    "en": "Type",
+    "es": "Tipo"
+  },
+  "units.kind.home": {
+    "en": "Home",
+    "es": "Vivienda"
+  },
+  "units.kind.office": {
+    "en": "Office",
+    "es": "Oficina"
+  },
+  "units.kind.retail": {
+    "en": "Shop",
+    "es": "Local"
+  },
+  "units.kind.parking": {
+    "en": "Parking space",
+    "es": "Garaje"
+  },
+  "units.kind.storage": {
+    "en": "Storage room",
+    "es": "Trastero"
+  },
+  "units.floor": {
+    "en": "Floor",
+    "es": "Planta"
+  },
+  "units.cadastral": {
+    "en": "Cadastral reference",
+    "es": "Referencia catastral"
+  },
+  "units.cadastral.hint": {
+    "en": "20 letters and digits",
+    "es": "20 letras y números"
+  },
+  "units.conflict": {
+    "en": "Another unit has this name or cadastral reference.",
+    "es": "Otro inmueble tiene este nombre o esta referencia catastral."
+  },
+  "units.state.leased": {
+    "en": "Leased",
+    "es": "Alquilado"
+  },
+  "units.state.vacant": {
+    "en": "Vacant",
+    "es": "Libre"
+  },
+  "units.state.upcoming": {
+    "en": "Leased from {day}",
+    "es": "Alquilado desde el {day}"
+  },
+  "units.state.sold": {
+    "en": "Sold",
+    "es": "Vendido"
+  },
+  "units.summary": {
+    "en": "{leased} leased, {vacant} vacant, {sold} sold",
+    "es": "{leased} alquilados, {vacant} libres, {sold} vendidos"
+  },
+  "owner.title": {
+    "en": "Owner",
+    "es": "Propietario"
+  },
+  "owner.organization": {
+    "en": "{organization} owns it.",
+    "es": "Es de {organization}."
+  },
+  "owner.private": {
+    "en": "You do not see what happens in a sold unit: its leases are only for its owner.",
+    "es": "No ves lo que ocurre en un inmueble vendido: sus alquileres son solo de su propietario."
+  },
+  "owner.sell": {
+    "en": "Record a sale",
+    "es": "Registrar venta"
+  },
+  "owner.sell.explain": {
+    "en": "The new owner takes over the current lease, and you stop seeing it.",
+    "es": "El nuevo propietario pasa a ser el arrendador del contrato vigente y tú dejas de verlo."
+  },
+  "owner.sell.submit": {
+    "en": "Record sale",
+    "es": "Registrar venta"
+  },
+  "owner.take_back": {
+    "en": "Record that {organization} bought it back",
+    "es": "Registrar que {organization} lo ha recomprado"
+  },
+  "owner.take_back.submit": {
+    "en": "Record purchase",
+    "es": "Registrar compra"
+  },
+  "owner.conflict": {
+    "en": "The buyer leases this unit. End that lease first.",
+    "es": "El comprador tiene alquilado este inmueble. Finaliza antes ese contrato."
+  },
+  "party.new": {
+    "en": "Someone new",
+    "es": "Alguien nuevo"
+  },
+  "party.new.explain": {
+    "en": "We send them an invitation by email.",
+    "es": "Le enviaremos una invitación por correo."
+  },
+  "party.existing": {
+    "en": "Already in Tower",
+    "es": "Ya está en Tower"
+  },
+  "party.account": {
+    "en": "Account",
+    "es": "Cuenta"
+  },
+  "party.not_joined": {
+    "en": "Has not accepted the invitation yet.",
+    "es": "Todavía no ha aceptado la invitación."
+  },
+  "party.resend": {
+    "en": "Send invitation again",
+    "es": "Reenviar invitación"
+  },
+  "party.sent": {
+    "en": "Invitation sent.",
+    "es": "Invitación enviada."
+  },
+  "party.joined": {
+    "en": "This person already has access.",
+    "es": "Esta persona ya tiene acceso."
+  },
+  "lease.title": {
+    "en": "Lease",
+    "es": "Alquiler"
+  },
+  "lease.none": {
+    "en": "Nobody leases it now.",
+    "es": "Ahora no lo alquila nadie."
+  },
+  "lease.add": {
+    "en": "Lease it",
+    "es": "Alquilar"
+  },
+  "lease.add_next": {
+    "en": "Prepare the next lease",
+    "es": "Preparar el siguiente contrato"
+  },
+  "lease.create": {
+    "en": "Create lease",
+    "es": "Crear contrato"
+  },
+  "lease.create.conflict": {
+    "en": "It already has a lease on those days. End it first or change the dates.",
+    "es": "Ya tiene un contrato en esas fechas. Finalízalo antes o cambia las fechas."
+  },
+  "lease.past": {
+    "en": "Previous leases",
+    "es": "Contratos anteriores"
+  },
+  "lease.state.upcoming": {
+    "en": "Upcoming",
+    "es": "Próximo"
+  },
+  "lease.state.in_force": {
+    "en": "In force",
+    "es": "Vigente"
+  },
+  "lease.state.ended": {
+    "en": "Ended",
+    "es": "Finalizado"
+  },
+  "lease.kind": {
+    "en": "Type of lease",
+    "es": "Tipo de contrato"
+  },
+  "lease.kind.primary_home": {
+    "en": "Primary home",
+    "es": "Vivienda habitual"
+  },
+  "lease.kind.seasonal": {
+    "en": "Seasonal",
+    "es": "De temporada"
+  },
+  "lease.kind.commercial": {
+    "en": "Business use",
+    "es": "Uso distinto de vivienda"
+  },
+  "lease.kind.other": {
+    "en": "Other",
+    "es": "Otro"
+  },
+  "lease.lessee": {
+    "en": "Lessee",
+    "es": "Inquilino"
+  },
+  "lease.landlord": {
+    "en": "Landlord",
+    "es": "Arrendador"
+  },
+  "lease.starts_on": {
+    "en": "First day",
+    "es": "Primer día"
+  },
+  "lease.ends_on": {
+    "en": "Agreed end",
+    "es": "Fin pactado"
+  },
+  "lease.ends_on.hint": {
+    "en": "The lease goes on after this day until you end it.",
+    "es": "El contrato sigue después de ese día hasta que lo finalices."
+  },
+  "lease.ends_on.none": {
+    "en": "Not agreed",
+    "es": "Sin pactar"
+  },
+  "lease.ended_on": {
+    "en": "Last day",
+    "es": "Último día"
+  },
+  "lease.rent": {
+    "en": "Monthly rent",
+    "es": "Renta mensual"
+  },
+  "lease.deposit": {
+    "en": "Deposit",
+    "es": "Fianza"
+  },
+  "lease.per_month": {
+    "en": "{amount} a month",
+    "es": "{amount} al mes"
+  },
+  "lease.edit": {
+    "en": "Correct terms",
+    "es": "Corregir condiciones"
+  },
+  "lease.end": {
+    "en": "End lease",
+    "es": "Finalizar contrato"
+  },
+  "lease.end.explain": {
+    "en": "The day after, the lessee can no longer reserve in the building.",
+    "es": "Al día siguiente, el inquilino ya no podrá reservar en el edificio."
+  },
+  "lease.end.conflict": {
+    "en": "This lease already ended, or that day clashes with the next one.",
+    "es": "Este contrato ya ha terminado o ese día choca con el siguiente."
+  },
+  "home.leases": {
+    "en": "Where you rent",
+    "es": "Dónde estás de alquiler"
+  },
+  "home.units": {
+    "en": "What you own",
+    "es": "Lo que tienes en propiedad"
+  },
+  "home.live_with": {
+    "en": "Add someone who lives with you",
+    "es": "Añadir a alguien que vive contigo"
+  },
+  "home.live_with.explain": {
+    "en": "They will be able to use the building services. They will not see the lease.",
+    "es": "Podrá usar los servicios del edificio. No verá el contrato."
+  },
+  "home.live_with.submit": {
+    "en": "Send invitation",
+    "es": "Enviar invitación"
   }
 }

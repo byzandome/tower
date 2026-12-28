@@ -13,7 +13,7 @@
     },
     "apps/admin": {
       "name": "@tower/admin",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@tower/design-tokens": "workspace:*",
         "@tower/zone": "workspace:*",
@@ -29,7 +29,7 @@
     },
     "apps/api": {
       "name": "@tower/api",
-      "version": "0.6.0",
+      "version": "0.7.1",
       "dependencies": {
         "@needle-di/core": "^1.2.1",
         "@prisma/orm-family-sql": "^8.0.1",
@@ -56,7 +56,7 @@
     },
     "apps/shell": {
       "name": "@tower/shell",
-      "version": "0.0.0",
+      "version": "0.1.1",
       "dependencies": {
         "openid-client": "^6.9.1",
         "pg": "^8.23.1",
@@ -70,7 +70,7 @@
     },
     "apps/web": {
       "name": "@tower/web",
-      "version": "0.0.0",
+      "version": "0.2.0",
       "dependencies": {
         "@tower/design-tokens": "workspace:*",
         "@tower/zone": "workspace:*",
@@ -113,15 +113,18 @@
       "name": "@tower/zone",
       "version": "0.0.0",
       "dependencies": {
+        "@tower/design-tokens": "workspace:*",
         "@tower/i18n": "workspace:*",
       },
       "devDependencies": {
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
         "next": "^16.5.3",
+        "react": "^19.3.1",
       },
       "peerDependencies": {
         "next": "^16.5.3",
+        "react": "^19.3.1",
       },
     },
   },
