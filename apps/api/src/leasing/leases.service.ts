@@ -1,7 +1,6 @@
 import { inject } from "@needle-di/core";
 import { or } from "@prisma/orm-postgres/orm-client";
 import { InvitationsService } from "../access/invitations.service.ts";
-import type { Permission } from "../access/permissions.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import { localDay } from "../catalog/catalog.service.ts";
 import { type Database, mustExist, type Tx } from "../db/client.ts";
@@ -16,6 +15,7 @@ import {
 } from "../http/errors.ts";
 import { Logger } from "../http/logger.ts";
 import { closeBuildingAccess, freeAccountName, linkToBuilding } from "./building-access.ts";
+import { actsForOwner, staffCan } from "./landlord.ts";
 import { ownedAccounts } from "./units.service.ts";
 
 type Scope = { organizationId: string; actorId: string };
@@ -223,7 +223,7 @@ export class LeasesService {
     const party =
       accounts.includes(row.lesseeAccountId) ||
       (row.landlordAccountId !== null && accounts.includes(row.landlordAccountId));
-    const staff = row.landlordAccountId === null && (await this.can(scope, "leases.view"));
+    const staff = row.landlordAccountId === null && (await staffCan(this.db, scope, "leases.view"));
     if (!party && !staff) throw new NotFoundException("Lease not found");
     return this.view(row, now);
   }
@@ -312,10 +312,8 @@ export class LeasesService {
 
   /** Staff lease out what the Organization owns; a sold Unit is only for its owner to lease. */
   private async assertLandlord(scope: Scope, landlordAccountId: string | null) {
-    const allowed = landlordAccountId
-      ? (await ownedAccounts(this.db, scope.actorId)).includes(landlordAccountId)
-      : await this.can(scope, "leases.manage");
-    if (!allowed) throw new ForbiddenException();
+    if (!(await actsForOwner(this.db, scope, landlordAccountId, "leases.manage")))
+      throw new ForbiddenException();
   }
 
   /** An owner can only name accounts that already leased from them, never browse the others. */
@@ -337,16 +335,6 @@ export class LeasesService {
           .select("id")
           .first();
     if (!known) throw new NotFoundException("Client account not found");
-  }
-
-  private async can(scope: Scope, permission: Permission) {
-    const staff = await this.db.orm.public.Memberships.where({
-      organizationId: scope.organizationId,
-      personId: scope.actorId,
-    })
-      .include("role", (r) => r.select("permissions"))
-      .first();
-    return Boolean(staff?.role!.permissions.includes(permission));
   }
 
   private async write<T>(run: (tx: Tx) => Promise<T>) {

@@ -116,6 +116,14 @@ _Avoid_: Lessor, administrator
 The **Client Account** that occupies a **Unit** under a **Lease** ("inquilino" in Spanish).
 _Avoid_: Tenant, renter, resident
 
+**Expense**:
+What a **Unit**, or a whole **Building**, cost its **Unit Owner**: community fees, taxes, supplies, repairs. The **Unit Owner** bears it unless they pass it on to a **Lessee**.
+_Avoid_: Bill, cost, charge
+
+**Invoice**:
+The document a supplier issued for an **Expense**, with its number, day and VAT. Tower keeps it and issues none.
+_Avoid_: Receipt, bill
+
 ### Money
 
 **Price**:

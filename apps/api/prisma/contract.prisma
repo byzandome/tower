@@ -36,6 +36,7 @@ namespace public {
     auditRecords        AuditRecords[]
     buildings           Buildings[]
     clientAccounts      ClientAccounts[]
+    expenses            Expenses[]
     leases              Leases[]
     units               Units[]
     dataSubjectRequests DataSubjectRequests[]
@@ -67,6 +68,7 @@ namespace public {
     buildingClosures       BuildingClosures[]
     buildingOpeningHours   BuildingOpeningHours[]
     clientAccountBuildings ClientAccountBuildings[]
+    expenses               Expenses[]
     floors                 Floors[]
     newsPosts              NewsPosts[]
     services               Services[]
@@ -143,6 +145,7 @@ namespace public {
     reservations           Reservations[]
     serviceRequests        ServiceRequests[]
     ownedUnits             Units[]
+    expenses               Expenses[]
     leasesAsLandlord       Leases[]                   @relation(name: "Leases_landlord")
     leasesAsLessee         Leases[]                   @relation(name: "Leases_lessee")
     organization           Organizations              @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "client_accounts_organization_id_organizations_id_fk", index: "client_accounts_organizationId_name_unique")
@@ -369,6 +372,7 @@ namespace public {
     cadastralReference String?                @map("cadastral_reference")
     ownerAccountId     Uuid?                  @map("owner_account_id")
     createdAt          DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    expenses           Expenses[]
     leases             Leases[]
     building           Buildings              @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "units_building_fk", index: false)
     floor              Floors?                @relation(fields: [floorId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "units_floor_fk", index: false)
@@ -400,13 +404,59 @@ namespace public {
     lesseeAccount     ClientAccounts          @relation(name: "Leases_lessee", fields: [lesseeAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "leases_lessee_account_fk", index: false)
     organization      Organizations           @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "leases_organization_id_organizations_id_fk", index: "leases_organization_id_starts_on_index")
     unit              Units                   @relation(fields: [unitId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "leases_unit_fk", index: false)
+    expenses          Expenses[]
 
+    @@unique([id, organizationId], map: "leases_id_organizationId_unique")
     @@index([organizationId, startsOn], map: "leases_organization_id_starts_on_index")
     @@index([landlordAccountId], map: "leases_landlord_account_id_index")
     @@index([lesseeAccountId], map: "leases_lessee_account_id_index")
     @@check(expression: sql`(rent_cents >= 0) AND (deposit_cents >= 0)`, name: "leases_amounts")
     @@check(expression: sql`((ends_on IS NULL) OR (ends_on >= starts_on)) AND ((ended_on IS NULL) OR (ended_on >= starts_on))`, name: "leases_day_order")
     @@map("leases")
+  }
+
+  model Expenses {
+    id             Uuid                   @id @default(sql`gen_random_uuid()`)
+    organizationId Uuid                   @map("organization_id")
+    buildingId     Uuid                   @map("building_id")
+    unitId         Uuid?                  @map("unit_id")
+    ownerAccountId Uuid?                  @map("owner_account_id")
+    leaseId        Uuid?                  @map("lease_id")
+    kind           pg.enum(ExpenseKind)
+    description    String?
+    amountCents    Int                    @map("amount_cents")
+    vatCents       Int?                   @map("vat_cents")
+    issuedOn       Date                   @map("issued_on")
+    paidOn         Date?                  @map("paid_on")
+    supplier       String?
+    invoiceNumber  String?                @map("invoice_number")
+    createdAt      DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    document       ExpenseDocuments?
+    building       Buildings              @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "expenses_building_fk", index: false)
+    lease          Leases?                @relation(fields: [leaseId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "expenses_lease_fk", index: false)
+    organization   Organizations          @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "expenses_organization_id_organizations_id_fk", index: "expenses_organization_id_issued_on_index")
+    ownerAccount   ClientAccounts?        @relation(fields: [ownerAccountId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "expenses_owner_account_fk", index: false)
+    unit           Units?                 @relation(fields: [unitId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction, map: "expenses_unit_fk", index: false)
+
+    @@index([organizationId, issuedOn], map: "expenses_organization_id_issued_on_index")
+    @@index([unitId], map: "expenses_unit_id_index")
+    @@index([ownerAccountId], map: "expenses_owner_account_id_index")
+    @@index([leaseId], map: "expenses_lease_id_index")
+    @@check(expression: sql`(amount_cents > 0) AND ((vat_cents IS NULL) OR ((vat_cents >= 0) AND (vat_cents <= amount_cents)))`, name: "expenses_amounts")
+    @@check(expression: sql`(lease_id IS NULL) OR (unit_id IS NOT NULL)`, name: "expenses_lease_has_unit")
+    @@map("expenses")
+  }
+
+  model ExpenseDocuments {
+    expenseId   Uuid                   @id @map("expense_id")
+    name        String
+    contentType String                 @map("content_type")
+    sizeBytes   Int                    @map("size_bytes")
+    content     Bytes
+    createdAt   DateTime(precision: 6) @default(now()) @onCreate(now()) @map("created_at")
+    expense     Expenses               @relation(fields: [expenseId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "expense_documents_expense_id_expenses_id_fk", index: false)
+
+    @@map("expense_documents")
   }
 
   model FulfillmentTeamMembers {
@@ -791,6 +841,19 @@ namespace public {
     skipped = "skipped"
 
     @@map("delivery_status")
+  }
+
+  native_enum ExpenseKind {
+    community_fee = "community_fee"
+    property_tax = "property_tax"
+    insurance = "insurance"
+    electricity = "electricity"
+    water = "water"
+    gas = "gas"
+    repair = "repair"
+    other = "other"
+
+    @@map("expense_kind")
   }
 
   native_enum LeaseKind {

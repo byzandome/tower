@@ -1,5 +1,5 @@
 import { type Route, route, strict } from "../http/router.ts";
-import { isoDate, organizationParams, uuid } from "../http/schemas.ts";
+import { day, isoDate, organizationParams, uuid } from "../http/schemas.ts";
 import type { ReportsService } from "./reports.service.ts";
 
 const range = strict({
@@ -43,6 +43,19 @@ export function reportsRoutes(reports: ReportsService): Route[] {
       params: organizationParams,
       query: range,
       handler: ({ params, query }) => reports.chargesCsv(params.organizationId, dates(query)),
+    }),
+    route({
+      method: "GET",
+      path: `${BASE}/expenses.csv`,
+      permission: "expenses.view",
+      headers: csv("expenses"),
+      params: organizationParams,
+      query: strict({
+        from: day.meta({ description: "Included" }),
+        to: day.meta({ description: "Included" }),
+        buildingId: uuid.optional(),
+      }),
+      handler: ({ params, query }) => reports.expensesCsv(params.organizationId, query),
     }),
     route({
       method: "GET",

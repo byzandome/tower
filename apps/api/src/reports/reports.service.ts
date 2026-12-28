@@ -292,6 +292,53 @@ export class ReportsService {
     );
   }
 
+  /** The Expenses of the Organization by the day of their Invoice, never those of private owners. */
+  async expensesCsv(
+    organizationId: string,
+    { from, to, buildingId }: { from: string; to: string; buildingId?: string },
+  ) {
+    if (from > to) throw new BadRequestException("`from` must not be after `to`");
+    const rows = await this.db.orm.public.Expenses.where({ organizationId, ownerAccountId: null })
+      .where((r) => and(r.issuedOn.gte(from), r.issuedOn.lte(to)))
+      .with((q) => buildingId && q.where({ buildingId }))
+      .include("building", (r) => r.select("name"))
+      .include("unit", (r) => r.select("name"))
+      .include("lease", (r) => r.include("lesseeAccount", (r) => r.select("name")))
+      .orderBy([(r) => r.issuedOn.asc(), (r) => r.createdAt.asc()])
+      .limit(ROW_LIMIT)
+      .all();
+    return toCsv(
+      [
+        "id",
+        "issued_on",
+        "building",
+        "unit",
+        "kind",
+        "supplier",
+        "invoice_number",
+        "description",
+        "amount_eur",
+        "vat_eur",
+        "paid_on",
+        "borne_by_lessee",
+      ],
+      rows.map((r) => [
+        r.id,
+        r.issuedOn,
+        r.building!.name,
+        r.unit?.name ?? null,
+        r.kind,
+        r.supplier,
+        r.invoiceNumber,
+        r.description,
+        euros(r.amountCents),
+        r.vatCents === null ? null : euros(r.vatCents),
+        r.paidOn,
+        r.lease?.lesseeAccount!.name ?? null,
+      ]),
+    );
+  }
+
   /** One row per item of each Request (food, valet, stationery), or one blank-item row without. */
   async requestsCsv(organizationId: string, range: Range, serviceId?: string) {
     this.checkRange(range, 366);

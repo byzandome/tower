@@ -92,9 +92,9 @@ export class DataSubjectRequestsService {
     ]);
     // Only the Account Owner is a party to the Leases of an account; other Members are not.
     const owned = accountRows.filter((m) => m.role === "owner").map((m) => m.clientAccountId);
-    const [unitRows, leaseRows] =
+    const [unitRows, leaseRows, expenseRows] =
       owned.length === 0
-        ? [[], []]
+        ? [[], [], []]
         : await Promise.all([
             this.db.orm.public.Units.where({ organizationId })
               .where((r) => r.ownerAccountId.in(owned))
@@ -104,6 +104,16 @@ export class DataSubjectRequestsService {
             this.db.orm.public.Leases.where({ organizationId })
               .where((r) => or(r.lesseeAccountId.in(owned), r.landlordAccountId.in(owned)))
               .include("unit", (r) => r.select("name"))
+              .all(),
+            this.db.orm.public.Expenses.where({ organizationId })
+              .where((r) =>
+                or(
+                  r.ownerAccountId.in(owned),
+                  r.lease.some((lease) => lease.lesseeAccountId.in(owned)),
+                ),
+              )
+              .include("unit", (r) => r.select("name"))
+              .include("document", (r) => r.select("name"))
               .all(),
           ]);
     const staff = staffRows.map((m) => ({ role: m.role!.name, since: m.createdAt }));
@@ -141,6 +151,19 @@ export class DataSubjectRequestsService {
         endedOn: l.endedOn,
         rentCents: l.rentCents,
         depositCents: l.depositCents,
+      })),
+      expenses: expenseRows.map((e) => ({
+        unit: e.unit?.name ?? null,
+        as: e.ownerAccountId && owned.includes(e.ownerAccountId) ? "owner" : "lessee",
+        kind: e.kind,
+        description: e.description,
+        supplier: e.supplier,
+        invoiceNumber: e.invoiceNumber,
+        issuedOn: e.issuedOn,
+        paidOn: e.paidOn,
+        amountCents: e.amountCents,
+        vatCents: e.vatCents,
+        document: e.document?.name ?? null,
       })),
       consents: given,
       accessRequests: filedAccess,

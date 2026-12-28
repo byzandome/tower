@@ -1,16 +1,9 @@
 import { z } from "zod";
 import { LEASE_KINDS, LEASE_STATES, UNIT_KINDS } from "../db/enums.ts";
 import { actor, type Route, route, strict } from "../http/router.ts";
-import { organizationParams, organizationParamsWith, uuid } from "../http/schemas.ts";
-import { isRealDay } from "../structure/time.ts";
+import { cents, day, organizationParams, organizationParamsWith, uuid } from "../http/schemas.ts";
 import type { LeasesService } from "./leases.service.ts";
 import type { UnitsService } from "./units.service.ts";
-
-const day = z
-  .string()
-  .refine(isRealDay, { message: "must be a real day, YYYY-MM-DD" })
-  .meta({ example: "2027-01-31" });
-const cents = z.int().min(0).max(1_000_000_000);
 
 const person = strict({ name: z.string().trim().min(1).max(60), email: z.email() });
 

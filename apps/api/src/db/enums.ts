@@ -54,3 +54,15 @@ export type LeaseState = (typeof LEASE_STATES)[number];
 
 export const LEASE_KINDS = ["primary_home", "seasonal", "commercial", "other"] as const;
 export type LeaseKind = (typeof LEASE_KINDS)[number];
+
+export const EXPENSE_KINDS = [
+  "community_fee",
+  "property_tax",
+  "insurance",
+  "electricity",
+  "water",
+  "gas",
+  "repair",
+  "other",
+] as const;
+export type ExpenseKind = (typeof EXPENSE_KINDS)[number];

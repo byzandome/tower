@@ -16,6 +16,8 @@ export const PERMISSIONS = [
   "units.manage",
   "leases.view",
   "leases.manage",
+  "expenses.view",
+  "expenses.manage",
   "access_requests.view",
   "access_requests.review",
   "privacy.manage",

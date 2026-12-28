@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isRealDay } from "../structure/time.ts";
 
 /** Any 8-4-4-4-12 hex id, as Postgres accepts it; `z.uuid()` would also reject the nil and test ids. */
 export const uuid = z.guid().meta({ format: "uuid" });
@@ -11,6 +12,15 @@ export const isoDate = z
   .refine((value) => ISO_8601.test(value) && !Number.isNaN(Date.parse(value)), {
     message: "must be a valid ISO 8601 date string",
   });
+
+/** A calendar day, without a time zone. */
+export const day = z
+  .string()
+  .refine(isRealDay, { message: "must be a real day, YYYY-MM-DD" })
+  .meta({ example: "2027-01-31" });
+
+/** Whole euro cents. */
+export const cents = z.int().min(0).max(1_000_000_000);
 
 /** The `:organizationId` of routes scoped to an Organization (ADR 0003). */
 export const organizationParams = z.object({ organizationId: uuid });

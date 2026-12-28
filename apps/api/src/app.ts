@@ -31,6 +31,8 @@ import { healthRoutes } from "./health/health.routes.ts";
 import { buildOpenApiDocument } from "./http/openapi.ts";
 import { createFetch, type Route } from "./http/router.ts";
 import { JobsService } from "./jobs/jobs.service.ts";
+import { expensesRoutes } from "./leasing/expenses.routes.ts";
+import { ExpensesService } from "./leasing/expenses.service.ts";
 import { LeasesService } from "./leasing/leases.service.ts";
 import { leasingRoutes } from "./leasing/leasing.routes.ts";
 import { UnitsService } from "./leasing/units.service.ts";
@@ -129,6 +131,7 @@ export function createApp({ env, mailer }: AppOptions): App {
     ClientAccountsService,
     UnitsService,
     LeasesService,
+    ExpensesService,
     CatalogService,
     BookingService,
     RequestsService,
@@ -167,6 +170,7 @@ export function createApp({ env, mailer }: AppOptions): App {
     ...buildingsRoutes(get(BuildingsService)),
     ...clientAccountsRoutes(get(ClientAccountsService)),
     ...leasingRoutes(get(UnitsService), get(LeasesService)),
+    ...expensesRoutes(get(ExpensesService)),
     ...catalogRoutes(get(CatalogService)),
     ...bookingRoutes(get(BookingService)),
     ...requestsRoutes(get(RequestsService), events),

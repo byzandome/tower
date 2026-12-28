@@ -44,6 +44,16 @@ export function buildOpenApiDocument(routes: Route[]) {
             },
           }
         : {}),
+      ...(spec.upload
+        ? {
+            requestBody: {
+              required: true,
+              content: Object.fromEntries(
+                spec.upload.map((type) => [type, { schema: { type: "string", format: "binary" } }]),
+              ),
+            },
+          }
+        : {}),
       responses: { [status]: { description: "" } },
     };
   }
