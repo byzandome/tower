@@ -1291,5 +1291,425 @@
   "home.my_data.explain": {
     "en": "Your leases, expenses, meters, reservations, requests and account details, in one file only you can get.",
     "es": "Tus contratos, gastos, contadores, reservas, pedidos y datos de tu cuenta, en un archivo que solo tú puedes obtener."
+  },
+  "reservations.title": {
+    "en": "Reservations",
+    "es": "Reservas"
+  },
+  "reservations.upcoming": {
+    "en": "Your next reservations",
+    "es": "Tus próximas reservas"
+  },
+  "reservations.none": {
+    "en": "You have nothing reserved.",
+    "es": "No tienes nada reservado."
+  },
+  "reservations.past": {
+    "en": "Earlier ones",
+    "es": "Anteriores"
+  },
+  "reservations.cancelled": {
+    "en": "Cancelled",
+    "es": "Cancelada"
+  },
+  "reservations.when": {
+    "en": "{day}, {from} to {to}",
+    "es": "{day}, de {from} a {to}"
+  },
+  "reservations.seats": {
+    "en": "{seats} people",
+    "es": "{seats} personas"
+  },
+  "reservations.done": {
+    "en": "Reserved: {service}, {when}.",
+    "es": "Reserva hecha: {service}, {when}."
+  },
+  "reservations.cancel": {
+    "en": "Cancel reservation",
+    "es": "Cancelar reserva"
+  },
+  "reservations.cancel.explain": {
+    "en": "The time becomes free for others.",
+    "es": "La hora queda libre para los demás."
+  },
+  "reservations.cancel.refund": {
+    "en": "It cost {cost}. If you cancel now, {refund} of it is no longer owed.",
+    "es": "Cuesta {cost}. Si cancelas ahora, dejas de deber {refund}."
+  },
+  "reservations.cancel.submit": {
+    "en": "Yes, cancel it",
+    "es": "Sí, cancelarla"
+  },
+  "reservations.cancel.conflict": {
+    "en": "It has already started or was already cancelled.",
+    "es": "Ya ha empezado o ya estaba cancelada."
+  },
+  "reserve.title": {
+    "en": "What you can reserve",
+    "es": "Qué puedes reservar"
+  },
+  "reserve.none": {
+    "en": "There is nothing to reserve in your building yet.",
+    "es": "Todavía no hay nada que reservar en tu edificio."
+  },
+  "reserve.free": {
+    "en": "Free",
+    "es": "Sin coste"
+  },
+  "reserve.price": {
+    "en": "{amount} per {duration}",
+    "es": "{amount} por cada {duration}"
+  },
+  "reserve.lasts": {
+    "en": "{duration} each time",
+    "es": "{duration} cada vez"
+  },
+  "reserve.lasts.range": {
+    "en": "From {min} to {max}",
+    "es": "De {min} a {max}"
+  },
+  "reserve.shared": {
+    "en": "Shared, up to {seats} people at once",
+    "es": "Compartido, hasta {seats} personas a la vez"
+  },
+  "reserve.whole": {
+    "en": "All to yourself",
+    "es": "Uso exclusivo"
+  },
+  "reserve.day": {
+    "en": "Day",
+    "es": "Día"
+  },
+  "reserve.day.other": {
+    "en": "Another day",
+    "es": "Otro día"
+  },
+  "reserve.days.before": {
+    "en": "Earlier days",
+    "es": "Días anteriores"
+  },
+  "reserve.days.after": {
+    "en": "Later days",
+    "es": "Días siguientes"
+  },
+  "reserve.resource": {
+    "en": "Which one",
+    "es": "Cuál"
+  },
+  "reserve.start": {
+    "en": "Starts at",
+    "es": "Empieza a las"
+  },
+  "reserve.start.taken": {
+    "en": "taken",
+    "es": "ocupado"
+  },
+  "reserve.lasting": {
+    "en": "For how long",
+    "es": "Cuánto tiempo"
+  },
+  "reserve.seats": {
+    "en": "How many people",
+    "es": "Cuántas personas"
+  },
+  "reserve.seats.left": {
+    "en": "{seats} places left",
+    "es": "Quedan {seats} plazas"
+  },
+  "reserve.account": {
+    "en": "Reserve for",
+    "es": "Reservar para"
+  },
+  "reserve.yes": {
+    "en": "Yes",
+    "es": "Sí"
+  },
+  "reserve.closed": {
+    "en": "The building is closed that day.",
+    "es": "El edificio cierra ese día."
+  },
+  "reserve.full": {
+    "en": "No free times are left that day. Try another one.",
+    "es": "No quedan horas libres ese día. Prueba con otro."
+  },
+  "reserve.cost": {
+    "en": "{amount}, which will be added to what you owe.",
+    "es": "{amount}, que se sumarán a lo que debes."
+  },
+  "reserve.refund": {
+    "en": "If you cancel {hours} hours before or earlier, {percent}% is taken off.",
+    "es": "Si cancelas con {hours} horas o más de antelación, se descuenta el {percent} %."
+  },
+  "reserve.refund.none": {
+    "en": "Cancelling does not take the cost off.",
+    "es": "Cancelar no descuenta el coste."
+  },
+  "reserve.submit": {
+    "en": "Reserve",
+    "es": "Reservar"
+  },
+  "reserve.taken": {
+    "en": "Someone has just taken that time. Choose another one.",
+    "es": "Alguien acaba de ocupar esa hora. Elige otra."
+  },
+  "reserve.invalid": {
+    "en": "That time can no longer be reserved, or something is missing. Check it and try again.",
+    "es": "Esa hora ya no se puede reservar o falta algún dato. Revísalo e inténtalo de nuevo."
+  },
+  "home.reservations.open": {
+    "en": "Reserve or see all",
+    "es": "Reservar o ver todas"
+  },
+  "areas.title": {
+    "en": "Shared areas",
+    "es": "Zonas comunes"
+  },
+  "areas.add": {
+    "en": "Add area",
+    "es": "Añadir zona"
+  },
+  "areas.description": {
+    "en": "Description",
+    "es": "Descripción"
+  },
+  "areas.capacity": {
+    "en": "People at once",
+    "es": "Personas a la vez"
+  },
+  "areas.capacity.hint": {
+    "en": "With 1, whoever reserves it has it all.",
+    "es": "Con 1, quien la reserva la tiene entera."
+  },
+  "areas.capacity.whole": {
+    "en": "One reservation",
+    "es": "Una reserva"
+  },
+  "areas.capacity.shared": {
+    "en": "{seats} people",
+    "es": "{seats} personas"
+  },
+  "areas.lasts": {
+    "en": "Duration",
+    "es": "Duración"
+  },
+  "areas.ahead": {
+    "en": "How far ahead",
+    "es": "Antelación"
+  },
+  "areas.ahead.days": {
+    "en": "Up to {days} days",
+    "es": "Hasta {days} días"
+  },
+  "areas.price": {
+    "en": "Price",
+    "es": "Precio"
+  },
+  "areas.active": {
+    "en": "Can be reserved",
+    "es": "Se puede reservar"
+  },
+  "areas.active.yes": {
+    "en": "Open",
+    "es": "Abierta"
+  },
+  "areas.active.no": {
+    "en": "Closed",
+    "es": "Cerrada"
+  },
+  "areas.active.explain": {
+    "en": "Closing it stops new reservations. Those already made stay.",
+    "es": "Al cerrarla no admite reservas nuevas. Las ya hechas se mantienen."
+  },
+  "areas.rules": {
+    "en": "Rules",
+    "es": "Normas"
+  },
+  "areas.slot": {
+    "en": "Starts every, in minutes",
+    "es": "Empieza cada, en minutos"
+  },
+  "areas.slot.hint": {
+    "en": "Counted from when the building opens.",
+    "es": "Se cuenta desde que abre el edificio."
+  },
+  "areas.min": {
+    "en": "Shortest, in minutes",
+    "es": "Mínimo, en minutos"
+  },
+  "areas.max": {
+    "en": "Longest, in minutes",
+    "es": "Máximo, en minutos"
+  },
+  "areas.multiples": {
+    "en": "The shortest and the longest have to be multiples of {minutes} minutes, and the longest no less than the shortest.",
+    "es": "El mínimo y el máximo tienen que ser múltiplos de {minutes} minutos, y el máximo no puede ser menor que el mínimo."
+  },
+  "areas.advance": {
+    "en": "Days ahead, at most",
+    "es": "Días de antelación, como mucho"
+  },
+  "areas.lead": {
+    "en": "Hours ahead, at least",
+    "es": "Horas de antelación, como mínimo"
+  },
+  "areas.buffer": {
+    "en": "Minutes free after each one",
+    "es": "Minutos libres después de cada una"
+  },
+  "areas.price_per_slot": {
+    "en": "Price of each stretch of that length, €",
+    "es": "Precio de cada tramo de esa duración, €"
+  },
+  "areas.price_per_slot.hint": {
+    "en": "With 0 it is reserved but not paid. Tower only records what is owed.",
+    "es": "Con 0 se reserva pero no se paga. Tower solo anota lo que se debe."
+  },
+  "areas.conflict": {
+    "en": "Another area of the building has this name.",
+    "es": "Otra zona del edificio tiene este nombre."
+  },
+  "areas.spaces": {
+    "en": "Spaces",
+    "es": "Espacios"
+  },
+  "areas.spaces.explain": {
+    "en": "Each one is reserved on its own, such as two courts.",
+    "es": "Cada uno se reserva por separado, como dos pistas."
+  },
+  "areas.spaces.add": {
+    "en": "Add space",
+    "es": "Añadir espacio"
+  },
+  "areas.spaces.conflict": {
+    "en": "Another space has this name.",
+    "es": "Otro espacio tiene este nombre."
+  },
+  "areas.no_hours": {
+    "en": "The building has no opening hours, so nothing can be reserved in it yet.",
+    "es": "El edificio no tiene horario, así que todavía no se puede reservar nada."
+  },
+  "areas.no_hours.set": {
+    "en": "Set the opening hours",
+    "es": "Poner el horario"
+  },
+  "areas.reservations": {
+    "en": "See its reservations",
+    "es": "Ver sus reservas"
+  },
+  "hours.title": {
+    "en": "Opening hours",
+    "es": "Horario"
+  },
+  "hours.explain": {
+    "en": "Shared areas can only be reserved while the building is open.",
+    "es": "Las zonas comunes solo se pueden reservar mientras el edificio está abierto."
+  },
+  "hours.open": {
+    "en": "Open on {day}",
+    "es": "Abre el {day}"
+  },
+  "hours.from": {
+    "en": "{day}, from",
+    "es": "{day}, desde"
+  },
+  "hours.to": {
+    "en": "{day}, until",
+    "es": "{day}, hasta"
+  },
+  "hours.closed": {
+    "en": "Closed",
+    "es": "Cerrado"
+  },
+  "hours.order": {
+    "en": "Each day has to close after it opens.",
+    "es": "Cada día tiene que cerrar después de abrir."
+  },
+  "hours.submit": {
+    "en": "Save opening hours",
+    "es": "Guardar horario"
+  },
+  "closures.title": {
+    "en": "Closed days",
+    "es": "Días de cierre"
+  },
+  "closures.none": {
+    "en": "No closed days ahead.",
+    "es": "No hay cierres previstos."
+  },
+  "closures.day": {
+    "en": "Day",
+    "es": "Día"
+  },
+  "closures.reason": {
+    "en": "Reason",
+    "es": "Motivo"
+  },
+  "closures.add": {
+    "en": "Add closed day",
+    "es": "Añadir día de cierre"
+  },
+  "closures.explain": {
+    "en": "Reservations already made that day are not cancelled.",
+    "es": "Las reservas ya hechas ese día no se cancelan."
+  },
+  "closures.conflict": {
+    "en": "The building already closes that day.",
+    "es": "El edificio ya cierra ese día."
+  },
+  "closures.remove": {
+    "en": "Open that day",
+    "es": "Abrir ese día"
+  },
+  "bookings.area": {
+    "en": "Area",
+    "es": "Zona"
+  },
+  "bookings.person": {
+    "en": "Reserved by",
+    "es": "Reservó"
+  },
+  "bookings.account": {
+    "en": "Account",
+    "es": "Cuenta"
+  },
+  "bookings.when": {
+    "en": "When",
+    "es": "Cuándo"
+  },
+  "bookings.space": {
+    "en": "Space",
+    "es": "Espacio"
+  },
+  "bookings.people": {
+    "en": "People",
+    "es": "Personas"
+  },
+  "bookings.cost": {
+    "en": "Cost",
+    "es": "Coste"
+  },
+  "bookings.total": {
+    "en": "{amount} in all",
+    "es": "{amount} en total"
+  },
+  "bookings.state.upcoming": {
+    "en": "Upcoming",
+    "es": "Próxima"
+  },
+  "bookings.state.past": {
+    "en": "Past",
+    "es": "Pasada"
+  },
+  "bookings.state.cancelled": {
+    "en": "Cancelled",
+    "es": "Cancelada"
+  },
+  "bookings.cancel.explain": {
+    "en": "{person} is not told by Tower: let them know.",
+    "es": "Tower no avisa a {person}: díselo tú."
+  },
+  "areas.capacity.spaces": {
+    "en": "{count} spaces",
+    "es": "{count} espacios"
   }
 }
