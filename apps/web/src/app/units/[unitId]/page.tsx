@@ -10,6 +10,7 @@ import {
   yearOf,
 } from "@tower/zone/ui";
 import { notFound } from "next/navigation";
+import { type Meter, MetersSummary } from "../../../lib/meters.tsx";
 
 type Props = {
   params: Promise<{ unitId: string }>;
@@ -21,10 +22,11 @@ export default async function OwnedUnit({ params, searchParams }: Props) {
   const year = yearOf((await searchParams).year);
   const { unitId } = await params;
   const here = `/units/${unitId}`;
-  const [units, leases, expenses] = await Promise.all([
+  const [units, leases, expenses, meters] = await Promise.all([
     load<(Unit & { building: { name: string } })[]>("/me/units", here),
     load<Lease[]>("/me/leases", here),
     load<Expense[]>("/me/expenses", here),
+    load<Meter[]>("/me/meters", here),
   ]);
   const unit = units.find(({ id }) => id === unitId);
   if (!unit) notFound();
@@ -76,6 +78,7 @@ export default async function OwnedUnit({ params, searchParams }: Props) {
         canManage
         yearHref={(other) => `${here}?year=${other}#expenses`}
       />
+      <MetersSummary t={t} locale={locale} unitId={unitId} meters={meters} holds />
     </div>
   );
 }

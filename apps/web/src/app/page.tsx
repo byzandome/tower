@@ -1,6 +1,7 @@
 import { load, localeOf, session, translator } from "@tower/zone";
 import { formatEuros, type Lease, styles, type Unit, Window } from "@tower/zone/ui";
 import Link from "next/link";
+import type { Meter } from "../lib/meters.tsx";
 import { Welcome } from "./welcome.tsx";
 
 type Props = { searchParams: Promise<{ sign_in?: string }> };
@@ -14,11 +15,16 @@ export default async function Home({ searchParams }: Props) {
     return <Welcome t={t} failed={(await searchParams).sign_in === "failed"} />;
   if (current.state === "no-person") return <p>{t("session.no_person")}</p>;
 
-  const [leases, units] = await Promise.all([
+  const [leases, units, meters] = await Promise.all([
     load<Lease[]>("/me/leases", "/"),
     load<(Unit & { building: { name: string } })[]>("/me/units", "/"),
+    load<Meter[]>("/me/meters", "/"),
   ]);
   const rented = leases.filter((lease) => lease.as === "lessee" && lease.state !== "ended");
+  const held = new Set([...rented.map(({ unit }) => unit.id), ...units.map(({ id }) => id)]);
+  const left = new Map(
+    meters.filter(({ unit }) => !held.has(unit.id)).map(({ unit }) => [unit.id, unit]),
+  );
   const leasedOut = (unit: Unit) =>
     leases.find(
       (lease) => lease.unit.id === unit.id && lease.state === "in_force" && lease.landlord !== null,
@@ -69,6 +75,25 @@ export default async function Home({ searchParams }: Props) {
                   </li>
                 );
               })}
+            </ul>
+          </section>
+        )}
+        {left.size > 0 && (
+          <section className={styles.panel}>
+            <h2>{t("meter.home")}</h2>
+            <p className={styles.soft}>{t("meter.home.left")}</p>
+            <ul className={styles.list}>
+              {[...left.values()].map((unit) => (
+                <li key={unit.id}>
+                  <Link className={styles.row} href={`/meters/${unit.id}`}>
+                    <span>
+                      <strong>{unit.name}</strong>
+                      <br />
+                      {unit.building.name}
+                    </span>
+                  </Link>
+                </li>
+              ))}
             </ul>
           </section>
         )}

@@ -11,6 +11,7 @@ import {
   styles,
 } from "@tower/zone/ui";
 import { notFound } from "next/navigation";
+import { type Meter, MetersSummary } from "../../../lib/meters.tsx";
 
 type Props = { params: Promise<{ leaseId: string }> };
 
@@ -18,9 +19,10 @@ type Props = { params: Promise<{ leaseId: string }> };
 export default async function RentedUnit({ params }: Props) {
   const { leaseId } = await params;
   const here = `/leases/${leaseId}`;
-  const [leases, expenses] = await Promise.all([
+  const [leases, expenses, meters] = await Promise.all([
     load<Lease[]>("/me/leases", here),
     load<Expense[]>("/me/expenses", here),
+    load<Meter[]>("/me/meters", here),
   ]);
   const lease = leases.find(({ id, as }) => id === leaseId && as === "lessee");
   if (!lease) notFound();
@@ -50,6 +52,13 @@ export default async function RentedUnit({ params }: Props) {
         expenses={expenses.filter(
           (expense) => expense.as === "lessee" && expense.lease?.id === leaseId,
         )}
+      />
+      <MetersSummary
+        t={t}
+        locale={locale}
+        unitId={lease.unit.id}
+        meters={meters}
+        holds={lease.state !== "ended"}
       />
       {lease.state !== "ended" && (
         <Disclosure label={t("home.live_with")}>
