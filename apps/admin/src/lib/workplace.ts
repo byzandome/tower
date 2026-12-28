@@ -33,6 +33,14 @@ export interface Building {
   timeZone: string;
 }
 
+/** A building on its own, with when it opens. */
+export interface BuildingDetail extends Building {
+  floors: Floor[];
+  /** `weekday` 0 is Sunday; a weekday that is not here is closed. Times are HH:MM:SS. */
+  openingHours: { weekday: number; opensAt: string; closesAt: string }[];
+  closures: { id: string; day: string; reason: string | null }[];
+}
+
 export interface Floor {
   id: string;
   name: string;

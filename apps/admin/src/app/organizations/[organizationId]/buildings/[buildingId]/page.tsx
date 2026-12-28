@@ -12,7 +12,8 @@ import {
 } from "@tower/zone/ui";
 import Link from "next/link";
 import { UnitFields } from "../../../../../lib/unit-fields.tsx";
-import { type Building, type Floor, workplace } from "../../../../../lib/workplace.ts";
+import { Closures, OpeningHours } from "../../../../../lib/opening-hours.tsx";
+import { type BuildingDetail, workplace } from "../../../../../lib/workplace.ts";
 
 type Props = { params: Promise<{ organizationId: string; buildingId: string }> };
 
@@ -21,7 +22,7 @@ export default async function BuildingPage({ params }: Props) {
   const { organizationId, buildingId } = await params;
   const { can, read, locale, t } = await workplace(organizationId, `/buildings/${buildingId}`);
   const [building, units, leases] = await Promise.all([
-    read<Building & { floors: Floor[] }>(`/buildings/${buildingId}`),
+    read<BuildingDetail>(`/buildings/${buildingId}`),
     read<Unit[]>(`/units?buildingId=${buildingId}`),
     can("leases.view") ? read<Lease[]>(`/leases?buildingId=${buildingId}`) : [],
   ]);
@@ -64,6 +65,16 @@ export default async function BuildingPage({ params }: Props) {
               href={`/organizations/${organizationId}/expenses?buildingId=${buildingId}`}
             >
               {t("expenses.title")}
+            </Link>
+          </p>
+        )}
+        {can("catalog.view") && (
+          <p>
+            <Link
+              className={styles.quiet}
+              href={`/organizations/${organizationId}/areas?buildingId=${buildingId}`}
+            >
+              {t("areas.title")}
             </Link>
           </p>
         )}
@@ -132,6 +143,22 @@ export default async function BuildingPage({ params }: Props) {
             </ApiForm>
           </Disclosure>
         )}
+      </div>
+
+      <div className={styles.columns} id="hours">
+        <OpeningHours
+          locale={locale}
+          action={`/organizations/${organizationId}/buildings/${buildingId}/opening-hours`}
+          hours={building.openingHours}
+          canManage={can("buildings.manage")}
+        />
+        <Closures
+          t={t}
+          locale={locale}
+          action={`/organizations/${organizationId}/buildings/${buildingId}/closures`}
+          building={building}
+          canManage={can("buildings.manage")}
+        />
       </div>
     </div>
   );

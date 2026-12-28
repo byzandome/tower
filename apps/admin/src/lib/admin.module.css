@@ -928,3 +928,47 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---- Opening hours ---- */
+
+.week {
+  display: grid;
+  gap: var(--size-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week > li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) auto;
+  align-items: center;
+  min-height: 40px;
+}
+
+.week label {
+  display: flex;
+  align-items: center;
+  gap: var(--size-space-2);
+  min-height: 40px;
+}
+
+.week input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-ink);
+}
+
+.week li > span {
+  display: flex;
+  gap: var(--size-space-2);
+}
+
+.week input[type="time"] {
+  padding: var(--size-space-1) var(--size-space-2);
+  border: 1px solid var(--color-ink-soft);
+  border-radius: var(--size-radius-s);
+  background: #fffaf4;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
