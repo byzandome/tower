@@ -17,7 +17,7 @@ export interface TestApp {
 /** Boots the API against a throwaway Postgres with migrations applied; mail is recorded, not sent. */
 export async function startTestApp(): Promise<TestApp> {
   const container: StartedPostgreSqlContainer = await new PostgreSqlContainer(
-    "postgres:17",
+    "postgres:18",
   ).start();
   const databaseUrl = container.getConnectionUri();
   await runMigrations(databaseUrl, fileURLToPath(new URL("../prisma/migrations", import.meta.url)));

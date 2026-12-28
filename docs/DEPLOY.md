@@ -1,6 +1,6 @@
 # Running Tower on a server
 
-This guide does not depend on a hosting provider: you need somewhere to run four containers, PostgreSQL 17 or 18, a mail server and a Keycloak 26.8 or later with HTTPS. For your own machine, follow [Getting started](../README.md#getting-started) instead.
+This guide does not depend on a hosting provider: you need somewhere to run four containers, PostgreSQL 18, a mail server and a Keycloak 26.8 or later with HTTPS. For your own machine, follow [Getting started](../README.md#getting-started) instead.
 
 ## 1. Keycloak
 

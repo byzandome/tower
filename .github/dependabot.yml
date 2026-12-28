@@ -33,6 +33,10 @@ updates:
       day: monday
     commit-message:
       prefix: chore
+    # Postgres stays on the major version of the server; change it by hand, tests included.
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /apps/api

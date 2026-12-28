@@ -23,7 +23,7 @@ let streamClosed: ReturnType<typeof Promise.withResolvers<void>>;
 
 beforeAll(async () => {
   [postgres, issuer] = await Promise.all([
-    new PostgreSqlContainer("postgres:18-alpine").start(),
+    new PostgreSqlContainer("postgres:18").start(),
     startIssuer(`${APP}/auth/callback`),
   ]);
   api = Bun.serve({
