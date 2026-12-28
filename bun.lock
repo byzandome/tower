@@ -1,5 +1,5 @@
 {
-  "lockfileVersion": 3,
+  "lockfileVersion": 2,
   "configVersion": 1,
   "workspaces": {
     "": {
@@ -51,7 +51,6 @@
         "@types/nodemailer": "^8.0.2",
         "@types/pg": "^8.23.1",
         "prisma": "^8.0.1",
-        "testcontainers": "^12.2.3",
       },
     },
     "apps/shell": {
@@ -129,9 +128,6 @@
     "esbuild",
   ],
   "overrides": {
-    "@esbuild-kit/core-utils": {
-      "esbuild": "^0.25.0",
-    },
     "tar": "^8.0.2",
   },
   "packages": {

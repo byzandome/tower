@@ -14,14 +14,14 @@ apps/android    Jetpack Compose + MVI, API 29+
 packages/       contracts (OpenAPI + generated TS client), design-tokens, i18n catalog, zone (shared by web and admin), config
 ```
 
-Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of `infra/keycloak`, S3-compatible storage via RustFS, since MinIO no longer publishes images) driven by mise tasks. Production deployment is undecided (possibly AWS Amplify for the Next.js apps); it must not leak into the code.
+Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of `infra/keycloak`) driven by mise tasks. Production deployment is undecided (possibly AWS Amplify for the Next.js apps); it must not leak into the code.
 
 ## Phases
 
 ### Phase 0: foundations
 - Monorepo skeleton: mise, Bun (packages, runtime, tests, lint, format, types), Turborepo, CI; Testcontainers for the API tests (ADR 0016).
 - `LICENSE` (PolyForm Noncommercial 1.0.0) and a README that states it is source-available.
-- Prisma schema baseline, SQL migrations, seeds with demo data (ADR 0017).
+- Prisma schema baseline, SQL migrations (ADR 0017).
 - Pipelines for OpenAPI client generation, design tokens and i18n catalog, with drift checks.
 - Commit and release workflow (squash-merge only, so the pull request title becomes the commit on `main`):
   - Validate pull request titles, and local commits, as Conventional Commits with the app as scope (`feat(api): ...`, `fix(ios): ...`).

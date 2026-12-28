@@ -19,12 +19,16 @@ Use the terms in [GLOSSARY.md](./GLOSSARY.md). If a term is missing or fuzzy, fi
 
 ## Setup
 
-Tools are pinned in `mise.toml`; nothing is installed globally.
+To run Tower, follow [Getting started](./README.md#getting-started). Tests also need Docker.
+
+If you work with the coding-agent skills in `.agents/skills`, also install what they use (`mise.agents.toml`: Java, Clojure, Python, `gh`, `agent-browser` with its Chrome build, the quality-gate tools and a `gh` extension, for which `gh auth login` is needed first):
 
 ```sh
-mise install
-mise run setup
+mise -E agents install
+mise -E agents run setup
 ```
+
+To have these tools on your `PATH` always, create `.miserc.toml` (ignored by git) with `env = ["agents"]`.
 
 ## Branches and pull requests
 
