@@ -163,5 +163,13 @@
   "invitation.continue": {
     "en": "Go to Tower",
     "es": "Ir a Tower"
+  },
+  "home.signed_out.subtitle": {
+    "en": "Sign in to see your reservations and requests.",
+    "es": "Entra para ver tus reservas y pedidos."
+  },
+  "home.signed_out.new_here": {
+    "en": "New to Tower? Create your account on the next screen, with the email your invitation was sent to.",
+    "es": "¿Aún no tienes cuenta? Créala en la siguiente pantalla con el correo en el que recibiste tu invitación."
   }
 }

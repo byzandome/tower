@@ -46,4 +46,6 @@ The link works once and expires in %3$s days.</string>
     <string name="invitation_accepted">Done. You can now use Tower.</string>
     <string name="invitation_failed">This invitation cannot be used: it expired, was already accepted or was sent to another email.</string>
     <string name="invitation_continue">Go to Tower</string>
+    <string name="home_signed_out_subtitle">Sign in to see your reservations and requests.</string>
+    <string name="home_signed_out_new_here">New to Tower? Create your account on the next screen, with the email your invitation was sent to.</string>
 </resources>

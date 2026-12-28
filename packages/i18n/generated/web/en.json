@@ -39,5 +39,7 @@
   "invitation.accept": "Accept invitation",
   "invitation.accepted": "Done. You can now use Tower.",
   "invitation.failed": "This invitation cannot be used: it expired, was already accepted or was sent to another email.",
-  "invitation.continue": "Go to Tower"
+  "invitation.continue": "Go to Tower",
+  "home.signed_out.subtitle": "Sign in to see your reservations and requests.",
+  "home.signed_out.new_here": "New to Tower? Create your account on the next screen, with the email your invitation was sent to."
 }
