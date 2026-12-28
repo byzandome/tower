@@ -11,7 +11,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from "../http/errors.ts";
-import { ownedAccounts } from "../leasing/units.service.ts";
+import { ownedAccounts } from "../leasing/landlord.ts";
 import { addMonths, monthOf } from "./calendar.ts";
 import { dailyUse, estimateNextMonth, monthlyUse, type Tariff } from "./consumption.ts";
 import type { HourlyFile } from "./hourly-file.ts";

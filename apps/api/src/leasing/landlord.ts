@@ -1,8 +1,15 @@
 import type { Permission } from "../access/permissions.ts";
-import type { Database } from "../db/client.ts";
-import { ownedAccounts } from "./units.service.ts";
+import type { Database, Executor } from "../db/client.ts";
 
 type Scope = { organizationId: string; actorId: string };
+
+/** The Client Accounts a Person administers, in any Organization. */
+export async function ownedAccounts(db: Database, personId: string) {
+  const rows = await db.orm.public.ClientAccountMembers.where({ personId, role: "owner" })
+    .select("clientAccountId")
+    .all();
+  return rows.map((r) => r.clientAccountId);
+}
 
 export async function staffCan(db: Database, scope: Scope, permission: Permission) {
   const staff = await db.orm.public.Memberships.where({
@@ -27,4 +34,16 @@ export async function actsForOwner(
   return ownerAccountId
     ? (await ownedAccounts(db, scope.actorId)).includes(ownerAccountId)
     : staffCan(db, scope, permission);
+}
+
+/**
+ * Whether the account has leased from a private owner. Its Account Owner sees that Lease, so Staff
+ * may not choose who that is: the landlord invites them.
+ */
+export async function leasesPrivately(db: Executor, accountId: string) {
+  const lease = await db.orm.public.Leases.where({ lesseeAccountId: accountId })
+    .where((r) => r.landlordAccountId.isNotNull())
+    .select("id")
+    .first();
+  return Boolean(lease);
 }

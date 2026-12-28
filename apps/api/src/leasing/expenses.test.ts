@@ -283,3 +283,21 @@ it("exports the expenses of a person who asks for their data", async () => {
     { unit: "2B", as: "owner", amountCents: 12_100, document: "luz.pdf" },
   ]);
 });
+
+it("does not let staff become the lessee of a private owner before they join", async () => {
+  const accounts = (await c.get(`${base()}/client-accounts`, admin)).json() as {
+    id: string;
+    name: string;
+  }[];
+  const uma = `${base()}/client-accounts/${accounts.find(({ name }) => name === "Uma")!.id}`;
+  await c.post(`${uma}/invitations`, { email: "reader@example.com" }, admin);
+  const { personId } = (await c.accept("reader@example.com")).json() as { personId: string };
+  expect((await c.put(`${uma}/owner`, { personId }, admin)).statusCode).toBe(403);
+  const invitation = { email: "uma@example.com" };
+  const lease = `${base()}/leases/${soldLease}/invitations`;
+  expect((await c.post(lease, invitation, admin)).statusCode).toBe(403);
+  expect((await c.post(lease, invitation, olga)).statusCode).toBe(201);
+  expect((await c.accept("uma@example.com", "Uma")).statusCode).toBe(201);
+  const mine = await c.get("/me/leases", await c.signIn("uma@example.com"));
+  expect(mine.json()).toMatchObject([{ id: soldLease, as: "lessee" }]);
+});

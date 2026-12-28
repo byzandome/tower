@@ -1,6 +1,6 @@
 # Meters belong to a person, and are fed by hand
 
-A **Meter** belongs to the **Person** who added it, not to their **Client Account**, the **Unit** or the **Organization**. Hourly electricity says when someone is at home, and **Staff** can change the **Account Owner** of an account, which would open it to them. Data comes from the CSV of hourly consumption that Datadis and the distributors give to each customer, or from **Readings**. Tower does not connect to Datadis yet.
+A **Meter** belongs to the **Person** who added it, not to their **Client Account**, the **Unit** or the **Organization**. Hourly electricity says when someone is at home, and an account can be handed over to another **Member** (ADR 0022), who would then read it. Data comes from the CSV of hourly consumption that Datadis and the distributors give to each customer, or from **Readings**. Tower does not connect to Datadis yet.
 
 ## Considered Options
 

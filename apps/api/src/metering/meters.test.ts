@@ -177,7 +177,7 @@ it("shows a meter to nobody else, whoever they are", async () => {
   expect(audit.filter(({ action }) => action.includes("meter"))).toEqual([]);
 });
 
-it("stays closed to staff who take over the account", async () => {
+it("stays closed to whoever gets the account", async () => {
   const { lesseeAccountId, organizationId } = await handle.db.orm.public.Leases.whereUnique({
     id: lease,
   }).firstOrThrow();
@@ -187,12 +187,16 @@ it("stays closed to staff who take over the account", async () => {
     personId: adminId,
     role: "member",
   });
-  const taken = await c.put(
-    `${base()}/client-accounts/${lesseeAccountId}/owner`,
-    { personId: adminId },
-    admin,
-  );
-  expect(taken.statusCode).toBe(200);
+  const handOver = async (token: string) =>
+    (
+      await c.put(
+        `${base()}/client-accounts/${lesseeAccountId}/owner`,
+        { personId: adminId },
+        token,
+      )
+    ).statusCode;
+  expect(await handOver(admin)).toBe(403);
+  expect(await handOver(tino)).toBe(200);
   expect(await mine(admin)).toEqual([]);
   expect((await mine(tino)).map((meter) => meter.id)).toEqual([light]);
 });

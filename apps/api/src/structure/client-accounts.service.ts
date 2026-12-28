@@ -1,4 +1,4 @@
-import { type Database, mustExist } from "../db/client.ts";
+import { type Database, mustExist, type Tx } from "../db/client.ts";
 import { inject } from "@needle-di/core";
 import { DB } from "../di.ts";
 import {
@@ -12,6 +12,7 @@ import type { Permission } from "../access/permissions.ts";
 import { AuditService } from "../audit/audit.service.ts";
 import type { ClientAccountKind } from "../db/enums.ts";
 import { isUniqueViolation } from "../db/errors.ts";
+import { leasesPrivately, staffCan } from "../leasing/landlord.ts";
 
 type Scope = { organizationId: string; actorId: string };
 
@@ -48,6 +49,12 @@ export class ClientAccountsService {
     return this.db.orm.public.ClientAccounts.where({ organizationId })
       .orderBy((r) => r.name.asc())
       .all();
+  }
+
+  /** The same for whoever may read it: its Account Owner needs the Members to hand it over. */
+  async read(scope: Scope, clientAccountId: string) {
+    await this.assertCan(scope, clientAccountId, "client_accounts.view");
+    return this.get(scope.organizationId, clientAccountId);
   }
 
   /** One account with its Buildings and Members. Never returns another Organization's account. */
@@ -109,10 +116,22 @@ export class ClientAccountsService {
     return this.get(scope.organizationId, clientAccountId);
   }
 
-  /** Makes an existing Member the Account Owner; the previous owner becomes a plain Member. */
+  /**
+   * Makes an existing Member the Account Owner. Only the current one can hand the account over,
+   * because it opens what the Organization may not see: the Leases and Expenses of sold Units.
+   * Staff choose the first one, and only while there is nothing of the kind.
+   */
   async setOwner(scope: Scope, clientAccountId: string, personId: string) {
-    await this.find(scope.organizationId, clientAccountId);
-    await this.db.transaction(async (tx) => {
+    await this.assertCan(scope, clientAccountId, "client_accounts.manage");
+    const change = async (tx: Tx) => {
+      const owner = await tx.orm.public.ClientAccountMembers.where({
+        clientAccountId,
+        role: "owner",
+      })
+        .forUpdate()
+        .first();
+      if (owner ? owner.personId !== scope.actorId : await leasesPrivately(tx, clientAccountId))
+        throw new ForbiddenException("Only the Account Owner can hand the account over");
       const member = await tx.orm.public.ClientAccountMembers.where({
         clientAccountId,
         personId,
@@ -136,12 +155,18 @@ export class ClientAccountsService {
         subject: { type: "client_account", id: clientAccountId },
         metadata: { ownerPersonId: personId },
       });
-    });
+    };
+    try {
+      await this.db.transaction(change);
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new ConflictException("The account just got an owner");
+      throw error;
+    }
     return this.get(scope.organizationId, clientAccountId);
   }
 
   async invite(scope: Scope, clientAccountId: string, email: string) {
-    await this.assertCanManage(scope, clientAccountId);
+    await this.assertCan(scope, clientAccountId, "client_accounts.manage");
     return this.invitations.inviteToClientAccount({
       organizationId: scope.organizationId,
       clientAccountId,
@@ -151,7 +176,7 @@ export class ClientAccountsService {
   }
 
   async removeMember(scope: Scope, clientAccountId: string, personId: string) {
-    await this.assertCanManage(scope, clientAccountId);
+    await this.assertCan(scope, clientAccountId, "client_accounts.manage");
     await this.db.transaction(async (tx) => {
       const member = await tx.orm.public.ClientAccountMembers.where({
         clientAccountId,
@@ -171,8 +196,8 @@ export class ClientAccountsService {
     });
   }
 
-  /** The Account Owner or anyone holding `client_accounts.manage` in the Organization. */
-  private async assertCanManage(scope: Scope, clientAccountId: string) {
+  /** The Account Owner or anyone holding the permission in the Organization. */
+  private async assertCan(scope: Scope, clientAccountId: string, permission: Permission) {
     await this.find(scope.organizationId, clientAccountId);
     const owner = await this.db.orm.public.ClientAccountMembers.where({
       clientAccountId,
@@ -182,14 +207,7 @@ export class ClientAccountsService {
       .select("id")
       .first();
     if (owner) return;
-    const staff = await this.db.orm.public.Memberships.where({
-      personId: scope.actorId,
-      organizationId: scope.organizationId,
-    })
-      .include("role", (r) => r.select("permissions"))
-      .first();
-    const manage: Permission = "client_accounts.manage";
-    if (!staff?.role!.permissions.includes(manage)) throw new ForbiddenException();
+    if (!(await staffCan(this.db, scope, permission))) throw new ForbiddenException();
   }
 
   private async find(organizationId: string, clientAccountId: string) {

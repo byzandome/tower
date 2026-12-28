@@ -15,8 +15,7 @@ import {
 } from "../http/errors.ts";
 import { Logger } from "../http/logger.ts";
 import { closeBuildingAccess, freeAccountName, linkToBuilding } from "./building-access.ts";
-import { actsForOwner, staffCan } from "./landlord.ts";
-import { ownedAccounts } from "./units.service.ts";
+import { actsForOwner, ownedAccounts, staffCan } from "./landlord.ts";
 
 type Scope = { organizationId: string; actorId: string };
 

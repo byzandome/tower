@@ -24,12 +24,13 @@ export function clientAccountsRoutes(accounts: ClientAccountsService): Route[] {
       params: organizationParams,
       handler: ({ params }) => accounts.list(params.organizationId),
     }),
+    // The Account Owner reads their own account, so the service checks who asks.
     route({
       method: "GET",
       path: `${BASE}/:clientAccountId`,
-      permission: "client_accounts.view",
       params: accountParams,
-      handler: ({ params }) => accounts.get(params.organizationId, params.clientAccountId),
+      handler: ({ params, session }) =>
+        accounts.read(actor(params, session), params.clientAccountId),
     }),
     route({
       method: "PUT",
@@ -40,10 +41,10 @@ export function clientAccountsRoutes(accounts: ClientAccountsService): Route[] {
       handler: ({ params, body, session }) =>
         accounts.setBuildings(actor(params, session), params.clientAccountId, body.buildingIds),
     }),
+    // Staff choose the first Account Owner; from then on only the owner hands the account over.
     route({
       method: "PUT",
       path: `${BASE}/:clientAccountId/owner`,
-      permission: "client_accounts.manage",
       params: accountParams,
       body: strict({ personId: uuid }),
       handler: ({ params, body, session }) =>

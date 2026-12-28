@@ -10,8 +10,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from "../http/errors.ts";
-import { actsForOwner } from "./landlord.ts";
-import { ownedAccounts } from "./units.service.ts";
+import { actsForOwner, ownedAccounts } from "./landlord.ts";
 
 type Scope = { organizationId: string; actorId: string };
 

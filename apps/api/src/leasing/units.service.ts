@@ -7,9 +7,15 @@ import { type Database, mustExist, type Tx } from "../db/client.ts";
 import type { UnitKind } from "../db/enums.ts";
 import { isUniqueViolation } from "../db/errors.ts";
 import { DB } from "../di.ts";
-import { BadRequestException, ConflictException, NotFoundException } from "../http/errors.ts";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from "../http/errors.ts";
 import { Logger } from "../http/logger.ts";
 import { closeBuildingAccess, freeAccountName, linkToBuilding } from "./building-access.ts";
+import { leasesPrivately, ownedAccounts } from "./landlord.ts";
 
 type Scope = { organizationId: string; actorId: string };
 
@@ -162,6 +168,7 @@ export class UnitsService {
     if (!ownerAccount) throw new BadRequestException("The unit belongs to the organization");
     if (ownerAccount.joined)
       throw new ConflictException("The owner already administers their account");
+    if (await leasesPrivately(this.db, ownerAccount.id)) throw new ForbiddenException();
     return this.invitations.inviteToClientAccount({
       organizationId: scope.organizationId,
       clientAccountId: ownerAccount.id,
@@ -215,12 +222,4 @@ export class UnitsService {
       metadata,
     });
   }
-}
-
-/** The Client Accounts a Person administers, in any Organization. */
-export async function ownedAccounts(db: Database, personId: string) {
-  const rows = await db.orm.public.ClientAccountMembers.where({ personId, role: "owner" })
-    .select("clientAccountId")
-    .all();
-  return rows.map((r) => r.clientAccountId);
 }
