@@ -32,13 +32,18 @@ const serviceShape = {
   booking: bookingRules.optional().meta({ description: "Required when reservable" }),
 };
 const service = strict(serviceShape);
-const createService = strict({ ...serviceShape, buildingId: uuid });
-
 const resourceShape = {
   name,
   capacity: int(1, 10_000).meta({ description: "1 is exclusive; more is shared seats" }),
 };
 const resource = strict(resourceShape);
+const createService = strict({
+  ...serviceShape,
+  buildingId: uuid,
+  resources: z.array(resource).max(50).optional().meta({
+    description: "What can be reserved, created together with the service",
+  }),
+});
 const updateResource = strict({ ...resourceShape, active: z.boolean() });
 
 const item = strict({
@@ -96,8 +101,8 @@ export function catalogRoutes(catalog: CatalogService): Route[] {
       params: organizationParams,
       body: createService,
       handler: ({ params, body, session }) => {
-        const { buildingId, ...input } = body;
-        return catalog.createService(actor(params, session), buildingId, input);
+        const { buildingId, resources, ...input } = body;
+        return catalog.createService(actor(params, session), buildingId, input, resources);
       },
     }),
     route({

@@ -16,6 +16,8 @@ export const ENDING_SOON_DAYS = 90;
 
 export const UNIT_SORTS = ["name", "building", "kind", "person", "rent"] as const;
 export const LEASE_SORTS = ["lessee", "building", "startsOn", "endsOn", "rent"] as const;
+export const RESERVATION_SORTS = ["startsAt", "service", "building", "person", "cost"] as const;
+export const RESERVATION_STATES = ["upcoming", "past", "cancelled"] as const;
 export const EXPENSE_SORTS = ["issuedOn", "building", "kind", "supplier", "amount"] as const;
 
 interface Rows<Column extends string> {
@@ -41,6 +43,15 @@ export interface LeasesFilter extends Rows<(typeof LEASE_SORTS)[number]> {
   endsWithinDays?: number;
   /** Whether the lessee accepted the Invitation. */
   joined?: boolean;
+}
+
+export interface ReservationsFilter extends Rows<(typeof RESERVATION_SORTS)[number]> {
+  serviceId?: string;
+  /** `upcoming` until it ends. */
+  state?: (typeof RESERVATION_STATES)[number];
+  /** Days of the Building in which it starts, both included. */
+  from?: string;
+  to?: string;
 }
 
 export interface ExpensesFilter extends Rows<(typeof EXPENSE_SORTS)[number]> {
@@ -201,6 +212,87 @@ export class PortfolioService {
       total,
       /** Of all the Leases found that are in force, not only of these rows. */
       totals: { rentCents: first?.totalRentCents ?? 0 },
+    };
+  }
+
+  async reservations(scope: Scope, filter: ReservationsFilter, now = new Date()) {
+    const { q, buildingId, serviceId, state, from, to } = filter;
+    const where = this.all(
+      buildingId && this.is`"buildingId" = ${buildingId}::uuid`,
+      serviceId && this.is`"serviceId" = ${serviceId}::uuid`,
+      state && this.is`state = ${state}`,
+      from && this.is`day >= ${from}::text::date`,
+      to && this.is`day <= ${to}::text::date`,
+      q &&
+        this.contains(this.column`concat_ws(' ', service, resource, building, person, account)`, q),
+    );
+    const { column, descending } = this.order(filter.sort ?? "-startsAt", {
+      startsAt: this.column`"startsAt"`,
+      service: this.column`lower(service)`,
+      building: this.column`lower(building)`,
+      person: this.column`lower(person)`,
+      cost: this.column`"costCents"`,
+    });
+    const { rows, total, first } = await this.some(filter, (limit, offset) =>
+      this.db.query(
+        this.sql`
+        WITH found AS (
+          SELECT r.id, s.id AS "serviceId", s.name AS service, o.name AS resource,
+            b.id AS "buildingId", b.name AS building, b.time_zone AS "timeZone",
+            p.name AS person, a.name AS account, r.seats,
+            to_char(r.starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "startsAt",
+            to_char(r.ends_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "endsAt",
+            (r.starts_at AT TIME ZONE b.time_zone)::date AS day,
+            CASE WHEN r.status = 'cancelled' THEN 'cancelled'
+              WHEN r.ends_at > ${instant(now)}::timestamptz THEN 'upcoming'
+              ELSE 'past' END AS state,
+            r.cost_cents - coalesce(r.refunded_cents, 0) AS "costCents"
+          FROM reservations r
+          JOIN services s ON s.id = r.service_id
+          JOIN resources o ON o.id = r.resource_id
+          JOIN buildings b ON b.id = s.building_id
+          JOIN people p ON p.id = r.person_id
+          JOIN client_accounts a ON a.id = r.client_account_id
+          WHERE r.organization_id = ${scope.organizationId}::uuid
+        )
+        SELECT id, "serviceId", service, resource, "buildingId", building, "timeZone", person,
+          account, seats, "startsAt", "endsAt", state, "costCents",
+          (count(*) OVER ())::int AS total,
+          (sum("costCents") OVER ())::float8 AS "totalCostCents"
+        FROM found WHERE ${where}
+        ORDER BY CASE WHEN ${descending} THEN ${column} END DESC NULLS LAST,
+          CASE WHEN NOT ${descending} THEN ${column} END ASC NULLS LAST,
+          "startsAt", id
+        LIMIT ${limit} OFFSET ${offset}`
+          .returnsRow({
+            id: uuid,
+            serviceId: uuid,
+            service: text,
+            resource: text,
+            buildingId: uuid,
+            building: text,
+            timeZone: text,
+            person: text,
+            account: text,
+            seats: int,
+            startsAt: text,
+            endsAt: text,
+            state: text,
+            costCents: int,
+            total: int,
+            totalCostCents: cents,
+          })
+          .build(),
+      ),
+    );
+    return {
+      rows: rows.map((found) => {
+        const { totalCostCents: _, ...row } = found;
+        return row;
+      }),
+      total,
+      /** What all the Reservations found cost, less what cancelling gave back. */
+      totals: { costCents: first?.totalCostCents ?? 0 },
     };
   }
 

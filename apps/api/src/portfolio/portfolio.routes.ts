@@ -8,6 +8,8 @@ import {
   LEASE_SORTS,
   MAX_ROWS,
   type PortfolioService,
+  RESERVATION_SORTS,
+  RESERVATION_STATES,
   ROWS,
   UNIT_SORTS,
 } from "./portfolio.service.ts";
@@ -80,6 +82,21 @@ export function portfolioRoutes(portfolio: PortfolioService): Route[] {
         joined: queryBoolean.optional(),
       }),
       handler: ({ params, query, session }) => portfolio.leases(actor(params, session), query),
+    }),
+    route({
+      method: "GET",
+      path: `${BASE}/reservations`,
+      permission: "reservations.view",
+      params: organizationParams,
+      query: strict({
+        ...rows(RESERVATION_SORTS),
+        serviceId: uuid.optional(),
+        state: z.enum(RESERVATION_STATES).optional(),
+        from: day.optional(),
+        to: day.optional(),
+      }),
+      handler: ({ params, query, session }) =>
+        portfolio.reservations(actor(params, session), query),
     }),
     route({
       method: "GET",
