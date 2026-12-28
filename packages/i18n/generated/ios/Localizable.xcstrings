@@ -5159,13 +5159,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your leases, expenses, meters and account details, in one file only you can get."
+            "value": "Your leases, expenses, meters, reservations, requests and account details, in one file only you can get."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus contratos, gastos, contadores y datos de tu cuenta, en un archivo que solo tú puedes obtener."
+            "value": "Tus contratos, gastos, contadores, reservas, pedidos y datos de tu cuenta, en un archivo que solo tú puedes obtener."
           }
         }
       }

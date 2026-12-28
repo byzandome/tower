@@ -327,5 +327,5 @@ El enlace funciona una sola vez y caduca en %3$s días.</string>
     <string name="meter_delete_submit">Eliminar para siempre</string>
     <string name="meter_tariff_per_kw_day">€ por kW y día</string>
     <string name="home_my_data">Descargar mis datos</string>
-    <string name="home_my_data_explain">Tus contratos, gastos, contadores y datos de tu cuenta, en un archivo que solo tú puedes obtener.</string>
+    <string name="home_my_data_explain">Tus contratos, gastos, contadores, reservas, pedidos y datos de tu cuenta, en un archivo que solo tú puedes obtener.</string>
 </resources>

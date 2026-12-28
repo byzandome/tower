@@ -321,5 +321,5 @@
   "meter.delete.submit": "Eliminar para siempre",
   "meter.tariff.per_kw_day": "€ por kW y día",
   "home.my_data": "Descargar mis datos",
-  "home.my_data.explain": "Tus contratos, gastos, contadores y datos de tu cuenta, en un archivo que solo tú puedes obtener."
+  "home.my_data.explain": "Tus contratos, gastos, contadores, reservas, pedidos y datos de tu cuenta, en un archivo que solo tú puedes obtener."
 }
