@@ -13,7 +13,7 @@
     },
     "apps/admin": {
       "name": "@tower/admin",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@tower/design-tokens": "workspace:*",
         "@tower/zone": "workspace:*",
@@ -29,7 +29,7 @@
     },
     "apps/api": {
       "name": "@tower/api",
-      "version": "0.6.0",
+      "version": "0.7.1",
       "dependencies": {
         "@needle-di/core": "^1.2.1",
         "@prisma/orm-family-sql": "^8.0.1",
@@ -39,7 +39,7 @@
         "@sentry/bun": "^11.29.0",
         "@tower/i18n": "workspace:*",
         "jose": "^6.3.1",
-        "nodemailer": "^10.6.7",
+        "nodemailer": "^11.2.0",
         "pg": "^8.23.1",
         "rxjs": "^7.8.2",
         "zod": "^4.6.7",
@@ -56,7 +56,7 @@
     },
     "apps/shell": {
       "name": "@tower/shell",
-      "version": "0.0.0",
+      "version": "0.1.1",
       "dependencies": {
         "openid-client": "^6.9.1",
         "pg": "^8.23.1",
@@ -70,7 +70,7 @@
     },
     "apps/web": {
       "name": "@tower/web",
-      "version": "0.0.0",
+      "version": "0.2.0",
       "dependencies": {
         "@tower/design-tokens": "workspace:*",
         "@tower/zone": "workspace:*",
@@ -1128,7 +1128,7 @@
 
     "node-gyp-build": ["node-gyp-build@4.8.4", "", { "bin": { "node-gyp-build": "bin.js", "node-gyp-build-optional": "optional.js", "node-gyp-build-test": "build-test.js" } }, "sha512-LA4ZjwlnUblHVgq0oBF3Jl/6h/Nvs5fzBLwdEF4nuxnFdsfajde4WfxtJr3CaiH+F6ewcIB/q4jQ4UzPyid+CQ=="],
 
-    "nodemailer": ["nodemailer@10.6.8", "", {}, "sha512-Z4WeCSM29G73P3h4ootS2M78AmFIqj5Th4mPT4oiJCZQr+UARQjS41qrqVGvdnt6roD341TXliqT0tuqD1Gg1A=="],
+    "nodemailer": ["nodemailer@11.4.1", "", {}, "sha512-Vfj6SpGMgdMBoWm9YD3Z90aNNc8Aln5fUYFeaBebKzcAsgTJ1oBqqW/QqtQOHVbBlyMkl+6W/1ms2B7tz7K+zg=="],
 
     "nopt": ["nopt@8.1.0", "", { "dependencies": { "abbrev": "^3.0.0" }, "bin": { "nopt": "bin/nopt.js" } }, "sha512-ieGu42u/Qsa4TFktmaKEwM6MQH0pOWnaB3htzh0JRtx84+Mebc0cbZYN5bC+6WTZ4+77xrL9Pn5m7CV6VIkV7A=="],
 
