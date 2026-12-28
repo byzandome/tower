@@ -66,6 +66,14 @@ docker run --rm --env-file server.env tower-api ./tower-migrate
 docker run -d --env-file server.env -p 3000:3000 tower-api
 ```
 
+To run the four with Docker Compose instead, put the variables of sections 2 and 3 in `server.env` (the addresses between the apps are already set) and, after the migrations:
+
+```sh
+docker compose --env-file server.env -f docker-compose.server.yml up -d --build
+```
+
+Point your HTTPS proxy at the port of `tower-shell` (`docker compose -f docker-compose.server.yml port tower-shell 3000`).
+
 Run `./tower-migrate` before starting **every** release; the server never migrates by itself. The other three run the same way, each with its own variables, and also listen on port 3000.
 
 Web and admin limit the heap of Node.js to 96 MB (`NODE_OPTIONS` in their Dockerfile). Raise it if one ends with "heap out of memory".
