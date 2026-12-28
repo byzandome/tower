@@ -27,6 +27,7 @@ jobs:
             revert
           scopes: |
             api
+            shell
             web
             admin
             ios
@@ -34,6 +35,7 @@ jobs:
             contracts
             design-tokens
             i18n
+            zone
             config
           requireScope: false
           subjectPattern: ^[a-z].{0,71}[^.]$

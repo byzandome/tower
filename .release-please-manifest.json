@@ -1,3 +1,6 @@
 {
-  "apps/api": "0.5.0"
+  "apps/api": "0.5.0",
+  "apps/shell": "0.0.0",
+  "apps/web": "0.0.0",
+  "apps/admin": "0.0.0"
 }

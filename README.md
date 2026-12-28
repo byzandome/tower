@@ -8,11 +8,12 @@ Workspace and building-services platform: bookings, credits, service requests an
 
 ```
 apps/api        Bun, REST/OpenAPI
+apps/shell      Bun, sign-in and routing in front of web and admin
 apps/web        Next.js, client-facing
 apps/admin      Next.js, administrators and staff
 apps/ios        SwiftUI
 apps/android    Jetpack Compose
-packages/       contracts, design tokens, i18n catalog, config
+packages/       contracts, design tokens, i18n catalog, zone (shared by web and admin), config
 infra/keycloak  the realm that signs people in
 ```
 
@@ -29,20 +30,25 @@ bun install
 cp .env.example .env
 mise run dev:up      # postgres, mailpit, Keycloak with Tower's realm, S3-compatible storage
 bun run --filter @tower/api db:migrate
-bun run --filter @tower/api dev    # http://localhost:3000/health
+mise run dev         # http://localhost:3001
 ```
 
 Everything runs on your machine; no account or server of ours is needed. Emails stay in Mailpit (<http://localhost:8025>), and Keycloak's administration is at <http://localhost:8080/admin> (`admin` / `admin`).
 
-To enter, create an Organization, sign in with the invited email and accept the Invitation with the token of the link in Mailpit. There is no web app yet, so `dev:login` gives you the access token:
+To enter, create an Organization and open the link of the Invitation in Mailpit. It lets you register, verify your email (also in Mailpit) and accept:
 
 ```sh
 bun run --filter @tower/api platform:create-organization --name "Demo" --slug demo --admin-email you@example.com
+```
+
+`mise run dev` starts four apps, and you only open the first one: the shell (3001), the API (3000), web (3002) and admin (3003). To call the API by hand:
+
+```sh
 TOKEN=$(mise run dev:login)
-curl -X POST localhost:3000/invitations/accept -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" -d '{"token":"<token of the link>"}'
 curl localhost:3000/me -H "Authorization: Bearer $TOKEN"
 ```
+
+If your `.env` is from before the shell existed, copy the new variables from `.env.example`.
 
 Other tasks: `mise run dev:down`, `mise run dev:reset` (also deletes data), `mise run lint`, `mise run format`, `mise run test`.
 

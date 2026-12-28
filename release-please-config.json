@@ -7,6 +7,18 @@
     "apps/api": {
       "release-type": "node",
       "component": "api"
+    },
+    "apps/shell": {
+      "release-type": "node",
+      "component": "shell"
+    },
+    "apps/web": {
+      "release-type": "node",
+      "component": "web"
+    },
+    "apps/admin": {
+      "release-type": "node",
+      "component": "admin"
     }
   },
   "bump-minor-pre-major": true,

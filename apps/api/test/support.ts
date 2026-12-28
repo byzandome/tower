@@ -32,7 +32,7 @@ export async function startTestApp(): Promise<TestApp> {
     oidcAudience: "tower-api",
     oidcJwksUri: `${issuer.url}/protocol/openid-connect/certs`,
     keycloakAdmin: issuer.admin,
-    appUrl: "http://localhost:3002",
+    appUrl: "http://localhost:3001",
     smtpUrl: "smtp://unused",
     mailFrom: "Tower <no-reply@tower.test>",
     jobsEnabled: false,

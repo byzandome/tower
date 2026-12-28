@@ -38,7 +38,7 @@ type(scope): summary
 ```
 
 - **Types:** `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
-- **Scope:** the app or package the change touches: `api`, `web`, `admin`, `ios`, `android`, or a package name. Omit it only for changes that span the repository.
+- **Scope:** the app or package the change touches: `api`, `shell`, `web`, `admin`, `ios`, `android`, or a package name. Omit it only for changes that span the repository.
 - **Summary:** imperative, lower case, under 72 characters, with no trailing period.
 - **Breaking changes:** add `!` after the scope (`feat(api)!: ...`) and explain it in the body.
 

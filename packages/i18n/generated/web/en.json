@@ -24,5 +24,20 @@
   "notification.reservation.ending.title": "Your reservation ends soon",
   "notification.reservation.ending.body": "It ends at {time}",
   "notification.news.published.title": "{title}",
-  "notification.news.published.body": "{excerpt}"
+  "notification.news.published.body": "{excerpt}",
+  "session.sign_in": "Sign in",
+  "session.sign_out": "Sign out",
+  "session.sign_in_failed": "We could not sign you in. Try again.",
+  "session.unavailable": "Tower is not available right now. Try again in a few minutes.",
+  "session.no_person": "Your account has no access to Tower yet. Open the link of your invitation.",
+  "home.greeting.signed_in": "Hello, {name}",
+  "home.welcome": "Welcome to Tower",
+  "nav.admin": "Administration",
+  "nav.client_area": "Back to Tower",
+  "invitation.title": "Accept your invitation",
+  "invitation.sign_in_first": "Sign in or create an account with the email that received the invitation.",
+  "invitation.accept": "Accept invitation",
+  "invitation.accepted": "Done. You can now use Tower.",
+  "invitation.failed": "This invitation cannot be used: it expired, was already accepted or was sent to another email.",
+  "invitation.continue": "Go to Tower"
 }

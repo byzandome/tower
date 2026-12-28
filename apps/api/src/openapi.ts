@@ -13,7 +13,7 @@ const app = createApp({
     oidcIssuer: "http://localhost:8080/realms/tower",
     oidcAudience: "tower-api",
     oidcJwksUri: "http://localhost:8080/realms/tower/protocol/openid-connect/certs",
-    appUrl: "http://localhost:3002",
+    appUrl: "http://localhost:3001",
     smtpUrl: "smtp://localhost:1025",
     mailFrom: "Tower <no-reply@tower.localhost>",
     jobsEnabled: false,

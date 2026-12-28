@@ -72,7 +72,8 @@ resource "keycloak_realm" "this" {
   }
 }
 
-# Public client with PKCE: browsers and native apps cannot keep a secret.
+# Public client with PKCE, for what cannot keep a secret: `mise run dev:login` and, later, the native
+# apps. The web signs in through `tower-shell`.
 resource "keycloak_openid_client" "web" {
   realm_id  = keycloak_realm.this.id
   client_id = "tower-web"
@@ -94,6 +95,35 @@ resource "keycloak_openid_client" "web" {
 resource "keycloak_openid_audience_protocol_mapper" "api" {
   realm_id  = keycloak_realm.this.id
   client_id = keycloak_openid_client.web.id
+  name      = "audience-tower-api"
+
+  included_custom_audience = "tower-api"
+  add_to_access_token      = true
+  add_to_id_token          = false
+}
+
+# The web shell signs people in on the server and keeps the tokens there (ADR 0020).
+resource "keycloak_openid_client" "shell" {
+  realm_id  = keycloak_realm.this.id
+  client_id = "tower-shell"
+  name      = "Tower"
+
+  access_type                  = "CONFIDENTIAL"
+  client_secret                = var.shell_client_secret
+  standard_flow_enabled        = true
+  implicit_flow_enabled        = false
+  direct_access_grants_enabled = false
+  pkce_code_challenge_method   = "S256"
+
+  root_url                        = var.app_url
+  base_url                        = "/"
+  valid_redirect_uris             = ["${var.app_url}/auth/callback"]
+  valid_post_logout_redirect_uris = ["${var.app_url}/"]
+}
+
+resource "keycloak_openid_audience_protocol_mapper" "shell_api" {
+  realm_id  = keycloak_realm.this.id
+  client_id = keycloak_openid_client.shell.id
   name      = "audience-tower-api"
 
   included_custom_audience = "tower-api"

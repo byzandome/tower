@@ -31,4 +31,19 @@ The link works once and expires in %3$s days.</string>
     <string name="notification_reservation_ending_body">It ends at %1$s</string>
     <string name="notification_news_published_title">%1$s</string>
     <string name="notification_news_published_body">%1$s</string>
+    <string name="session_sign_in">Sign in</string>
+    <string name="session_sign_out">Sign out</string>
+    <string name="session_sign_in_failed">We could not sign you in. Try again.</string>
+    <string name="session_unavailable">Tower is not available right now. Try again in a few minutes.</string>
+    <string name="session_no_person">Your account has no access to Tower yet. Open the link of your invitation.</string>
+    <string name="home_greeting_signed_in">Hello, %1$s</string>
+    <string name="home_welcome">Welcome to Tower</string>
+    <string name="nav_admin">Administration</string>
+    <string name="nav_client_area">Back to Tower</string>
+    <string name="invitation_title">Accept your invitation</string>
+    <string name="invitation_sign_in_first">Sign in or create an account with the email that received the invitation.</string>
+    <string name="invitation_accept">Accept invitation</string>
+    <string name="invitation_accepted">Done. You can now use Tower.</string>
+    <string name="invitation_failed">This invitation cannot be used: it expired, was already accepted or was sent to another email.</string>
+    <string name="invitation_continue">Go to Tower</string>
 </resources>
