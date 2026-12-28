@@ -1,0 +1,286 @@
+/* Tower's sign-in pages over keycloak.v2: the markup stays Keycloak's, only the look changes.
+   Colors and sizes come from tokens.css, generated from packages/design-tokens. */
+@font-face {
+  font-family: "Figtree";
+  src: url("../fonts/figtree.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+:root {
+  --tower-font: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --pf-v5-global--FontFamily--text: var(--tower-font);
+  --pf-v5-global--FontFamily--heading: var(--tower-font);
+  --pf-v5-global--primary-color--100: var(--color-ink);
+  --pf-v5-global--primary-color--200: var(--color-ink);
+  --pf-v5-global--link--Color: var(--color-ink);
+  --pf-v5-global--link--Color--hover: var(--color-ink);
+  --pf-v5-global--danger-color--100: var(--color-brick);
+  --pf-v5-global--Color--100: var(--color-ink);
+}
+
+/* The wall: window light on plaster. */
+.login-pf,
+.login-pf body {
+  background: var(--color-wall);
+}
+
+.login-pf body {
+  min-height: 100vh;
+  color: var(--color-ink);
+  font-family: var(--tower-font);
+  background:
+    linear-gradient(
+      104deg,
+      transparent 56%,
+      #ffdfaa80 56.5% 63%,
+      transparent 63.5% 70%,
+      #ffdfaa66 70.5% 77%,
+      transparent 77.5%
+    ),
+    radial-gradient(90% 60% at 72% 0%, var(--color-wall-lit), transparent 70%),
+    linear-gradient(160deg, var(--color-haze), var(--color-wall) 48%, var(--color-sage) 120%);
+  background-attachment: fixed;
+}
+
+.pf-v5-c-login {
+  --pf-v5-c-login--PaddingTop: var(--size-space-6);
+  --pf-v5-c-login--PaddingBottom: var(--size-space-6);
+  justify-content: center;
+}
+
+.pf-v5-c-login__container {
+  width: 100%;
+  max-width: 26rem;
+  grid-template-columns: 100%;
+  padding-inline: var(--size-space-4);
+}
+
+/* Wordmark: the lit window beside the name. A placeholder until Tower has a logo. */
+#kc-header {
+  padding: 0;
+  margin-bottom: var(--size-space-5);
+}
+
+#kc-header-wrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--size-space-2);
+  padding: 0;
+  color: var(--color-ink) !important;
+  font-size: var(--size-text-l);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  text-align: left;
+}
+
+#kc-header-wrapper::before {
+  content: "";
+  width: 18px;
+  height: 26px;
+  border-radius: 5px 5px 2px 2px;
+  /* The window is drawn in the background so it needs no extra element. */
+  background:
+    linear-gradient(var(--color-lamp), var(--color-lamp)) 50% 35% / 8px 7px no-repeat,
+    var(--color-ink);
+}
+
+/* One floating glass surface. */
+.pf-v5-c-login__main {
+  margin: 0;
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur-m)) saturate(1.6);
+  backdrop-filter: blur(var(--glass-blur-m)) saturate(1.6);
+  border: 1px solid var(--glass-line);
+  border-top-color: var(--glass-edge);
+  border-radius: var(--size-radius-l);
+  box-shadow: 0 24px 56px -16px rgb(58 47 63 / 0.32);
+}
+
+.pf-v5-c-login__main-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--size-space-3);
+  border-top: 0;
+  padding: var(--size-space-6) var(--size-space-5) var(--size-space-3);
+}
+
+#kc-page-title {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: var(--size-text-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+/* The language choice sits above the title, small. */
+.pf-v5-c-login__main-header-utilities {
+  order: -1;
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control {
+  width: auto;
+  font-size: var(--size-text-s);
+}
+
+.pf-v5-c-login__main-body {
+  padding-inline: var(--size-space-5);
+  padding-bottom: var(--size-space-6);
+}
+
+.pf-v5-c-login__main-footer {
+  padding-inline: var(--size-space-5);
+}
+
+.pf-v5-c-login__main-footer-band {
+  background: none;
+  border: 0;
+  padding-inline: 0;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--size-text-s);
+  color: var(--color-ink-soft);
+}
+
+.pf-v5-c-login__main-footer-band:last-child {
+  padding-bottom: var(--size-space-5);
+}
+
+.pf-v5-c-login__main a {
+  color: var(--color-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Fields */
+.pf-v5-c-form__label-text {
+  font-size: var(--size-text-s);
+  font-weight: 600;
+}
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: #fffaf4cc;
+  --pf-v5-c-form-control--Color: var(--color-ink);
+  --pf-v5-c-form-control--before--BorderWidth: 0;
+  --pf-v5-c-form-control--after--BorderBottomWidth: 0;
+  border: 1px solid #3a2f3f2e;
+  border-radius: var(--size-radius-s);
+  overflow: hidden;
+}
+
+/* Keycloak puts the class on the wrapper and on the input: one border is enough. */
+input.pf-v5-c-form-control,
+.pf-v5-c-form-control > input {
+  border: 0;
+  background: transparent;
+  min-height: 2.875rem;
+  padding-inline: var(--size-space-3);
+  font-size: var(--size-text-m);
+}
+
+.pf-v5-c-button:focus-visible,
+.pf-v5-c-login__main a:focus-visible {
+  outline: 3px solid var(--color-lamp);
+  outline-offset: 1px;
+}
+
+.pf-v5-c-form-control > input:focus {
+  outline: 0;
+}
+
+/* A darker edge and a soft halo. The transparent outline still shows in forced-colors mode. */
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 3px rgb(58 47 63 / 0.14);
+  outline: 2px solid transparent;
+}
+
+.pf-v5-c-form-control.pf-m-error,
+.pf-v5-c-form-control:has(input[aria-invalid="true"]) {
+  border-color: var(--color-brick);
+}
+
+.pf-v5-c-form-control:has(input[aria-invalid="true"]):focus-within {
+  box-shadow: 0 0 0 3px rgb(176 70 58 / 0.18);
+}
+
+.pf-v5-c-input-group {
+  gap: var(--size-space-2);
+}
+
+.pf-v5-c-button.pf-m-control {
+  min-height: 2.875rem;
+  border-radius: var(--size-radius-s);
+  background: #fffaf4cc;
+  color: var(--color-ink-soft);
+}
+
+.pf-v5-c-button.pf-m-control::after {
+  border-radius: var(--size-radius-s);
+  border: 1px solid #3a2f3f2e;
+}
+
+.pf-v5-c-button.pf-m-primary,
+.pf-v5-c-button.pf-m-secondary {
+  border-radius: var(--size-radius-pill);
+  padding-block: var(--size-space-3);
+  font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  background: var(--color-ink);
+  color: #fff8f0;
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background: #4a3d50;
+}
+
+.pf-v5-c-alert {
+  --pf-v5-c-alert--BackgroundColor: #fffaf4cc;
+  border-radius: var(--size-radius-s);
+  overflow: hidden;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pf-v5-c-login__main {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #f7efe6;
+  }
+}
+
+/* An account gives access only through an Invitation, so say which email to use. */
+[data-page-id="login-register"] #kc-register-form::before {
+  color: var(--color-ink-soft);
+  font-size: var(--size-text-s);
+  content: "Use the email your invitation was sent to.";
+}
+
+html[lang="es"] [data-page-id="login-register"] #kc-register-form::before {
+  content: "Usa el correo en el que recibiste tu invitación.";
+}
+
+/* PatternFly draws its own borders, blue on focus, on these. */
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  border: 0 !important;
+}
+
+.subtitle {
+  font-size: var(--size-text-xs);
+  color: var(--color-ink-soft);
+}
+
+.pf-v5-c-button.pf-m-secondary::after {
+  border-radius: var(--size-radius-pill);
+  border-color: var(--color-ink);
+}

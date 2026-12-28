@@ -36,7 +36,10 @@ services:
       KC_HOSTNAME: http://localhost:8080
       KC_HEALTH_ENABLED: "true"
     ports: ["127.0.0.1:8080:8080"]
-    volumes: [keycloak-data:/opt/keycloak/data]
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      # The look of the sign-in pages; `start-dev` reads changes without a restart.
+      - ./infra/keycloak/themes:/opt/keycloak/themes:ro
     healthcheck:
       # The image has no curl.
       test:
