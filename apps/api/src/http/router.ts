@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Permission } from "../access/permissions.ts";
 import type { AccessTokens, Identity } from "../auth/access-tokens.ts";
 import type { Database } from "../db/client.ts";
+import { clientAddress } from "./client-address.ts";
 import type { RateLimiter } from "../rate-limit/rate-limiter.ts";
 import { BadRequestException, ForbiddenException, HttpException } from "./errors.ts";
 import { Logger } from "./logger.ts";
@@ -100,6 +101,7 @@ export interface RouterDeps {
   db: Database;
   limiter: RateLimiter;
   trustProxy: boolean;
+  clientAddressSecret?: string;
 }
 
 const logger = new Logger("Http");
@@ -128,11 +130,6 @@ async function readBody(request: Request): Promise<unknown> {
   } catch {
     throw new BadRequestException("Malformed JSON body");
   }
-}
-
-function clientAddress(request: Request, ip: string, trustProxy: boolean) {
-  if (!trustProxy) return ip;
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || ip;
 }
 
 /** Builds the `fetch` handler that serves the routes. */
@@ -211,7 +208,7 @@ export function createFetch(routes: Route[], deps: RouterDeps) {
         });
       }
       const { spec } = match.entry.route;
-      const ip = clientAddress(request, socketIp, deps.trustProxy);
+      const ip = clientAddress(request.headers, socketIp, deps);
 
       const identity = spec.anonymous ? undefined : await deps.tokens.identify(request);
       const session =

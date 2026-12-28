@@ -12,6 +12,8 @@ export interface Config {
   clientSecret: string;
   /** Believe `X-Forwarded-For`. Only behind a proxy that sets it, or clients can pick their address. */
   trustProxy: boolean;
+  /** Shared with the API: signs the address of the visitor, for a proxy between them. */
+  clientAddressSecret?: string;
 }
 
 export function loadConfig(source: Record<string, string | undefined>): Config {
@@ -24,6 +26,9 @@ export function loadConfig(source: Record<string, string | undefined>): Config {
     const url = new URL(required(name));
     return url.origin + url.pathname.replace(/\/$/, "");
   };
+  const clientAddressSecret = source.CLIENT_ADDRESS_SECRET || undefined;
+  if (clientAddressSecret && clientAddressSecret.length < 32)
+    throw new Error("CLIENT_ADDRESS_SECRET must be at least 32 characters");
   return {
     appUrl: new URL(required("APP_URL")),
     apiUrl: service("API_URL"),
@@ -34,5 +39,6 @@ export function loadConfig(source: Record<string, string | undefined>): Config {
     clientId: source.SHELL_CLIENT_ID ?? "tower-shell",
     clientSecret: required("SHELL_CLIENT_SECRET"),
     trustProxy: source.TRUST_PROXY === "true",
+    clientAddressSecret,
   };
 }
