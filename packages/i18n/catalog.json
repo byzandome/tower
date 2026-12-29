@@ -2067,5 +2067,44 @@
   "notice.publish": {
     "en": "Publish",
     "es": "Publicar"
-  }
+  },
+  "landing.title": {
+    "en": "Manage your building from one place",
+    "es": "Gestiona tu edificio desde un solo sitio"
+  },
+  "landing.lead": {
+    "en": "Tower is a building management platform: leases, expenses, supplies and common areas, for the people who use a building and the people who run it.",
+    "es": "Tower es una plataforma de gestión de edificios: alquileres, gastos, suministros y zonas comunes, para quienes usan un edificio y para quienes lo administran."
+  },
+  "landing.floors": { "en": "What you can do", "es": "Qué puedes hacer" },
+  "landing.reserve.title": { "en": "Reserve common areas", "es": "Reserva las zonas comunes" },
+  "landing.reserve.text": {
+    "en": "Pick a day and a free time. Your reservations stay in one list, where you can cancel them.",
+    "es": "Elige un día y una hora libre. Tus reservas quedan en una lista, desde la que puedes cancelarlas."
+  },
+  "landing.lease.title": { "en": "Your lease at hand", "es": "Tu alquiler a mano" },
+  "landing.lease.text": {
+    "en": "Tenants see their contract and add who lives with them. Owners lease out their own units.",
+    "es": "Quien alquila ve su contrato y añade a quienes conviven. Quien es propietario alquila sus inmuebles."
+  },
+  "landing.expenses.title": {
+    "en": "Expenses with their invoices",
+    "es": "Gastos con sus facturas"
+  },
+  "landing.expenses.text": {
+    "en": "Community fees, taxes, supplies and repairs, each with its file. Tenants see the ones passed on to them.",
+    "es": "Comunidad, impuestos, suministros y reparaciones, cada uno con su archivo. Quien alquila ve los que le repercuten."
+  },
+  "landing.meters.title": { "en": "Electricity and water", "es": "Luz y agua" },
+  "landing.meters.text": {
+    "en": "Upload your distributor’s file or type your readings, and estimate next month’s electricity bill. Only you see them.",
+    "es": "Sube el archivo de tu distribuidora o anota tus lecturas y estima la factura de luz del mes que viene. Solo tú las ves."
+  },
+  "landing.staff.title": { "en": "If you manage buildings", "es": "Si gestionas edificios" },
+  "landing.staff.text": {
+    "en": "Keep buildings, units, leases and expenses in tables you can filter and sort, and set the hours and closed days of every common area.",
+    "es": "Lleva edificios, inmuebles, contratos y gastos en tablas que puedes filtrar y ordenar, y fija el horario y los días de cierre de cada zona común."
+  },
+  "landing.enter.title": { "en": "Come in", "es": "Entra" },
+  "landing.source": { "en": "Source code of Tower", "es": "Código fuente de Tower" }
 }

@@ -3,7 +3,7 @@ import { formatEuros, formatWhen, type Lease, styles, type Unit, Window } from "
 import Link from "next/link";
 import type { Meter } from "../lib/meters.tsx";
 import { isAhead, type ReservableService, type Reservation } from "../lib/reservations.tsx";
-import { Welcome } from "./welcome.tsx";
+import { Landing } from "./landing.tsx";
 
 type Props = { searchParams: Promise<{ sign_in?: string }> };
 
@@ -13,7 +13,7 @@ export default async function Home({ searchParams }: Props) {
   const t = translator(locale);
   if (current.state === "unavailable") return <p>{t("session.unavailable")}</p>;
   if (current.state === "signed-out")
-    return <Welcome t={t} failed={(await searchParams).sign_in === "failed"} />;
+    return <Landing t={t} failed={(await searchParams).sign_in === "failed"} />;
   if (current.state === "no-person") return <p>{t("session.no_person")}</p>;
 
   const [leases, units, meters, reservations, services] = await Promise.all([
