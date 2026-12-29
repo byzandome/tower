@@ -22,6 +22,7 @@ resource "keycloak_realm" "this" {
   display_name = "Tower"
   # The theme must be installed in Keycloak first (docs/DEPLOY.md).
   login_theme = var.login_theme
+  email_theme = var.email_theme
 
   # Anyone can register: an account grants nothing until an Invitation is accepted.
   registration_allowed           = true

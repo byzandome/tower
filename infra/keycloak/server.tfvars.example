@@ -6,5 +6,6 @@ smtp_from     = "no-reply@example.com"
 smtp_username = "no-reply@example.com"
 # The password goes in TF_VAR_smtp_password.
 
-# Tower's look for the sign-in pages. Install themes/tower in Keycloak first (docs/DEPLOY.md).
+# Tower's look for the sign-in pages and account emails. Install themes/tower in Keycloak first (docs/DEPLOY.md).
 # login_theme = "tower"
+# email_theme = "tower"

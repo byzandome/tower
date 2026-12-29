@@ -7,3 +7,5 @@ Invitations, verification, password reset and magic links all send email. The AP
 - Changing provider means writing one adapter, not touching features.
 - Tests inject a recorder, so no test sends real mail.
 - Production needs a verified sending domain in Resend before invitations can reach anyone.
+- Emails are HTML built with React Email (`apps/api/src/mail/template.tsx`) plus a plain-text version. Colors and sizes come from `packages/design-tokens`, the words from `packages/i18n`.
+- Keycloak sends the verification and password reset emails. Its `tower` email theme takes the same layout, generated from the template by `bun run emails:generate`.
