@@ -104,6 +104,16 @@
         }
       }
     },
+    "/me/account-deletion": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/me/data": {
       "get": {
         "parameters": [],
@@ -119,6 +129,27 @@
         "parameters": [],
         "responses": {
           "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/me/data-subject-requests/{requestId}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
             "description": ""
           }
         }
@@ -529,6 +560,37 @@
         }
       }
     },
+    "/me/name": {
+      "put": {
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/me/news": {
       "get": {
         "parameters": [],
@@ -680,6 +742,16 @@
         }
       }
     },
+    "/me/privacy": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/me/requests": {
       "get": {
         "parameters": [],
@@ -705,6 +777,47 @@
         "parameters": [],
         "responses": {
           "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/me/security": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/me/security/sessions/{sessionId}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/me/security/sessions/end-others": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "204": {
             "description": ""
           }
         }
@@ -1582,11 +1695,12 @@
                       "export",
                       "correction",
                       "deletion",
-                      "objection"
+                      "objection",
+                      "restriction"
                     ]
                   },
                   "details": {
-                    "description": "Required for correction and objection.",
+                    "description": "Required for correction, objection and restriction.",
                     "type": "string",
                     "maxLength": 2000
                   }

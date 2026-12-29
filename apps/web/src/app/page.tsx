@@ -123,13 +123,6 @@ export default async function Home({ searchParams }: Props) {
           </section>
         )}
       </div>
-      <p className={styles.soft}>
-        <a href="/api/me/data" download>
-          {t("home.my_data")}
-        </a>
-        <br />
-        {t("home.my_data.explain")}
-      </p>
     </div>
   );
 }

@@ -38,7 +38,8 @@ export class Oidc {
       }));
   }
 
-  async begin() {
+  /** `action` is something Keycloak does to the account on the way, such as a new password. */
+  async begin(action?: string) {
     const configuration = await this.#configuration();
     const verifier = client.randomPKCECodeVerifier();
     const state = client.randomState();
@@ -50,6 +51,7 @@ export class Oidc {
       nonce,
       code_challenge: await client.calculatePKCECodeChallenge(verifier),
       code_challenge_method: "S256",
+      ...(action ? { kc_action: action } : {}),
     });
     return { url, verifier, state, nonce };
   }

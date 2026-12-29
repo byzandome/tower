@@ -132,6 +132,28 @@ describe("signing in", () => {
     );
   });
 
+  it("sends an account action to Keycloak and says how it went", async () => {
+    const first = await signIn();
+    const login = await shell.login(
+      new Request(`${APP}/auth/login?returnTo=%2Faccount&action=UPDATE_PASSWORD`),
+    );
+    const location = login.headers.get("location")!;
+    expect(new URL(location).searchParams.get("kc_action")).toBe("UPDATE_PASSWORD");
+    const back = await shell.callback(
+      new Request(`${APP}/auth/callback${issuer.approve(location)}&kc_action_status=success`, {
+        headers: { cookie: `${cookies(login)}; ${first.cookie}` },
+      }),
+    );
+    expect(back.headers.get("location")).toBe("/account?account_action=success");
+    // The session before the action is gone.
+    expect((await get(first.cookie)).headers.get("set-cookie")).toContain("Max-Age=0");
+  });
+
+  it("refuses an action it does not know", async () => {
+    const response = await shell.login(new Request(`${APP}/auth/login?action=delete_account`));
+    expect(response.status).toBe(400);
+  });
+
   it("refuses an answer that belongs to another sign-in", async () => {
     const [mine, theirs] = [await startLogin(), await startLogin()];
     const response = await shell.callback(

@@ -11,6 +11,13 @@ export function meRoutes(people: PeopleService): Route[] {
       path: "/me/organizations",
       handler: ({ session }) => people.organizations(session.user.id),
     }),
+    // The right to rectification of what Tower itself holds; the email is the one of the account.
+    route({
+      method: "PUT",
+      path: "/me/name",
+      body: strict({ name: z.string().trim().min(1).max(200) }),
+      handler: ({ body, session }) => people.setName(session.user.id, body.name),
+    }),
     // Apps call this when the person changes the language, and adopt `locale` of `GET /me` at sign-in.
     route({
       method: "PUT",

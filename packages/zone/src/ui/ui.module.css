@@ -236,7 +236,8 @@ a.row:hover strong {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   min-height: 44px;
   padding: var(--size-space-2) var(--size-space-3);
@@ -246,6 +247,10 @@ a.row:hover strong {
   color: var(--color-ink);
   font-size: var(--size-text-m);
   font-weight: 400;
+}
+
+.field textarea {
+  resize: vertical;
 }
 
 .party {

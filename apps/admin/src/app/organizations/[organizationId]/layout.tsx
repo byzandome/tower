@@ -17,6 +17,7 @@ export default async function OrganizationLayout({ params, children }: Props) {
     ["expenses.view", `${home}/expenses`, t("expenses.title")],
     ["catalog.view", `${home}/areas`, t("areas.title")],
     ["reservations.view", `${home}/reservations`, t("reservations.title")],
+    ["privacy.requests", `${home}/privacy-requests`, t("requests_queue.title")],
   ] as const;
   return (
     <div className={styles.frame}>
@@ -40,6 +41,7 @@ export default async function OrganizationLayout({ params, children }: Props) {
           {several && <a href="/admin">{t("nav.other_organization")}</a>}
           {/* Another zone: a plain link, because `Link` cannot cross (ADR 0020). */}
           <a href="/">{t("nav.client_area")}</a>
+          <a href="/account">{t("nav.account")}</a>
           <form method="post" action="/auth/logout">
             <button>{t("session.sign_out")}</button>
           </form>
