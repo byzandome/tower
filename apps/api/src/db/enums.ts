@@ -19,6 +19,7 @@ export const DATA_SUBJECT_REQUEST_TYPES = [
   "correction",
   "deletion",
   "objection",
+  "restriction",
 ] as const;
 export type DataSubjectRequestType = (typeof DATA_SUBJECT_REQUEST_TYPES)[number];
 

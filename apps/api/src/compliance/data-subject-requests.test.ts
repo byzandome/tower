@@ -196,6 +196,41 @@ it("refuses to erase an Account Owner or the last Administrator", async () => {
   expect(adminPersonId).toBeTruthy();
 });
 
+it("lets the Person withdraw a request nobody has resolved", async () => {
+  const member = await newMember("ivy@example.com");
+  const other = await newMember("jon@example.com");
+  const filed = (
+    await c.post(dsr(), { type: "restriction", details: "While we argue" }, member.accessToken)
+  ).json() as { id: string };
+  const url = `/me/data-subject-requests/${filed.id}`;
+  expect((await c.del(url, other.accessToken)).statusCode).toBe(404);
+  expect((await c.del(url, member.accessToken)).statusCode).toBe(204);
+  expect((await c.get("/me/data-subject-requests", member.accessToken)).json()).toEqual([]);
+});
+
+it("deletes an account by asking each Organization, once", async () => {
+  const member = await newMember("kim@example.com");
+  const ask = () => c.post("/me/account-deletion", {}, member.accessToken);
+  expect((await ask()).json()).toEqual({ erased: false });
+  expect((await ask()).json()).toEqual({ erased: false });
+  expect((await c.get("/me/privacy", member.accessToken)).json()).toMatchObject([
+    { name: "alpha", member: true, blockers: [], requests: [{ type: "deletion" }] },
+  ]);
+  // The last Administrator has to hand over first.
+  expect((await c.post("/me/account-deletion", {}, admin)).statusCode).toBe(409);
+});
+
+it("erases at once whoever belongs to no Organization", async () => {
+  const member = await newMember("lou@example.com");
+  await handle.db.orm.public.ClientAccountMembers.where({
+    personId: member.personId,
+  }).deleteAndCount();
+  const done = await c.post("/me/account-deletion", {}, member.accessToken);
+  expect(done.json()).toEqual({ erased: true });
+  expect(t.issuer.deleted).toContain(t.issuer.subjectOf("lou@example.com"));
+  expect((await c.get("/me", member.accessToken)).statusCode).toBe(403);
+});
+
 it("audits every step without personal data", async () => {
   const records = await handle.db.orm.public.AuditRecords.where({ organizationId: orgA.id }).all();
   const actions = records.map((r) => r.action);

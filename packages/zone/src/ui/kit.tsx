@@ -99,6 +99,9 @@ export function Header(props: {
           {props.other.label}
         </a>
       )}
+      <a className={styles.quiet} href="/account">
+        {props.t("nav.account")}
+      </a>
       <form method="post" action="/auth/logout">
         <button className={styles.quiet}>{props.t("session.sign_out")}</button>
       </form>

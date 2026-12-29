@@ -1316,14 +1316,6 @@
     "en": "€ per kW and day",
     "es": "€ por kW y día"
   },
-  "home.my_data": {
-    "en": "Download my data",
-    "es": "Descargar mis datos"
-  },
-  "home.my_data.explain": {
-    "en": "Your leases, expenses, meters, reservations, requests and account details, in one file only you can get.",
-    "es": "Tus contratos, gastos, contadores, reservas, pedidos y datos de tu cuenta, en un archivo que solo tú puedes obtener."
-  },
   "reservations.title": {
     "en": "Reservations",
     "es": "Reservas"
@@ -1743,5 +1735,337 @@
   "areas.capacity.spaces": {
     "en": "{count} spaces",
     "es": "{count} espacios"
+  },
+  "nav.account": {
+    "en": "Your account",
+    "es": "Tu cuenta"
+  },
+  "account.title": {
+    "en": "Your account",
+    "es": "Tu cuenta"
+  },
+  "account.profile": {
+    "en": "Your details",
+    "es": "Tus datos"
+  },
+  "account.name": {
+    "en": "Name",
+    "es": "Nombre"
+  },
+  "account.email.explain": {
+    "en": "You sign in with this email. To change it, ask for a correction below.",
+    "es": "Entras con este correo. Para cambiarlo, pide una rectificación más abajo."
+  },
+  "account.language": {
+    "en": "Language",
+    "es": "Idioma"
+  },
+  "account.language.en": {
+    "en": "English",
+    "es": "English"
+  },
+  "account.language.es": {
+    "en": "Español",
+    "es": "Español"
+  },
+  "account.action.success": {
+    "en": "Your sign-in details were updated.",
+    "es": "Tus datos de acceso se han actualizado."
+  },
+  "account.action.cancelled": {
+    "en": "Nothing was changed.",
+    "es": "No se ha cambiado nada."
+  },
+  "account.action.error": {
+    "en": "It could not be changed. Try again.",
+    "es": "No se ha podido cambiar. Inténtalo de nuevo."
+  },
+  "security.title": {
+    "en": "Security",
+    "es": "Seguridad"
+  },
+  "security.password": {
+    "en": "Password",
+    "es": "Contraseña"
+  },
+  "security.password.since": {
+    "en": "Set on {day}",
+    "es": "Establecida el {day}"
+  },
+  "security.password.change": {
+    "en": "Change password",
+    "es": "Cambiar contraseña"
+  },
+  "security.passkeys": {
+    "en": "Passkeys",
+    "es": "Passkeys"
+  },
+  "security.passkeys.explain": {
+    "en": "Sign in with your fingerprint, face or screen lock instead of typing a password.",
+    "es": "Entra con tu huella, tu cara o el bloqueo de pantalla sin escribir la contraseña."
+  },
+  "security.passkeys.none": {
+    "en": "You have no passkeys yet.",
+    "es": "Todavía no tienes passkeys."
+  },
+  "security.passkeys.add": {
+    "en": "Add a passkey",
+    "es": "Añadir passkey"
+  },
+  "security.factors": {
+    "en": "Two-step verification",
+    "es": "Verificación en dos pasos"
+  },
+  "security.factors.explain": {
+    "en": "Ask for a code from an authenticator app after your password.",
+    "es": "Pide un código de una app de autenticación después de tu contraseña."
+  },
+  "security.factors.add": {
+    "en": "Add an authenticator app",
+    "es": "Añadir app de autenticación"
+  },
+  "security.unnamed": {
+    "en": "Unnamed",
+    "es": "Sin nombre"
+  },
+  "security.added": {
+    "en": "Added on {day}",
+    "es": "Añadida el {day}"
+  },
+  "security.remove": {
+    "en": "Remove",
+    "es": "Quitar"
+  },
+  "security.sessions": {
+    "en": "Where you are signed in",
+    "es": "Dónde tienes la sesión abierta"
+  },
+  "security.sessions.current": {
+    "en": "This device",
+    "es": "Este dispositivo"
+  },
+  "security.sessions.other": {
+    "en": "Another session",
+    "es": "Otra sesión"
+  },
+  "security.sessions.seen": {
+    "en": "Last used on {when}. Address {address}",
+    "es": "Usada por última vez el {when}. Dirección {address}"
+  },
+  "security.sessions.end": {
+    "en": "Sign out",
+    "es": "Cerrar sesión"
+  },
+  "security.sessions.end_others": {
+    "en": "Sign out everywhere else",
+    "es": "Cerrar las demás sesiones"
+  },
+  "security.unavailable": {
+    "en": "Your security settings cannot be shown right now. Try again later.",
+    "es": "Ahora no se pueden mostrar tus ajustes de seguridad. Inténtalo más tarde."
+  },
+  "privacy.title": {
+    "en": "Privacy and your data",
+    "es": "Privacidad y tus datos"
+  },
+  "privacy.download.explain": {
+    "en": "A file with everything Tower holds about you, to read or take elsewhere.",
+    "es": "Un archivo con todo lo que Tower guarda sobre ti, para consultarlo o llevártelo."
+  },
+  "privacy.notice": {
+    "en": "Privacy notice, version {version}",
+    "es": "Aviso de privacidad, versión {version}"
+  },
+  "privacy.notice.none": {
+    "en": "No privacy notice has been published yet.",
+    "es": "Todavía no se ha publicado un aviso de privacidad."
+  },
+  "privacy.notice.accepted": {
+    "en": "Accepted on {day}",
+    "es": "Aceptado el {day}"
+  },
+  "privacy.notice.accept": {
+    "en": "Accept this notice",
+    "es": "Aceptar este aviso"
+  },
+  "privacy.requests": {
+    "en": "Your requests",
+    "es": "Tus solicitudes"
+  },
+  "privacy.requests.new": {
+    "en": "Make a request",
+    "es": "Hacer una solicitud"
+  },
+  "privacy.requests.type": {
+    "en": "What you ask for",
+    "es": "Qué pides"
+  },
+  "privacy.requests.details": {
+    "en": "Details",
+    "es": "Detalles"
+  },
+  "privacy.requests.details.hint": {
+    "en": "Needed for correction, restriction and objection.",
+    "es": "Necesario para rectificación, limitación y oposición."
+  },
+  "privacy.requests.submit": {
+    "en": "Send request",
+    "es": "Enviar solicitud"
+  },
+  "privacy.requests.conflict": {
+    "en": "That request can no longer be changed.",
+    "es": "Esa solicitud ya no se puede cambiar."
+  },
+  "privacy.requests.withdraw": {
+    "en": "Withdraw",
+    "es": "Retirar"
+  },
+  "privacy.requests.filed": {
+    "en": "Sent on {day}",
+    "es": "Enviada el {day}"
+  },
+  "privacy.requests.answer": {
+    "en": "Answer: {note}",
+    "es": "Respuesta: {note}"
+  },
+  "privacy.type.access": {
+    "en": "Access to my data",
+    "es": "Acceso a mis datos"
+  },
+  "privacy.type.export": {
+    "en": "A copy to take elsewhere",
+    "es": "Portabilidad de mis datos"
+  },
+  "privacy.type.correction": {
+    "en": "Correction",
+    "es": "Rectificación"
+  },
+  "privacy.type.deletion": {
+    "en": "Deletion",
+    "es": "Supresión"
+  },
+  "privacy.type.objection": {
+    "en": "Objection, or withdrawal of consent",
+    "es": "Oposición o retirada del consentimiento"
+  },
+  "privacy.type.restriction": {
+    "en": "Restriction of processing",
+    "es": "Limitación del tratamiento"
+  },
+  "privacy.status.pending": {
+    "en": "Pending",
+    "es": "Pendiente"
+  },
+  "privacy.status.completed": {
+    "en": "Completed",
+    "es": "Completada"
+  },
+  "privacy.status.rejected": {
+    "en": "Rejected",
+    "es": "Rechazada"
+  },
+  "privacy.authority": {
+    "en": "Requests are answered within one month. If you are not satisfied, you can complain to your data protection authority; in Spain, the AEPD (www.aepd.es).",
+    "es": "Las solicitudes se responden en el plazo de un mes. Si no estás conforme, puedes reclamar ante tu autoridad de protección de datos; en España, la AEPD (www.aepd.es)."
+  },
+  "deletion.title": {
+    "en": "Delete your account",
+    "es": "Eliminar tu cuenta"
+  },
+  "deletion.explain": {
+    "en": "Each organization you belong to receives a deletion request and answers it within one month. When the last one completes it, your account is deleted and your name and email are removed. Records that others depend on, or that the law requires, are kept without them. This cannot be undone.",
+    "es": "Cada organización a la que perteneces recibe una solicitud de supresión y la responde en el plazo de un mes. Cuando la última la completa, tu cuenta se elimina y se borran tu nombre y tu correo. Los registros de los que dependen otras personas, o que exige la ley, se conservan sin ellos. No se puede deshacer."
+  },
+  "deletion.blocked.owns_client_account": {
+    "en": "{organization}: you are the owner of a client account. Ask them to transfer it to someone else first.",
+    "es": "{organization}: eres titular de una cuenta de cliente. Pide antes que se la pasen a otra persona."
+  },
+  "deletion.blocked.last_administrator": {
+    "en": "{organization}: you are its only administrator. Name another one first.",
+    "es": "{organization}: eres su única persona administradora. Nombra antes a otra."
+  },
+  "deletion.pending": {
+    "en": "Your deletion was requested. You can withdraw it above while it is pending.",
+    "es": "Has pedido eliminar tu cuenta. Puedes retirar la solicitud arriba mientras esté pendiente."
+  },
+  "deletion.confirm": {
+    "en": "I understand it cannot be undone",
+    "es": "Entiendo que no se puede deshacer"
+  },
+  "deletion.submit": {
+    "en": "Delete my account",
+    "es": "Eliminar mi cuenta"
+  },
+  "deletion.sent": {
+    "en": "Your deletion was requested.",
+    "es": "Se ha pedido la eliminación de tu cuenta."
+  },
+  "requests_queue.title": {
+    "en": "Privacy requests",
+    "es": "Solicitudes de privacidad"
+  },
+  "requests_queue.none": {
+    "en": "No requests.",
+    "es": "No hay solicitudes."
+  },
+  "requests_queue.due": {
+    "en": "Answer by {day}",
+    "es": "Responder antes del {day}"
+  },
+  "requests_queue.data": {
+    "en": "Download their data",
+    "es": "Descargar sus datos"
+  },
+  "requests_queue.complete": {
+    "en": "Mark as completed",
+    "es": "Marcar como completada"
+  },
+  "requests_queue.complete.deletion": {
+    "en": "This removes the person from the organization and, if nothing else ties them to Tower, deletes their account. It cannot be undone.",
+    "es": "Esto quita a la persona de la organización y, si nada más la vincula a Tower, elimina su cuenta. No se puede deshacer."
+  },
+  "requests_queue.note": {
+    "en": "Note for the person",
+    "es": "Nota para la persona"
+  },
+  "requests_queue.reject": {
+    "en": "Reject",
+    "es": "Rechazar"
+  },
+  "requests_queue.conflict": {
+    "en": "It cannot be completed: it was already resolved, they own a client account, or they are the last administrator.",
+    "es": "No se puede completar: ya estaba resuelta, es titular de una cuenta de cliente o es la última persona administradora."
+  },
+  "privacy.download": {
+    "en": "Download my data",
+    "es": "Descargar mis datos"
+  },
+  "security.sessions.delay": {
+    "en": "A session you sign out may keep working for up to five minutes.",
+    "es": "Una sesión cerrada puede seguir funcionando hasta cinco minutos."
+  },
+  "notice.title": {
+    "en": "Privacy notice",
+    "es": "Aviso de privacidad"
+  },
+  "notice.current": {
+    "en": "Version {version} is in force.",
+    "es": "Está en vigor la versión {version}."
+  },
+  "notice.new": {
+    "en": "Publish a new version",
+    "es": "Publicar una versión nueva"
+  },
+  "notice.content": {
+    "en": "Full text",
+    "es": "Texto completo"
+  },
+  "notice.explain": {
+    "en": "Everyone in the organization is asked to accept each new version. Published versions cannot be changed.",
+    "es": "Se pide aceptar cada versión nueva a todas las personas de la organización. Las versiones publicadas no se pueden cambiar."
+  },
+  "notice.publish": {
+    "en": "Publish",
+    "es": "Publicar"
   }
 }

@@ -12,6 +12,7 @@ export interface TokenOptions {
   expiresIn?: number;
   /** Signs with a key the realm does not publish. */
   forged?: boolean;
+  sessionId?: string;
 }
 
 /** A stand-in for Tower's Keycloak realm: it publishes keys, signs access tokens and deletes accounts. */
@@ -22,6 +23,8 @@ export async function startIssuer() {
   const subjects = new Map<string, string>();
   const deleted: string[] = [];
   const state = { failDeletes: false };
+  const credentials = new Map<string, object[]>();
+  const sessions = new Map<string, { id: string; start: number; lastAccess: number }[]>();
 
   const server = Bun.serve({
     port: 0,
@@ -38,6 +41,21 @@ export async function startIssuer() {
         return known
           ? Response.json({ access_token: "admin-token" })
           : new Response(null, { status: 401 });
+      }
+      const authorized = request.headers.get("authorization") === "Bearer admin-token";
+      const read = /^\/admin\/realms\/tower\/users\/([^/]+)\/(credentials|sessions)$/.exec(
+        pathname,
+      );
+      if (read && authorized)
+        return Response.json((read[2] === "sessions" ? sessions : credentials).get(read[1]!) ?? []);
+      const session = /^\/admin\/realms\/tower\/sessions\/([^/]+)$/.exec(pathname)?.[1];
+      if (session && request.method === "DELETE" && authorized) {
+        for (const [subject, own] of sessions)
+          sessions.set(
+            subject,
+            own.filter((s) => s.id !== session),
+          );
+        return new Response(null, { status: 204 });
       }
       const user = /^\/admin\/realms\/tower\/users\/([^/]+)$/.exec(pathname)?.[1];
       if (user && request.method === "DELETE") {
@@ -66,12 +84,15 @@ export async function startIssuer() {
     admin,
     deleted,
     state,
+    credentials,
+    sessions,
     subjectOf,
     token: (options: TokenOptions) =>
       new SignJWT({
         email: options.email,
         email_verified: options.emailVerified ?? true,
         name: options.name ?? options.email.split("@")[0],
+        sid: options.sessionId,
       })
         .setProtectedHeader({ alg: "RS256", kid: "test" })
         .setSubject(options.subject ?? subjectOf(options.email))

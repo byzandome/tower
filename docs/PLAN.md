@@ -39,6 +39,7 @@ Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of
 7. **Content and notifications**: **News Posts**, email, push through a `PushProvider` port.
 8. **Reports**: dashboard (occupancy, charges) plus four reports with CSV export: reservations, charges, requests (food and valet), audit.
 9. **Data subject rights and retention**: **Data Subject Request** flows, retention purges.
+Each **Person** has an account page in `apps/web` for their sign-in and their data rights, and Staff answer requests and publish **Privacy Notices** in `apps/admin` (ADR 0027). Still open: telling Staff by email that a request arrived.
 10. **Clients**: `apps/shell` (sign-in, done), `apps/web` and `apps/admin` for all of the above (so far accepting an Invitation, residential leasing and **Reservations**); `apps/ios` (client features) once the API is stable.
 
 ### Residential leasing (Spain)

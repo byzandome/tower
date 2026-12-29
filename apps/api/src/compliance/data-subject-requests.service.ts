@@ -26,8 +26,10 @@ export class DataSubjectRequestsService {
     input: { type: DataSubjectRequestType; details?: string },
   ) {
     if (!(await this.isRelated(this.db, organizationId, personId))) throw new ForbiddenException();
-    if (["correction", "objection"].includes(input.type) && !input.details?.trim()) {
-      throw new BadRequestException("Say what should be corrected or what you object to");
+    if (["correction", "objection", "restriction"].includes(input.type) && !input.details?.trim()) {
+      throw new BadRequestException(
+        "Say what should be corrected, restricted or what you object to",
+      );
     }
     return this.db.transaction(async (tx) => {
       const created = await tx.orm.public.DataSubjectRequests.create({
@@ -56,8 +58,123 @@ export class DataSubjectRequestsService {
   list(organizationId: string, status?: DataSubjectRequestStatus) {
     return this.db.orm.public.DataSubjectRequests.where({ organizationId })
       .with((q) => status && q.where({ status }))
+      .include("person", (r) => r.select("name", "email"))
       .orderBy((r) => r.createdAt.desc())
       .all();
+  }
+
+  /** Takes back a request nobody has resolved yet. The Audit Records keep that it was filed. */
+  async withdraw(personId: string, requestId: string) {
+    await this.db.transaction(async (tx) => {
+      const request = await tx.orm.public.DataSubjectRequests.where({ id: requestId, personId })
+        .select("organizationId", "type", "status")
+        .first();
+      if (!request) throw new NotFoundException("Data subject request not found");
+      const gone = await tx.orm.public.DataSubjectRequests.where({
+        id: requestId,
+        status: "pending",
+      }).deleteAndCount();
+      if (gone === 0) throw new ConflictException("The request was already resolved");
+      await this.audit.record(tx, {
+        organizationId: request.organizationId,
+        actor: { kind: "person", personId },
+        action: "data_subject_request.withdrawn",
+        subject: { type: "data_subject_request", id: requestId },
+        metadata: { type: request.type },
+      });
+    });
+  }
+
+  /**
+   * Everything a Person needs to exercise their rights, per Organization they belong to: the
+   * notice in force, what would stop their deletion, and what they have asked for.
+   */
+  async overview(personId: string) {
+    const [related, filed] = await Promise.all([
+      this.relatedTo(this.db, personId),
+      this.mine(personId),
+    ]);
+    const ids = [...new Set([...related, ...filed.map((r) => r.organizationId)])];
+    const organizations = await this.db.orm.public.Organizations.where((r) => r.id.in(ids))
+      .select("id", "name")
+      .orderBy((r) => r.name.asc())
+      .all();
+    return Promise.all(
+      organizations.map(async ({ id, name }) => {
+        const notice = await this.db.orm.public.PrivacyNotices.where({ organizationId: id })
+          .orderBy((r) => r.version.desc())
+          .first();
+        const consent =
+          notice &&
+          (await this.db.orm.public.Consents.where({ privacyNoticeId: notice.id, personId })
+            .select("acceptedAt")
+            .first());
+        return {
+          id,
+          name,
+          member: related.includes(id),
+          notice: notice
+            ? {
+                version: notice.version,
+                content: notice.content,
+                acceptedAt: consent?.acceptedAt ?? null,
+              }
+            : null,
+          blockers: await this.blockers(this.db, id, personId),
+          requests: filed
+            .filter((r) => r.organizationId === id)
+            .map(({ id, type, status, details, resolutionNote, createdAt, resolvedAt }) => ({
+              id,
+              type,
+              status,
+              details,
+              resolutionNote,
+              createdAt,
+              resolvedAt,
+            })),
+        };
+      }),
+    );
+  }
+
+  /**
+   * "Delete my account". Each Organization the Person belongs to answers its own deletion request;
+   * whoever belongs to none has nobody to wait for and is erased at once.
+   */
+  async deleteAccount(personId: string) {
+    const related = await this.relatedTo(this.db, personId);
+    if (related.length === 0) {
+      await this.db.transaction(
+        async (tx) => {
+          const keycloakSub = await this.anonymise(tx, personId);
+          await this.audit.record(tx, {
+            organizationId: null,
+            actor: { kind: "person", personId },
+            action: "person.erased",
+            subject: { type: "person", id: personId },
+          });
+          if (keycloakSub) await this.accounts.delete(keycloakSub);
+        },
+        { timeout: 15_000 },
+      );
+      return { erased: true };
+    }
+    for (const organizationId of related) {
+      if ((await this.blockers(this.db, organizationId, personId)).length > 0)
+        throw new ConflictException("Something has to be handed over before the account can go");
+    }
+    const pending = await this.db.orm.public.DataSubjectRequests.where({
+      personId,
+      type: "deletion",
+      status: "pending",
+    })
+      .select("organizationId")
+      .all();
+    for (const organizationId of related) {
+      if (pending.some((r) => r.organizationId === organizationId)) continue;
+      await this.file(organizationId, personId, { type: "deletion" });
+    }
+    return { erased: false };
   }
 
   /**
@@ -362,56 +479,83 @@ export class DataSubjectRequestsService {
 
   /** Says whether the identity was anonymised, and which Keycloak account it leaves behind. */
   private async erase(tx: Executor, organizationId: string, personId: string) {
-    const owned = (
-      await tx.orm.public.ClientAccountMembers.where({
-        organizationId,
-        personId,
-        role: "owner",
-      }).aggregate((agg) => ({ total: agg.count() }))
-    ).total;
-    if (owned > 0) throw new ConflictException("Transfer ownership of their client accounts first");
-
-    const staff = await tx.orm.public.Memberships.where({ organizationId, personId })
-      .select("roleId")
-      .include("role", (r) => r.select("isBase"))
-      .first();
-    if (staff?.role!.isBase) {
-      const admins = (
-        await tx.orm.public.Memberships.where({ organizationId, roleId: staff.roleId }).aggregate(
-          (agg) => ({ total: agg.count() }),
-        )
-      ).total;
-      if (admins <= 1)
-        throw new ConflictException("The organization needs at least one administrator");
-    }
+    const [blocker] = await this.blockers(tx, organizationId, personId);
+    if (blocker === "owns_client_account")
+      throw new ConflictException("Transfer ownership of their client accounts first");
+    if (blocker === "last_administrator")
+      throw new ConflictException("The organization needs at least one administrator");
 
     await tx.orm.public.Memberships.where({ organizationId, personId }).deleteAndCount();
     await tx.orm.public.ClientAccountMembers.where({ organizationId, personId }).deleteAndCount();
     await tx.orm.public.Meters.where({ organizationId, personId }).deleteAndCount();
 
     // Still tied to another Organization: leave the identity alone.
-    const otherStaff = await tx.orm.public.Memberships.where({ personId }).select("id").first();
-    const otherMember = await tx.orm.public.ClientAccountMembers.where({ personId })
+    if ((await this.relatedTo(tx, personId)).length > 0)
+      return { anonymised: false, keycloakSub: null };
+    return { anonymised: true, keycloakSub: await this.anonymise(tx, personId) };
+  }
+
+  /** Why an Organization cannot let this Person go yet. */
+  private async blockers(executor: Executor, organizationId: string, personId: string) {
+    const blockers: ("owns_client_account" | "last_administrator")[] = [];
+    const owned = await executor.orm.public.ClientAccountMembers.where({
+      organizationId,
+      personId,
+      role: "owner",
+    })
       .select("id")
       .first();
-    if (otherStaff || otherMember) return { anonymised: false, keycloakSub: null };
+    if (owned) blockers.push("owns_client_account");
+    const staff = await executor.orm.public.Memberships.where({ organizationId, personId })
+      .select("roleId")
+      .include("role", (r) => r.select("isBase"))
+      .first();
+    if (staff?.role!.isBase) {
+      const { total } = await executor.orm.public.Memberships.where({
+        organizationId,
+        roleId: staff.roleId,
+      }).aggregate((agg) => ({ total: agg.count() }));
+      if (total <= 1) blockers.push("last_administrator");
+    }
+    return blockers;
+  }
 
+  /** The Organizations the Person is Staff or a Member of. */
+  private async relatedTo(executor: Executor, personId: string) {
+    const [staff, members] = await Promise.all([
+      executor.orm.public.Memberships.where({ personId }).select("organizationId").all(),
+      executor.orm.public.ClientAccountMembers.where({ personId }).select("organizationId").all(),
+    ]);
+    return [...new Set([...staff, ...members].map((r) => r.organizationId))];
+  }
+
+  /**
+   * Replaces the identity and deletes what only served the Person. Rows that others depend on, and
+   * the Consents that prove what was accepted, stay. Returns the Keycloak account left behind.
+   */
+  private async anonymise(tx: Executor, personId: string) {
     const person = await tx.orm.public.People.whereUnique({ id: personId }).firstOrThrow();
     const email = person.email;
+    const replacement = `anonymised-${personId}@anonymised.invalid`;
+    await tx.orm.public.Meters.where({ personId }).deleteAndCount();
+    await tx.orm.public.Notifications.where({ personId }).deleteAndCount();
+    await tx.orm.public.PushDevices.where({ personId }).deleteAndCount();
+    await tx.orm.public.NotificationPreferences.where({ personId }).deleteAndCount();
+    await tx.orm.public.Messages.where({ personId }).deleteAndCount();
     await tx.orm.public.Invitations.where({ email }).deleteAndCount();
     await tx.orm.public.AccessRequests.where({ email }).updateAndCount({
       name: "Anonymised",
-      email: `anonymised-${personId}@anonymised.invalid`,
+      email: replacement,
       message: null,
     });
     mustExist(
       await tx.orm.public.People.where({ id: personId }).updateFirst({
         name: "Anonymised",
-        email: `anonymised-${personId}@anonymised.invalid`,
+        email: replacement,
         keycloakSub: null,
       }),
     );
-    return { anonymised: true, keycloakSub: person.keycloakSub };
+    return person.keycloakSub;
   }
 
   private async isRelated(executor: Executor, organizationId: string, personId: string) {

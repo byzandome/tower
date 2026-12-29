@@ -423,7 +423,7 @@ it("issues short-lived access passes that reception validates once", async () =>
 
 it("refuses a pass for a cancelled reservation", async () => {
   const made = (
-    await reserve(ana.accessToken, roomId, at(14, "10:00"), at(14, "11:00"), fields)
+    await reserve(ana.accessToken, roomId, at(13, "14:00"), at(13, "15:00"), fields)
   ).json() as { id: string };
   await c.post(`${base()}/reservations/${made.id}/cancel`, {}, ana.accessToken);
   expect(

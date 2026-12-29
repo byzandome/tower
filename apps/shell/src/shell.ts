@@ -14,6 +14,9 @@ import { Oidc } from "./oidc.ts";
 import { Sessions } from "./sessions.ts";
 
 const LOGIN_SECONDS = 600;
+/** What a page may ask Keycloak to do to the account (ADR 0027); it confirms each with the Person. */
+const ACCOUNT_ACTIONS =
+  /^(UPDATE_PASSWORD|CONFIGURE_TOTP|webauthn-register-passwordless|delete_credential:[\w-]{1,64})$/;
 /** What the API may learn from the browser. Cookies and `Authorization` never pass. */
 const REQUEST_HEADERS = [
   "accept",
@@ -38,18 +41,21 @@ export class Shell {
     return this.#sessions.close();
   }
 
-  /** `GET /auth/login?returnTo=/path` */
+  /** `GET /auth/login?returnTo=/path`, with `action` to also change something of the account. */
   async login(request: Request) {
-    const returnTo = safeReturnTo(this.config, new URL(request.url).searchParams.get("returnTo"));
+    const { searchParams } = new URL(request.url);
+    const returnTo = safeReturnTo(this.config, searchParams.get("returnTo"));
+    const action = searchParams.get("action") ?? undefined;
+    if (action && !ACCOUNT_ACTIONS.test(action)) return failure(400, "Unknown action");
     let started;
     try {
-      started = await this.#oidc.begin();
+      started = await this.#oidc.begin(action);
     } catch (error) {
       console.error(`Keycloak not available: ${String(error)}`);
       return failure(503, "Sign-in is not available. Try again later.");
     }
     const { url, ...login } = started;
-    const value = Buffer.from(JSON.stringify({ ...login, returnTo })).toString("base64url");
+    const value = Buffer.from(JSON.stringify({ ...login, returnTo, action })).toString("base64url");
     return redirect(url, [setCookie(this.config, "login", value, LOGIN_SECONDS)]);
   }
 
@@ -70,10 +76,16 @@ export class Shell {
     }
     // Always a new id, so nobody can plant one before the sign-in.
     const id = await this.#sessions.create(grant);
-    return redirect(safeReturnTo(this.config, login.returnTo), [
-      setCookie(this.config, "session", id),
-      forget,
-    ]);
+    let returnTo = safeReturnTo(this.config, login.returnTo);
+    if (login.action) {
+      // Coming back from an action replaces the session; Keycloak's is still the same one.
+      const previous = readCookie(request, cookieName(this.config, "session"));
+      if (previous) await this.#sessions.end(previous).catch(() => {});
+      const back = new URL(returnTo, this.config.appUrl);
+      back.searchParams.set("account_action", searchParams.get("kc_action_status") ?? "error");
+      returnTo = back.pathname + back.search + back.hash;
+    }
+    return redirect(returnTo, [setCookie(this.config, "session", id), forget]);
   }
 
   /** `POST /auth/logout`, from a form. Ends the session here and in Keycloak. */
@@ -143,6 +155,7 @@ export class Shell {
         state: string;
         nonce: string;
         returnTo: string;
+        action?: string;
       };
     } catch {
       return undefined;
