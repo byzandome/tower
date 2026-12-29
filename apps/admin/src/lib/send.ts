@@ -1,5 +1,5 @@
 import type { MessageKey } from "@tower/zone/translate";
-import { formMessages, type T } from "@tower/zone/ui";
+import { formMessages, signInAgain, type T } from "@tower/zone/ui";
 
 /** Sends a change to the API through the shell. Gives what went wrong, in words, or nothing. */
 export async function send(
@@ -15,6 +15,7 @@ export async function send(
     body: JSON.stringify(body),
   }).catch(() => undefined);
   if (response?.ok) return undefined;
+  if (response?.status === 401) signInAgain();
   const messages = formMessages(t, conflict);
   const byStatus: Record<number, string> = {
     400: messages.invalid,

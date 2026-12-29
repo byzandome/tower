@@ -10,6 +10,7 @@ import {
   formatWhen,
   Select,
   styles,
+  signInAgain,
 } from "@tower/zone/ui";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -87,6 +88,7 @@ export function ReserveForm(props: {
       router.push(`/reservations?done=${id}`);
       return;
     }
+    if (response?.status === 401) signInAgain();
     const byStatus: Record<number, string> = {
       400: t("reserve.invalid"),
       401: t("session.expired"),
