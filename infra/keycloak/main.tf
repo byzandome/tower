@@ -45,7 +45,7 @@ resource "keycloak_realm" "this" {
   web_authn_passwordless_policy {
     relying_party_entity_name     = "Tower"
     signature_algorithms          = ["ES256", "RS256"]
-    require_resident_key          = "Yes"
+    discoverable_credential       = "required"
     user_verification_requirement = "required"
     passwordless_passkeys_enabled = true
   }
