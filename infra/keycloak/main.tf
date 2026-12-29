@@ -40,6 +40,16 @@ resource "keycloak_realm" "this" {
   revoke_refresh_token    = true
   refresh_token_max_reuse = 0
 
+  # Passkeys (ADR 0027): offered on the sign-in form itself, and added from the account page. An
+  # empty relying party id means the host people open Keycloak on.
+  web_authn_passwordless_policy {
+    relying_party_entity_name     = "Tower"
+    signature_algorithms          = ["ES256", "RS256"]
+    require_resident_key          = "Yes"
+    user_verification_requirement = "required"
+    passwordless_passkeys_enabled = true
+  }
+
   internationalization {
     supported_locales = ["en", "es"]
     default_locale    = var.default_locale
