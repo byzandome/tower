@@ -8273,6 +8273,246 @@
           }
         }
       }
+    },
+    "landing.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage your building from one place"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestiona tu edificio desde un solo sitio"
+          }
+        }
+      }
+    },
+    "landing.lead": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tower is a building management platform: leases, expenses, supplies and common areas, for the people who use a building and the people who run it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tower es una plataforma de gestión de edificios: alquileres, gastos, suministros y zonas comunes, para quienes usan un edificio y para quienes lo administran."
+          }
+        }
+      }
+    },
+    "landing.floors": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you can do"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué puedes hacer"
+          }
+        }
+      }
+    },
+    "landing.reserve.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reserve common areas"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reserva las zonas comunes"
+          }
+        }
+      }
+    },
+    "landing.reserve.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a day and a free time. Your reservations stay in one list, where you can cancel them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un día y una hora libre. Tus reservas quedan en una lista, desde la que puedes cancelarlas."
+          }
+        }
+      }
+    },
+    "landing.lease.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your lease at hand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu alquiler a mano"
+          }
+        }
+      }
+    },
+    "landing.lease.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenants see their contract and add who lives with them. Owners lease out their own units."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quien alquila ve su contrato y añade a quienes conviven. Quien es propietario alquila sus inmuebles."
+          }
+        }
+      }
+    },
+    "landing.expenses.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expenses with their invoices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gastos con sus facturas"
+          }
+        }
+      }
+    },
+    "landing.expenses.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Community fees, taxes, supplies and repairs, each with its file. Tenants see the ones passed on to them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comunidad, impuestos, suministros y reparaciones, cada uno con su archivo. Quien alquila ve los que le repercuten."
+          }
+        }
+      }
+    },
+    "landing.meters.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Electricity and water"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luz y agua"
+          }
+        }
+      }
+    },
+    "landing.meters.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload your distributor’s file or type your readings, and estimate next month’s electricity bill. Only you see them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sube el archivo de tu distribuidora o anota tus lecturas y estima la factura de luz del mes que viene. Solo tú las ves."
+          }
+        }
+      }
+    },
+    "landing.staff.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you manage buildings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si gestionas edificios"
+          }
+        }
+      }
+    },
+    "landing.staff.text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep buildings, units, leases and expenses in tables you can filter and sort, and set the hours and closed days of every common area."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lleva edificios, inmuebles, contratos y gastos en tablas que puedes filtrar y ordenar, y fija el horario y los días de cierre de cada zona común."
+          }
+        }
+      }
+    },
+    "landing.enter.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra"
+          }
+        }
+      }
+    },
+    "landing.source": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source code of Tower"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código fuente de Tower"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

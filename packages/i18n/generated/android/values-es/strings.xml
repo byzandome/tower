@@ -518,4 +518,19 @@
     <string name="notice_content">Texto completo</string>
     <string name="notice_explain">Se pide aceptar cada versión nueva a todas las personas de la organización. Las versiones publicadas no se pueden cambiar.</string>
     <string name="notice_publish">Publicar</string>
+    <string name="landing_title">Gestiona tu edificio desde un solo sitio</string>
+    <string name="landing_lead">Tower es una plataforma de gestión de edificios: alquileres, gastos, suministros y zonas comunes, para quienes usan un edificio y para quienes lo administran.</string>
+    <string name="landing_floors">Qué puedes hacer</string>
+    <string name="landing_reserve_title">Reserva las zonas comunes</string>
+    <string name="landing_reserve_text">Elige un día y una hora libre. Tus reservas quedan en una lista, desde la que puedes cancelarlas.</string>
+    <string name="landing_lease_title">Tu alquiler a mano</string>
+    <string name="landing_lease_text">Quien alquila ve su contrato y añade a quienes conviven. Quien es propietario alquila sus inmuebles.</string>
+    <string name="landing_expenses_title">Gastos con sus facturas</string>
+    <string name="landing_expenses_text">Comunidad, impuestos, suministros y reparaciones, cada uno con su archivo. Quien alquila ve los que le repercuten.</string>
+    <string name="landing_meters_title">Luz y agua</string>
+    <string name="landing_meters_text">Sube el archivo de tu distribuidora o anota tus lecturas y estima la factura de luz del mes que viene. Solo tú las ves.</string>
+    <string name="landing_staff_title">Si gestionas edificios</string>
+    <string name="landing_staff_text">Lleva edificios, inmuebles, contratos y gastos en tablas que puedes filtrar y ordenar, y fija el horario y los días de cierre de cada zona común.</string>
+    <string name="landing_enter_title">Entra</string>
+    <string name="landing_source">Código fuente de Tower</string>
 </resources>

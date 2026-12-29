@@ -515,5 +515,20 @@
   "notice.new": "Publicar una versión nueva",
   "notice.content": "Texto completo",
   "notice.explain": "Se pide aceptar cada versión nueva a todas las personas de la organización. Las versiones publicadas no se pueden cambiar.",
-  "notice.publish": "Publicar"
+  "notice.publish": "Publicar",
+  "landing.title": "Gestiona tu edificio desde un solo sitio",
+  "landing.lead": "Tower es una plataforma de gestión de edificios: alquileres, gastos, suministros y zonas comunes, para quienes usan un edificio y para quienes lo administran.",
+  "landing.floors": "Qué puedes hacer",
+  "landing.reserve.title": "Reserva las zonas comunes",
+  "landing.reserve.text": "Elige un día y una hora libre. Tus reservas quedan en una lista, desde la que puedes cancelarlas.",
+  "landing.lease.title": "Tu alquiler a mano",
+  "landing.lease.text": "Quien alquila ve su contrato y añade a quienes conviven. Quien es propietario alquila sus inmuebles.",
+  "landing.expenses.title": "Gastos con sus facturas",
+  "landing.expenses.text": "Comunidad, impuestos, suministros y reparaciones, cada uno con su archivo. Quien alquila ve los que le repercuten.",
+  "landing.meters.title": "Luz y agua",
+  "landing.meters.text": "Sube el archivo de tu distribuidora o anota tus lecturas y estima la factura de luz del mes que viene. Solo tú las ves.",
+  "landing.staff.title": "Si gestionas edificios",
+  "landing.staff.text": "Lleva edificios, inmuebles, contratos y gastos en tablas que puedes filtrar y ordenar, y fija el horario y los días de cierre de cada zona común.",
+  "landing.enter.title": "Entra",
+  "landing.source": "Código fuente de Tower"
 }
