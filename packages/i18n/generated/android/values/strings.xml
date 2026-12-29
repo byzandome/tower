@@ -518,4 +518,19 @@
     <string name="notice_content">Full text</string>
     <string name="notice_explain">Everyone in the organization is asked to accept each new version. Published versions cannot be changed.</string>
     <string name="notice_publish">Publish</string>
+    <string name="landing_title">Manage your building from one place</string>
+    <string name="landing_lead">Tower is a building management platform: leases, expenses, supplies and common areas, for the people who use a building and the people who run it.</string>
+    <string name="landing_floors">What you can do</string>
+    <string name="landing_reserve_title">Reserve common areas</string>
+    <string name="landing_reserve_text">Pick a day and a free time. Your reservations stay in one list, where you can cancel them.</string>
+    <string name="landing_lease_title">Your lease at hand</string>
+    <string name="landing_lease_text">Tenants see their contract and add who lives with them. Owners lease out their own units.</string>
+    <string name="landing_expenses_title">Expenses with their invoices</string>
+    <string name="landing_expenses_text">Community fees, taxes, supplies and repairs, each with its file. Tenants see the ones passed on to them.</string>
+    <string name="landing_meters_title">Electricity and water</string>
+    <string name="landing_meters_text">Upload your distributor’s file or type your readings, and estimate next month’s electricity bill. Only you see them.</string>
+    <string name="landing_staff_title">If you manage buildings</string>
+    <string name="landing_staff_text">Keep buildings, units, leases and expenses in tables you can filter and sort, and set the hours and closed days of every common area.</string>
+    <string name="landing_enter_title">Come in</string>
+    <string name="landing_source">Source code of Tower</string>
 </resources>

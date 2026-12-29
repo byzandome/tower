@@ -515,5 +515,20 @@
   "notice.new": "Publish a new version",
   "notice.content": "Full text",
   "notice.explain": "Everyone in the organization is asked to accept each new version. Published versions cannot be changed.",
-  "notice.publish": "Publish"
+  "notice.publish": "Publish",
+  "landing.title": "Manage your building from one place",
+  "landing.lead": "Tower is a building management platform: leases, expenses, supplies and common areas, for the people who use a building and the people who run it.",
+  "landing.floors": "What you can do",
+  "landing.reserve.title": "Reserve common areas",
+  "landing.reserve.text": "Pick a day and a free time. Your reservations stay in one list, where you can cancel them.",
+  "landing.lease.title": "Your lease at hand",
+  "landing.lease.text": "Tenants see their contract and add who lives with them. Owners lease out their own units.",
+  "landing.expenses.title": "Expenses with their invoices",
+  "landing.expenses.text": "Community fees, taxes, supplies and repairs, each with its file. Tenants see the ones passed on to them.",
+  "landing.meters.title": "Electricity and water",
+  "landing.meters.text": "Upload your distributor’s file or type your readings, and estimate next month’s electricity bill. Only you see them.",
+  "landing.staff.title": "If you manage buildings",
+  "landing.staff.text": "Keep buildings, units, leases and expenses in tables you can filter and sort, and set the hours and closed days of every common area.",
+  "landing.enter.title": "Come in",
+  "landing.source": "Source code of Tower"
 }
