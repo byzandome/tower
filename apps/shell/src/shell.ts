@@ -14,6 +14,8 @@ import { Oidc } from "./oidc.ts";
 import { Sessions } from "./sessions.ts";
 
 const LOGIN_SECONDS = 600;
+/** The longest a browser keeps a cookie. The session itself ends when Keycloak says (ADR 0020). */
+const SESSION_COOKIE_SECONDS = 400 * 24 * 60 * 60;
 /** What a page may ask Keycloak to do to the account (ADR 0027); it confirms each with the Person. */
 const ACCOUNT_ACTIONS =
   /^(UPDATE_PASSWORD|CONFIGURE_TOTP|webauthn-register-passwordless|delete_credential:[\w-]{1,64})$/;
@@ -85,7 +87,10 @@ export class Shell {
       back.searchParams.set("account_action", searchParams.get("kc_action_status") ?? "error");
       returnTo = back.pathname + back.search + back.hash;
     }
-    return redirect(returnTo, [setCookie(this.config, "session", id), forget]);
+    return redirect(returnTo, [
+      setCookie(this.config, "session", id, SESSION_COOKIE_SECONDS),
+      forget,
+    ]);
   }
 
   /** `POST /auth/logout`, from a form. Ends the session here and in Keycloak. */

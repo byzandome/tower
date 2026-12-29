@@ -14,18 +14,17 @@ export function cookieName(config: Config, name: "session" | "login") {
 }
 
 /**
- * Without `maxAge` the browser drops it when it closes. `Lax` lets the cookie travel on the way
- * back from Keycloak, and never on a request another site makes by itself.
+ * `maxAge` keeps it when the browser closes. `Lax` lets the cookie travel on the way back from
+ * Keycloak, and never on a request another site makes by itself.
  */
 export function setCookie(
   config: Config,
   name: "session" | "login",
   value: string,
-  maxAge?: number,
+  maxAge: number,
 ) {
   const secure = config.appUrl.protocol === "https:" ? "; Secure" : "";
-  const age = maxAge === undefined ? "" : `; Max-Age=${maxAge}`;
-  return `${cookieName(config, name)}=${value}; Path=/; HttpOnly; SameSite=Lax${secure}${age}`;
+  return `${cookieName(config, name)}=${value}; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=${maxAge}`;
 }
 
 /** Cookies are sent by the browser on its own, so anything that changes data must come from our pages. */

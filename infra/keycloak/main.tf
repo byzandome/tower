@@ -37,6 +37,11 @@ resource "keycloak_realm" "this" {
   ssl_required    = "external"
   password_policy = "length(12) and notUsername"
 
+  # People stay signed in while they come back: every renewal starts the idle time again, up to the
+  # maximum. Keycloak's own defaults are 30 minutes and 10 hours.
+  sso_session_idle_timeout = var.session_idle_timeout
+  sso_session_max_lifespan = var.session_max_lifespan
+
   # Each refresh token works once, so a stolen one is detected.
   revoke_refresh_token    = true
   refresh_token_max_reuse = 0

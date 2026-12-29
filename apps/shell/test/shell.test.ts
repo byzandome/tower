@@ -128,7 +128,7 @@ describe("signing in", () => {
     expect(response.headers.get("location")).toBe("/bookings?day=1");
     const session = response.headers.getSetCookie().find((c) => c.includes("tower_session"))!;
     expect(session).toMatch(
-      /^__Host-tower_session=[\w-]{43}; Path=\/; HttpOnly; SameSite=Lax; Secure$/,
+      /^__Host-tower_session=[\w-]{43}; Path=\/; HttpOnly; SameSite=Lax; Secure; Max-Age=34560000$/,
     );
   });
 

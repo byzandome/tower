@@ -17,6 +17,7 @@ The web is two Next.js apps, `apps/web` (clients) and `apps/admin` (administrato
 - **The shell has no pages and no business rules.** Permissions stay in the API. The proxy does not hide the API either: whatever a page can ask, anyone signed in can ask.
 - **Zones never see a token.** In the browser they call `/api/...`; on their server they call the shell with the visitor's cookie (`packages/zone`).
 - **Sessions live in PostgreSQL**, in the schema `shell`, which the shell creates by itself. The table has the hash of the id, and the tokens encrypted with a key derived from the id, so a copy of the database opens no session. Losing the table only signs people out.
+- **People stay signed in.** The cookie outlives the browser, and the realm decides when a session ends: after 14 days without use, or 30 days in all. Both are variables of `infra/keycloak`. A shorter session is safer on a shared computer, where signing out is the only protection until then.
 - **Renewing is serialised.** A refresh token works once and a page makes several requests at a time, so a row lock lets one request renew while the others wait, also between instances.
 - **Changes must come from our own pages.** Cookies are `SameSite=Lax`, and anything but `GET` and `HEAD` needs an `Origin` equal to `APP_URL`.
 - **The shell names its visitor to the API** in `x-tower-client`, signed with `CLIENT_ADDRESS_SECRET`, because a proxy between them may write `X-Forwarded-For` again and the limits per address need the real one.
