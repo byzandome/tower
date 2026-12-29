@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.8.0](https://github.com/byzandome/tower/compare/api-v0.7.1...api-v0.8.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* replace credits with euros and add residential leasing ([#78](https://github.com/byzandome/tower/issues/78))
+
+### Features
+
+* add the screens to reserve and manage common areas ([#83](https://github.com/byzandome/tower/issues/83)) ([dfa3fb7](https://github.com/byzandome/tower/commit/dfa3fb7a62a3188cd2a871fcad218ffaaf6c0afc))
+* **api:** send HTML emails in Tower's design ([#85](https://github.com/byzandome/tower/issues/85)) ([d22a756](https://github.com/byzandome/tower/commit/d22a756228f66a7b0d34ce417425a442abb916c3))
+* replace credits with euros and add residential leasing ([#78](https://github.com/byzandome/tower/issues/78)) ([df093c8](https://github.com/byzandome/tower/commit/df093c8319c9c13ae89e36763fcc8329b4870f03))
+* **web:** add the account page with security and data rights ([#84](https://github.com/byzandome/tower/issues/84)) ([741726d](https://github.com/byzandome/tower/commit/741726dabda3b72db1cd1d195a788e99a95573dd))
+
 ## [0.7.1](https://github.com/byzandome/tower/compare/api-v0.7.0...api-v0.7.1) (2026-12-28)
 
 
