@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
+import { signInAgain } from "../sign-in.ts";
 import { FILE_FIELD, FILE_TYPES } from "./file-field.ts";
 import styles from "./ui.module.css";
 
@@ -64,6 +65,7 @@ export function ApiForm(props: {
       headers: { "content-type": file.type },
       body: file,
     }).catch(() => undefined);
+    if (response?.status === 401) signInAgain();
     return Boolean(response?.ok);
   }
 
@@ -90,6 +92,7 @@ export function ApiForm(props: {
       router.refresh();
       return;
     }
+    if (response?.status === 401) signInAgain();
     const byStatus: Record<number, string> = {
       400: messages.invalid,
       401: messages.expired,

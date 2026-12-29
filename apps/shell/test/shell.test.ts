@@ -132,6 +132,14 @@ describe("signing in", () => {
     );
   });
 
+  it("also signs in under the admin zone, where its redirects end up", async () => {
+    const response = await fetch(new URL("/admin/auth/login?returnTo=%2Fadmin", server.url), {
+      redirect: "manual",
+    });
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toContain("code_challenge=");
+  });
+
   it("sends an account action to Keycloak and says how it went", async () => {
     const first = await signIn();
     const login = await shell.login(

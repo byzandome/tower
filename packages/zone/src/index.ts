@@ -1,8 +1,10 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { signInPath } from "./sign-in.ts";
 import type { Locale } from "./translate.ts";
 
+export { signInPath };
 export { type Locale, type MessageKey, translator } from "./translate.ts";
 
 export interface Person {
@@ -67,6 +69,3 @@ export async function localeOf(current: Session): Promise<Locale> {
   const wanted = (await headers()).get("accept-language") ?? "";
   return /\b(en|es)\b/i.exec(wanted)?.[1]?.toLowerCase() === "es" ? "es" : "en";
 }
-
-export const signInPath = (returnTo: string) =>
-  `/auth/login?returnTo=${encodeURIComponent(returnTo)}`;

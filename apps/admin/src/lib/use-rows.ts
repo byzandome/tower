@@ -1,3 +1,4 @@
+import { signInAgain } from "@tower/zone/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Found } from "./table.tsx";
 
@@ -14,6 +15,7 @@ interface More<Row> {
 async function fetchRows<Row>(source: string, offset: number, limit: number) {
   const join = source.includes("?") ? "&" : "?";
   const response = await fetch(`/api${source}${join}offset=${offset}&limit=${limit}`);
+  if (response.status === 401) signInAgain();
   if (!response.ok) throw new Error(`The API answered ${response.status}`);
   return ((await response.json()) as Found<Row>).rows;
 }

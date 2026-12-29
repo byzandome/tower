@@ -2,7 +2,7 @@
 
 import type { Locale } from "@tower/zone";
 import { translator } from "@tower/zone/translate";
-import { Field, formatDay, styles } from "@tower/zone/ui";
+import { Field, formatDay, styles, signInAgain } from "@tower/zone/ui";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
@@ -39,6 +39,7 @@ export function HoursForm({ locale, meterId }: { locale: Locale; meterId: string
       router.refresh();
       return;
     }
+    if (response?.status === 401) signInAgain();
     const byStatus: Record<number, string> = {
       400: t("meter.hours.invalid"),
       401: t("session.expired"),

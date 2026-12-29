@@ -1,7 +1,7 @@
 "use client";
 
 import { type Locale, translator } from "@tower/zone/translate";
-import { styles } from "@tower/zone/ui";
+import { signInAgain, styles } from "@tower/zone/ui";
 import { useState } from "react";
 
 type Step = "ready" | "sending" | "accepted" | "failed" | "unavailable";
@@ -19,6 +19,7 @@ export function AcceptInvitation({ token, locale }: { token: string; locale: Loc
       body: JSON.stringify({ token }),
     }).catch(() => undefined);
     if (response?.ok) return setStep("accepted");
+    if (response?.status === 401) signInAgain();
     setStep(!response || response.status >= 500 ? "unavailable" : "failed");
   }
 

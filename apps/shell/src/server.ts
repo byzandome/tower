@@ -18,7 +18,9 @@ export function serve(config: Config, options: { port: number; development?: boo
       return shell.api(request, address);
     }
     const route = `${request.method} ${pathname}`;
-    if (route === "GET /auth/login") return shell.login(request);
+    // Next puts the admin zone's `basePath` in front of its `redirect()` to the sign-in.
+    if (route === "GET /auth/login" || route === "GET /admin/auth/login")
+      return shell.login(request);
     if (route === "GET /auth/callback") return shell.callback(request);
     if (route === "POST /auth/logout") return shell.logout(request);
     if (route === "GET /auth/health") return Response.json({ status: "ok" });
