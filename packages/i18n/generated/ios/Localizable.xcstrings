@@ -178,18 +178,66 @@
         }
       }
     },
-    "mail.invitation.organization.body": {
+    "mail.invitation.organization.title": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join %1$@ as %2$@: %3$@\n\nThe link works once and expires in %4$@ days."
+            "value": "You are invited to %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Únete a %1$@ como %2$@: %3$@\n\nEl enlace funciona una sola vez y caduca en %4$@ días."
+            "value": "Te han invitado a %1$@"
+          }
+        }
+      }
+    },
+    "mail.invitation.organization.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join %1$@ on Tower as %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Únete a %1$@ en Tower como %2$@."
+          }
+        }
+      }
+    },
+    "mail.invitation.organization.action": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept invitation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar invitación"
+          }
+        }
+      }
+    },
+    "mail.invitation.organization.note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link works once and expires in %1$@ days."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El enlace funciona una sola vez y caduca en %1$@ días."
           }
         }
       }
@@ -210,18 +258,98 @@
         }
       }
     },
-    "mail.invitation.client_account.body": {
+    "mail.invitation.client_account.title": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join %1$@: %2$@\n\nThe link works once and expires in %3$@ days."
+            "value": "You are invited to %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Únete a %1$@: %2$@\n\nEl enlace funciona una sola vez y caduca en %3$@ días."
+            "value": "Te han invitado a %1$@"
+          }
+        }
+      }
+    },
+    "mail.invitation.client_account.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join %1$@ on Tower."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Únete a %1$@ en Tower."
+          }
+        }
+      }
+    },
+    "mail.invitation.client_account.action": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept invitation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar invitación"
+          }
+        }
+      }
+    },
+    "mail.invitation.client_account.note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link works once and expires in %1$@ days."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El enlace funciona una sola vez y caduca en %1$@ días."
+          }
+        }
+      }
+    },
+    "mail.action.open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Tower"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Tower"
+          }
+        }
+      }
+    },
+    "mail.action.fallback": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the button does not work, copy this link:"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si el botón no funciona, copia este enlace:"
           }
         }
       }

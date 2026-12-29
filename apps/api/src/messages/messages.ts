@@ -1,10 +1,12 @@
 import { inject } from "@needle-di/core";
-import { DB, MAILER, PUSH_PROVIDER } from "../di.ts";
+import { DB, ENV, MAILER, PUSH_PROVIDER } from "../di.ts";
 import { randomUUID } from "node:crypto";
+import type { Env } from "../config/env.ts";
 import type { Database } from "../db/client.ts";
 import type { MessageChannel } from "../db/enums.ts";
 import { DEFAULT_LOCALE, isLocale, type Locale, renderNotification, t } from "../i18n/i18n.ts";
 import type { Mailer } from "../mail/mailer.ts";
+import { renderEmail } from "../mail/template.tsx";
 import type { PushDevice, PushProvider } from "../notifications/push-provider.ts";
 
 export interface NewMessage {
@@ -28,6 +30,7 @@ export class Messages {
     private readonly db: Database = inject(DB),
     private readonly mailer: Mailer = inject(MAILER),
     private readonly push: PushProvider = inject(PUSH_PROVIDER),
+    private readonly env: Env = inject(ENV),
   ) {}
 
   /** The language for a Person, or for an address that may belong to one, or for an Organization. */
@@ -109,7 +112,10 @@ export class Messages {
     return message!;
   }
 
-  /** Emails an already recorded message in its own language; records how it went. */
+  /**
+   * Emails an already recorded message in its own language; records how it went. The words come
+   * from the `mail.<kind>.*` strings, or from `text` for a notification, whose button opens Tower.
+   */
   async email(
     message: MessageRecord,
     to: string,
@@ -117,14 +123,24 @@ export class Messages {
     throwOnFailure = false,
     text?: { subject: string; body: string },
   ) {
-    const key = (part: string) => `mail.${message.kind}.${part}`;
-    const subject = text?.subject ?? t(message.locale, key("subject"), params);
-    const body = text?.body ?? t(message.locale, key("body"), params);
+    const say = (part: string) => t(message.locale, `mail.${message.kind}.${part}`, params);
+    const content = text
+      ? {
+          title: text.subject,
+          body: text.body,
+          action: { label: t(message.locale, "mail.action.open"), url: this.env.appUrl },
+        }
+      : {
+          title: say("title"),
+          body: say("body"),
+          action: { label: say("action"), url: params.link! },
+          note: say("note"),
+        };
     try {
       await this.mailer.send({
         to,
-        subject,
-        text: `${body}\n\n${t(message.locale, "mail.footer.ref", { id: message.id })}`,
+        subject: text?.subject ?? say("subject"),
+        ...(await renderEmail({ ...content, locale: message.locale, messageId: message.id })),
         headers: { "X-Tower-Message-Id": message.id, "X-Tower-Kind": message.kind },
       });
       await this.delivered(message.id, "email", { status: "sent" });

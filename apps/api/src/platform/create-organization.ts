@@ -50,7 +50,7 @@ const administrator = await db.orm.public.Roles.where({
 }).firstOrThrow();
 await new InvitationsService(
   db,
-  new Messages(db, mailer, new LoggingPushProvider()),
+  new Messages(db, mailer, new LoggingPushProvider(), env),
   env,
   audit,
 ).invite({

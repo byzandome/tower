@@ -6,6 +6,7 @@ export interface Mailer {
     to: string;
     subject: string;
     text: string;
+    html: string;
     /** Extra headers, such as `X-Tower-Message-Id`. */
     headers?: Record<string, string>;
   }): Promise<void>;
@@ -37,6 +38,7 @@ export function createResendMailer(
           to: [message.to],
           subject: message.subject,
           text: message.text,
+          html: message.html,
           headers: message.headers,
         }),
       });

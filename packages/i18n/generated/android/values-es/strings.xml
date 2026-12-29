@@ -12,13 +12,17 @@
     <string name="nav_requests">Pedidos</string>
     <string name="nav_news">Noticias</string>
     <string name="mail_invitation_organization_subject">Te han invitado a %1$s en Tower</string>
-    <string name="mail_invitation_organization_body">Únete a %1$s como %2$s: %3$s
-
-El enlace funciona una sola vez y caduca en %4$s días.</string>
+    <string name="mail_invitation_organization_title">Te han invitado a %1$s</string>
+    <string name="mail_invitation_organization_body">Únete a %1$s en Tower como %2$s.</string>
+    <string name="mail_invitation_organization_action">Aceptar invitación</string>
+    <string name="mail_invitation_organization_note">El enlace funciona una sola vez y caduca en %1$s días.</string>
     <string name="mail_invitation_client_account_subject">Te han invitado a %1$s en Tower</string>
-    <string name="mail_invitation_client_account_body">Únete a %1$s: %2$s
-
-El enlace funciona una sola vez y caduca en %3$s días.</string>
+    <string name="mail_invitation_client_account_title">Te han invitado a %1$s</string>
+    <string name="mail_invitation_client_account_body">Únete a %1$s en Tower.</string>
+    <string name="mail_invitation_client_account_action">Aceptar invitación</string>
+    <string name="mail_invitation_client_account_note">El enlace funciona una sola vez y caduca en %1$s días.</string>
+    <string name="mail_action_open">Abrir Tower</string>
+    <string name="mail_action_fallback">Si el botón no funciona, copia este enlace:</string>
     <string name="mail_footer_ref">Ref: %1$s</string>
     <string name="notification_request_advanced_title">Tu pedido tiene novedades</string>
     <string name="notification_request_advanced_body">Ahora está: %1$s</string>

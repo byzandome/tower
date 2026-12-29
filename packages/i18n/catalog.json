@@ -44,17 +44,49 @@
     "en": "You are invited to {organization} on Tower",
     "es": "Te han invitado a {organization} en Tower"
   },
+  "mail.invitation.organization.title": {
+    "en": "You are invited to {organization}",
+    "es": "Te han invitado a {organization}"
+  },
   "mail.invitation.organization.body": {
-    "en": "Join {organization} as {role}: {link}\n\nThe link works once and expires in {days} days.",
-    "es": "Únete a {organization} como {role}: {link}\n\nEl enlace funciona una sola vez y caduca en {days} días."
+    "en": "Join {organization} on Tower as {role}.",
+    "es": "Únete a {organization} en Tower como {role}."
+  },
+  "mail.invitation.organization.action": {
+    "en": "Accept invitation",
+    "es": "Aceptar invitación"
+  },
+  "mail.invitation.organization.note": {
+    "en": "The link works once and expires in {days} days.",
+    "es": "El enlace funciona una sola vez y caduca en {days} días."
   },
   "mail.invitation.client_account.subject": {
     "en": "You are invited to {account} on Tower",
     "es": "Te han invitado a {account} en Tower"
   },
+  "mail.invitation.client_account.title": {
+    "en": "You are invited to {account}",
+    "es": "Te han invitado a {account}"
+  },
   "mail.invitation.client_account.body": {
-    "en": "Join {account}: {link}\n\nThe link works once and expires in {days} days.",
-    "es": "Únete a {account}: {link}\n\nEl enlace funciona una sola vez y caduca en {days} días."
+    "en": "Join {account} on Tower.",
+    "es": "Únete a {account} en Tower."
+  },
+  "mail.invitation.client_account.action": {
+    "en": "Accept invitation",
+    "es": "Aceptar invitación"
+  },
+  "mail.invitation.client_account.note": {
+    "en": "The link works once and expires in {days} days.",
+    "es": "El enlace funciona una sola vez y caduca en {days} días."
+  },
+  "mail.action.open": {
+    "en": "Open Tower",
+    "es": "Abrir Tower"
+  },
+  "mail.action.fallback": {
+    "en": "If the button does not work, copy this link:",
+    "es": "Si el botón no funciona, copia este enlace:"
   },
   "mail.footer.ref": {
     "en": "Ref: {id}",

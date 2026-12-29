@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["bun"],
+    "jsx": "react-jsx",
     "rootDir": "."
   },
   "include": ["src", "test"]

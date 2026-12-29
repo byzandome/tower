@@ -22,10 +22,14 @@
     "@prisma/orm-postgres": "^8.0.1",
     "@prisma/orm-target-postgres": "^8.0.1",
     "@sentry/bun": "^11.29.0",
+    "@tower/design-tokens": "workspace:*",
     "@tower/i18n": "workspace:*",
     "jose": "^6.3.1",
     "nodemailer": "^11.2.0",
     "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-email": "^6.11.23",
     "rxjs": "^7.8.2",
     "zod": "^4.6.7"
   },
@@ -36,6 +40,7 @@
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.2.0",
     "prisma": "^8.0.1"
   }
 }

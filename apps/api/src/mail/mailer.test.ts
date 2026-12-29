@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { createMailer, createResendMailer } from "./mailer.ts";
 
-const message = { to: "ana@example.com", subject: "Hi", text: "Body" };
+const message = { to: "ana@example.com", subject: "Hi", text: "Body", html: "<p>Body</p>" };
 
 it("posts the email to Resend with the API key", async () => {
   const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
@@ -18,6 +18,7 @@ it("posts the email to Resend with the API key", async () => {
     to: ["ana@example.com"],
     subject: "Hi",
     text: "Body",
+    html: "<p>Body</p>",
   });
 });
 
