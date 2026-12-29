@@ -79,3 +79,9 @@ variable "login_theme" {
   type        = string
   default     = ""
 }
+
+variable "email_theme" {
+  description = "Theme of the account emails: \"tower\" once themes/tower is installed in Keycloak. Empty uses the default."
+  type        = string
+  default     = ""
+}

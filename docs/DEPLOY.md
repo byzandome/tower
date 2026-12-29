@@ -18,7 +18,7 @@ terraform init
 terraform apply -var-file=server.tfvars
 ```
 
-The sign-in pages have Tower's look when the theme `infra/keycloak/themes/tower` is installed. Copy that folder to `themes/` in your Keycloak (`/opt/keycloak/themes/tower` in the official image, as a volume or in your own image), restart it, set `login_theme = "tower"` in `server.tfvars` and apply again. Without it, leave `login_theme` unset: Keycloak uses its default look. Keycloak caches themes, so restart it after updating the folder.
+The sign-in pages and account emails have Tower's look when the theme `infra/keycloak/themes/tower` is installed. Copy that folder to `themes/` in your Keycloak (`/opt/keycloak/themes/tower` in the official image, as a volume or in your own image), restart it, set `login_theme = "tower"` and `email_theme = "tower"` in `server.tfvars` and apply again. Without it, leave both unset: Keycloak uses its default look. Keycloak caches themes, so restart it after updating the folder.
 
 - Read the plan before accepting it. **Destroying the realm deletes every account.**
 - `terraform.tfstate` holds secrets and is ignored by git. Keep it, and keep it private: without it Terraform tries to create the realm again.

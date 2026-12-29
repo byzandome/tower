@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./tokens.css": "./generated/css/tokens.css"
+    "./tokens.css": "./generated/css/tokens.css",
+    "./tokens.json": "./tokens.json"
   },
   "scripts": {
     "generate": "bun build.ts"

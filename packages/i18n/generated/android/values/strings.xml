@@ -12,13 +12,17 @@
     <string name="nav_requests">Requests</string>
     <string name="nav_news">News</string>
     <string name="mail_invitation_organization_subject">You are invited to %1$s on Tower</string>
-    <string name="mail_invitation_organization_body">Join %1$s as %2$s: %3$s
-
-The link works once and expires in %4$s days.</string>
+    <string name="mail_invitation_organization_title">You are invited to %1$s</string>
+    <string name="mail_invitation_organization_body">Join %1$s on Tower as %2$s.</string>
+    <string name="mail_invitation_organization_action">Accept invitation</string>
+    <string name="mail_invitation_organization_note">The link works once and expires in %1$s days.</string>
     <string name="mail_invitation_client_account_subject">You are invited to %1$s on Tower</string>
-    <string name="mail_invitation_client_account_body">Join %1$s: %2$s
-
-The link works once and expires in %3$s days.</string>
+    <string name="mail_invitation_client_account_title">You are invited to %1$s</string>
+    <string name="mail_invitation_client_account_body">Join %1$s on Tower.</string>
+    <string name="mail_invitation_client_account_action">Accept invitation</string>
+    <string name="mail_invitation_client_account_note">The link works once and expires in %1$s days.</string>
+    <string name="mail_action_open">Open Tower</string>
+    <string name="mail_action_fallback">If the button does not work, copy this link:</string>
     <string name="mail_footer_ref">Ref: %1$s</string>
     <string name="notification_request_advanced_title">Your request has an update</string>
     <string name="notification_request_advanced_body">It is now: %1$s</string>

@@ -9,3 +9,4 @@ smtp_starttls = false
 smtp_from     = "no-reply@tower.localhost"
 
 login_theme = "tower"
+email_theme = "tower"
