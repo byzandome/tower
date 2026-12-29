@@ -883,6 +883,7 @@ namespace public {
     correction = "correction"
     deletion = "deletion"
     objection = "objection"
+    restriction = "restriction"
 
     @@map("data_subject_request_type")
   }

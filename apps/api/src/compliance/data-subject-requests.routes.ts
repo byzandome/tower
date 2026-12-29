@@ -16,7 +16,7 @@ export function dataSubjectRequestsRoutes(requests: DataSubjectRequestsService):
       body: strict({
         type: z.enum(DATA_SUBJECT_REQUEST_TYPES),
         details: z.string().max(2000).optional().meta({
-          description: "Required for correction and objection.",
+          description: "Required for correction, objection and restriction.",
         }),
       }),
       handler: ({ params, body, session }) =>
@@ -26,6 +26,26 @@ export function dataSubjectRequestsRoutes(requests: DataSubjectRequestsService):
       method: "GET",
       path: "/me/data-subject-requests",
       handler: ({ session }) => requests.mine(session.user.id),
+    }),
+    route({
+      method: "DELETE",
+      path: "/me/data-subject-requests/:requestId",
+      status: 204,
+      params: z.object({ requestId: z.uuid() }),
+      handler: async ({ params, session }) => {
+        await requests.withdraw(session.user.id, params.requestId);
+      },
+    }),
+    route({
+      method: "GET",
+      path: "/me/privacy",
+      handler: ({ session }) => requests.overview(session.user.id),
+    }),
+    route({
+      method: "POST",
+      path: "/me/account-deletion",
+      status: 200,
+      handler: ({ session }) => requests.deleteAccount(session.user.id),
     }),
     // Needs no request nor anyone to approve it: it is the Person's own data.
     route({

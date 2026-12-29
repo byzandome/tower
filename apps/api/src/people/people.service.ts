@@ -29,6 +29,21 @@ export class PeopleService {
     return rows.map((row) => ({ ...row.organization!, permissions: row.role!.permissions }));
   }
 
+  async setName(personId: string, name: string) {
+    return this.db.transaction(async (tx) => {
+      const updated = mustExist(
+        await tx.orm.public.People.where({ id: personId }).select("name").updateFirst({ name }),
+      );
+      await this.audit.record(tx, {
+        organizationId: null,
+        actor: { kind: "person", personId },
+        action: "person.name_set",
+        subject: { type: "person", id: personId },
+      });
+      return updated;
+    });
+  }
+
   /** The language of the account: the apps adopt it, and every message is written in it. */
   async setLocale(personId: string, locale: Locale) {
     return this.db.transaction(async (tx) => {

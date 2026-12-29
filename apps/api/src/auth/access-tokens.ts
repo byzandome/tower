@@ -10,6 +10,8 @@ export interface Identity {
   emailVerified: boolean;
   name: string;
   expiresAt: Date;
+  /** The Keycloak session the token belongs to. */
+  sessionId?: string;
 }
 
 const claims = z.object({
@@ -18,6 +20,7 @@ const claims = z.object({
   email: z.string().min(1),
   email_verified: z.boolean().default(false),
   name: z.string().optional(),
+  sid: z.string().optional(),
 });
 
 // These say that the keys could not be read, not that the token is bad.
@@ -37,13 +40,14 @@ export class AccessTokens {
     if (!token) throw new UnauthorizedException();
     const parsed = claims.safeParse(await this.verify(token));
     if (!parsed.success) throw new UnauthorizedException();
-    const { sub, exp, email, email_verified: emailVerified, name } = parsed.data;
+    const { sub, exp, email, email_verified: emailVerified, name, sid } = parsed.data;
     return {
       subject: sub,
       email: email.trim().toLowerCase(),
       emailVerified,
       name: name?.trim() || email,
       expiresAt: new Date(exp * 1000),
+      sessionId: sid,
     };
   }
 

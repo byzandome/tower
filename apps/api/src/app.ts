@@ -1,4 +1,6 @@
 import { Container } from "@needle-di/core";
+import { securityRoutes } from "./account/security.routes.ts";
+import { SecurityService } from "./account/security.service.ts";
 import { accessRequestsRoutes } from "./access/access-requests.routes.ts";
 import { AccessRequestsService } from "./access/access-requests.service.ts";
 import { BaseRolesSync } from "./access/base-roles-sync.ts";
@@ -150,6 +152,7 @@ export function createApp({ env, mailer }: AppOptions): App {
     RetentionService,
     ReportsService,
     PeopleService,
+    SecurityService,
     JobsService,
   ];
   for (const service of services) container.bind(service);
@@ -168,6 +171,7 @@ export function createApp({ env, mailer }: AppOptions): App {
   const routes: Route[] = [
     ...healthRoutes(),
     ...meRoutes(get(PeopleService)),
+    ...securityRoutes(get(SecurityService)),
     ...rolesRoutes(get(RolesService)),
     ...invitationsRoutes(get(InvitationsService)),
     ...accessRequestsRoutes(get(AccessRequestsService)),
