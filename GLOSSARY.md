@@ -171,7 +171,7 @@ A **Person**'s recorded acceptance of a specific **Privacy Notice** version at a
 _Avoid_: Agreement, opt-in
 
 **Data Subject Request**:
-A **Person**'s demand to access, correct, delete or object to the use of their personal data (ARCO in Mexico).
+A **Person**'s demand to access, correct, delete or restrict or object to the use of their personal data (ARCO in Mexico).
 _Avoid_: GDPR request, privacy ticket
 
 **Audit Record**:
