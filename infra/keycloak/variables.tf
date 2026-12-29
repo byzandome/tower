@@ -10,6 +10,18 @@ variable "default_locale" {
   default     = "en"
 }
 
+variable "session_idle_timeout" {
+  description = "How long a session lasts without use, as a duration (\"336h\" is 14 days)."
+  type        = string
+  default     = "336h"
+}
+
+variable "session_max_lifespan" {
+  description = "How long a session lasts at most, however much it is used (\"720h\" is 30 days)."
+  type        = string
+  default     = "720h"
+}
+
 variable "web_redirect_uris" {
   description = "Where the browser may return after signing in. The default is `mise run dev:login`."
   type        = list(string)
