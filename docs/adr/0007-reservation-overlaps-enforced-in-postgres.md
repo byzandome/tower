@@ -1,6 +1,6 @@
 # Reservation overlaps are prevented by PostgreSQL, not application code
 
-A **Reservable Service** has **Resources**. Exclusive **Resources** are protected by an `EXCLUDE` constraint on a `tstzrange`, and shared-capacity ones count occupied seats per slot inside a transaction. The original checked overlaps in application code, which races under concurrent requests.
+A **Reservable Service** has **Resources**. Exclusive **Resources** are protected by an `EXCLUDE` constraint on a `tstzrange`, and shared-capacity ones count occupied seats per slot inside a transaction. Checking overlaps in application code races under concurrent requests.
 
 ## Consequences
 
