@@ -66,13 +66,12 @@ For a real-estate company that leases most of its homes and has sold some, and f
 
 | Item | Status |
 |---|---|
-| Minimum OS versions (iOS 18, API 29) | Check real user distribution before freezing |
+| Minimum OS versions (iOS 18, API 29) | Check how common each version is among the people Tower is for, before freezing |
 | TCA on iOS | Accepted dependency; learning curve |
 
-## Rules to keep
+## Business rules
 
 - Reservation cost is `(duration / minimum slot) * price`, in euros.
 - Reminders before a reservation starts (15 min) and ends (10 min).
 - Daily menu stock reset, in the building's time zone.
 - Request lifecycle requested, accepted, delivered for food and valet.
-- Reports: charges, food, requests, valet, reservations, sales, courtesies.
