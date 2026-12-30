@@ -36,6 +36,7 @@ jobs:
             design-tokens
             i18n
             zone
+            infra
           requireScope: false
           subjectPattern: ^[a-z].{0,71}[^.]$
           subjectPatternError: Summary must start lower case, stay under 72 characters and not end with a period.
