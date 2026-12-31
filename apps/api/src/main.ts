@@ -1,6 +1,6 @@
+import { startErrorTracking, stopErrorTracking } from "@tower/observability/bun";
 import { createApp } from "./app.ts";
 import { loadEnv } from "./config/env.ts";
-import { startErrorTracking, stopErrorTracking } from "./observability/error-tracking.ts";
 
 const env = loadEnv();
 if (env.sentryDsn) startErrorTracking(env.sentryDsn);

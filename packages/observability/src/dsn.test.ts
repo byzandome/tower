@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { ingestDsn } from "./error-tracking.ts";
+import { ingestDsn } from "./dsn.ts";
 
 const dsn = "https://key@public.example.com/5";
 

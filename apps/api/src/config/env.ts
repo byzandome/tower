@@ -1,4 +1,4 @@
-import { ingestDsn } from "../observability/error-tracking.ts";
+import { ingestDsn } from "@tower/observability/dsn";
 
 /** Reads the environment once; fails at start-up on anything missing instead of at first use. */
 export interface Env {

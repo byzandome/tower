@@ -1,4 +1,4 @@
-import { reportError } from "../observability/error-tracking.ts";
+import { reportError } from "@tower/observability/bun";
 
 /** Console logger that names its source, enough for a service that logs to stdout for the platform to collect. */
 export class Logger {
