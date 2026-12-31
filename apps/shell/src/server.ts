@@ -1,6 +1,7 @@
 import type { Server } from "bun";
 import type { Config } from "./config.ts";
 import { withSecurityHeaders } from "./http.ts";
+import { logFailure } from "./log.ts";
 import { Shell } from "./shell.ts";
 import { connectZone, type ZoneSocket, zoneSockets } from "./zone-sockets.ts";
 import { toZone, zoneOf } from "./zones.ts";
@@ -38,7 +39,7 @@ export function serve(config: Config, options: { port: number; development?: boo
     },
     websocket: zoneSockets,
     error(error) {
-      console.error(error);
+      logFailure("request failed", error);
       return new Response(null, { status: 500 });
     },
   });

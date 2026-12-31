@@ -1,5 +1,6 @@
 import type { Config } from "./config.ts";
 import { failure, passOn } from "./http.ts";
+import { logFailure } from "./log.ts";
 
 /**
  * The app that serves a path, or undefined when the shell does. Each zone keeps its own files
@@ -28,7 +29,7 @@ export async function toZone(config: Config, zone: string, request: Request, add
       signal: request.signal,
     });
   } catch (error) {
-    if (!request.signal.aborted) console.error(`${zone} not available: ${String(error)}`);
+    if (!request.signal.aborted) logFailure(`${zone} not available`, error);
     return failure(502, "Tower is not available. Try again later.");
   }
   const answer = passOn(response.headers, ["content-length"]);

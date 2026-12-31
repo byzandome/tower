@@ -10,6 +10,7 @@ import {
   safeReturnTo,
   setCookie,
 } from "./http.ts";
+import { logFailure } from "./log.ts";
 import { Oidc } from "./oidc.ts";
 import { Sessions } from "./sessions.ts";
 
@@ -53,7 +54,7 @@ export class Shell {
     try {
       started = await this.#oidc.begin(action);
     } catch (error) {
-      console.error(`Keycloak not available: ${String(error)}`);
+      logFailure("Keycloak not available", error);
       return failure(503, "Sign-in is not available. Try again later.");
     }
     const { url, ...login } = started;
@@ -73,7 +74,7 @@ export class Shell {
     try {
       grant = await this.#oidc.finish(search, login);
     } catch (error) {
-      console.error(`sign-in failed: ${String(error)}`);
+      logFailure("sign-in failed", error);
       return redirect("/?sign_in=failed", [forget]);
     }
     // Always a new id, so nobody can plant one before the sign-in.
@@ -123,7 +124,7 @@ export class Shell {
     try {
       access = id ? await this.#sessions.accessToken(id) : undefined;
     } catch (error) {
-      console.error(`session not available: ${String(error)}`);
+      logFailure("session not available", error);
       return failure(503, "Sign-in is not available. Try again later.");
     }
     if (access) headers.set("authorization", `Bearer ${access}`);
@@ -140,7 +141,7 @@ export class Shell {
         signal: request.signal,
       });
     } catch (error) {
-      if (!request.signal.aborted) console.error(`API not available: ${String(error)}`);
+      if (!request.signal.aborted) logFailure("API not available", error);
       return failure(502, "Tower is not available. Try again later.");
     }
 
