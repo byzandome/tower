@@ -7,7 +7,9 @@ export default {
   output: "standalone",
   outputFileTracingRoot: join(import.meta.dirname, "../.."),
   poweredByHeader: false,
-  transpilePackages: ["@tower/zone"],
+  transpilePackages: ["@tower/observability", "@tower/zone"],
+  // For error tracking to show our code: Temps takes the maps from the image.
+  productionBrowserSourceMaps: true,
   // `bun check` checks the whole workspace.
   typescript: { ignoreBuildErrors: true },
 } satisfies NextConfig;

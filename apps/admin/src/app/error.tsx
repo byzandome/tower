@@ -2,10 +2,16 @@
 
 import { LoadFailed } from "@tower/zone/load-failed";
 
-export default function PageError({ reset }: { reset: () => void }) {
+export default function PageError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   return (
     <main>
-      <LoadFailed retry={reset} />
+      <LoadFailed error={error} retry={reset} />
     </main>
   );
 }
