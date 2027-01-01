@@ -4,7 +4,11 @@ import type { Instrumentation } from "next";
 let report: ReturnType<typeof createErrorReporter>;
 
 /** The `instrumentation.ts` of a zone. */
-export function register() {
+export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NODE_ENV === "production") {
+    const { logInEntries } = await import("@tower/observability/log");
+    logInEntries();
+  }
   report = createErrorReporter();
 }
 
