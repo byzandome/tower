@@ -28,12 +28,12 @@
   min-width: 2px;
   height: 14px;
   border-radius: 0 4px 4px 0;
-  background: var(--color-ink);
+  background: var(--color-primary);
 }
 
 /* A month without all its days cannot be compared with the others. */
 .partial {
-  background: var(--color-ink-faint);
+  background: var(--color-input);
 }
 
 .value {

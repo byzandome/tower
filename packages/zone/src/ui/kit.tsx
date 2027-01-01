@@ -89,7 +89,7 @@ export function Header(props: {
   other?: { href: string; label: string };
 }) {
   return (
-    <header className={styles.header}>
+    <header className={`${styles.header} glass`}>
       <a className={styles.mark} href={props.home}>
         Tower
       </a>

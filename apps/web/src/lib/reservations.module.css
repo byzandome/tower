@@ -11,7 +11,7 @@
 .rules {
   margin: 0;
   padding: 0;
-  color: var(--color-ink-soft);
+  color: var(--color-muted-foreground);
   font-size: var(--size-text-s);
   list-style: none;
 }
@@ -32,7 +32,7 @@
   justify-items: center;
   min-height: 44px;
   padding: var(--size-space-2) 0;
-  border-radius: var(--size-radius-s);
+  border-radius: var(--size-radius-m);
   font-size: var(--size-text-s);
   line-height: 1.25;
   text-decoration: none;
@@ -44,12 +44,12 @@
 }
 
 .day:hover {
-  background: var(--glass-fill-strong);
+  background: var(--color-card);
 }
 
 .day[aria-current] {
-  background: var(--color-ink);
-  color: #fff8f0;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
 }
 
 .turn {
@@ -78,7 +78,7 @@
 .options legend {
   padding: 0;
   margin-bottom: var(--size-space-2);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .pills {
@@ -92,11 +92,12 @@
   display: grid;
   place-items: center;
   min-height: 44px;
-  padding: var(--size-space-2) var(--size-space-3);
-  border: 1px solid var(--color-ink-soft);
-  border-radius: var(--size-radius-s);
-  background: #fffaf4;
+  padding: var(--size-space-2);
+  border: 1px solid var(--color-input);
+  border-radius: var(--size-radius-m);
+  background: var(--color-card);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -110,20 +111,20 @@
 }
 
 .pill:has(:checked) {
-  border-color: var(--color-ink);
-  background: var(--color-ink);
-  color: #fff8f0;
+  border-color: var(--color-foreground);
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
 }
 
 .pill:has(:focus-visible) {
-  outline: 3px solid var(--color-ink);
+  outline: 3px solid var(--color-ring);
   outline-offset: 3px;
 }
 
 .pill:has(:disabled) {
-  border-color: var(--glass-line);
+  border-color: var(--color-border);
   background: none;
-  color: var(--color-ink-soft);
+  color: var(--color-muted-foreground);
   text-decoration: line-through;
   cursor: not-allowed;
 }

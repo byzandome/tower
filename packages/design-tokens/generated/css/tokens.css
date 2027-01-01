@@ -3,23 +3,25 @@
  */
 
 :root {
-  --color-wall: #eadfd6; /** Plaster in shade */
-  --color-wall-lit: #f6e3cc; /** Plaster in afternoon sun */
-  --color-haze: #d7d3e3;
-  --color-sage: #b9c8b3;
-  --color-ink: #3a2f3f;
-  --color-ink-soft: #6b5d70;
-  --color-ink-faint: #8f8294;
-  --color-lamp: #d98a2b; /** The lit window: used only for 'now' */
-  --color-moss: #4f7451; /** Confirmed */
-  --color-brick: #b0463a; /** Problem */
-  --glass-fill: rgba(255, 250, 244, 0.46);
-  --glass-fill-strong: rgba(255, 250, 244, 0.66);
-  --glass-edge: rgba(255, 255, 255, 0.7);
-  --glass-line: rgba(58, 47, 63, 0.08);
-  --glass-blur-s: 14px;
-  --glass-blur-m: 24px;
-  --glass-blur-l: 40px;
+  --color-background: #faf9f7;
+  --color-foreground: #231d27; /** Text */
+  --color-card: #ffffff; /** Solid surfaces: panels, tables and fields */
+  --color-muted: #f2efec; /** Selected rows and quiet areas */
+  --color-muted-foreground: #6a626e; /** Secondary text */
+  --color-border: #e9e5e2;
+  --color-input: #8c8490; /** The edge of a field, which must be visible */
+  --color-primary: #231d27; /** Buttons and what is selected */
+  --color-primary-foreground: #ffffff;
+  --color-ring: #8f5410; /** Keyboard focus */
+  --color-destructive: #a83c31; /** Problem */
+  --color-success: #3f6b45; /** Confirmed */
+  --color-lamp: #d98a2b; /** The lit window: used only for 'now', never for text or as the only sign */
+  --color-wall: #ece6df; /** The facade behind what floats */
+  --color-pane: #dcd6d8; /** Its windows with the light off */
+  --glass-from: rgba(255, 255, 255, 0.62); /** Glass is only for what floats: the menu and the sign-in panel. Content stays on card */
+  --glass-to: rgba(255, 255, 255, 0.32);
+  --glass-edge: rgba(255, 255, 255, 0.85);
+  --glass-blur: 9px;
   --size-text-xs: 12px;
   --size-text-s: 14px;
   --size-text-m: 16px;
@@ -33,10 +35,9 @@
   --size-space-5: 24px;
   --size-space-6: 32px;
   --size-space-7: 48px;
-  --size-radius-s: 10px; /** Radius grows with the size of the surface */
-  --size-radius-m: 18px;
-  --size-radius-l: 28px;
-  --size-radius-pill: 999px;
+  --size-radius-s: 6px; /** Radius grows with the size of the surface */
+  --size-radius-m: 8px; /** Buttons and fields */
+  --size-radius-l: 12px; /** Panels */
   --motion-duration-fast: 0.12s;
   --motion-duration-base: 0.32s;
 }

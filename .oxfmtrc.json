@@ -9,6 +9,7 @@
     "packages/contracts/openapi.json",
     "packages/contracts/src/schema.d.ts",
     "packages/design-tokens/generated",
+    "infra/keycloak/themes/tower/login/resources/css/tokens.css",
     "packages/i18n/generated",
     "**/CHANGELOG.md",
     "apps/api/src/db/generated",

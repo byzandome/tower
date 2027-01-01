@@ -10,9 +10,8 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background:
-    radial-gradient(90% 32rem at 72% 0, var(--color-wall-lit), transparent 70%), var(--color-wall);
-  color: var(--color-ink);
+  background: var(--color-background);
+  color: var(--color-foreground);
   font-size: var(--size-text-m);
   line-height: 1.5;
 }
@@ -27,7 +26,7 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.15;
   text-wrap: balance;
@@ -54,6 +53,11 @@ a {
   color: inherit;
 }
 
+strong,
+th {
+  font-weight: 500;
+}
+
 a,
 button,
 input,
@@ -63,6 +67,25 @@ summary {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-ink);
+  outline: 3px solid var(--color-ring);
   outline-offset: 3px;
+}
+
+/* What floats over the page. Content stays on solid surfaces, where it reads better. */
+.glass {
+  background: linear-gradient(135deg, var(--glass-from), var(--glass-to));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.7);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.7);
+  box-shadow:
+    inset 1px 1px 1px var(--glass-edge),
+    0 0 0 0.5px color-mix(in srgb, var(--color-foreground) 10%, transparent),
+    0 8px 28px color-mix(in srgb, var(--color-foreground) 13%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--color-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
