@@ -1,0 +1,9 @@
+# Changelog
+
+## [0.9.0](https://github.com/byzandome/tower/compare/v0.8.0...v0.9.0) (2027-01-01)
+
+
+### Features
+
+* give the apps calmer colors, a new font and a facade ([#93](https://github.com/byzandome/tower/issues/93)) ([54fb590](https://github.com/byzandome/tower/commit/54fb590a6a223c991c5ca6af099567769afc61af))
+* report errors from the shell, web and admin ([#92](https://github.com/byzandome/tower/issues/92)) ([22176a0](https://github.com/byzandome/tower/commit/22176a0775ed31c0dc897e9665c91809502ac616))
