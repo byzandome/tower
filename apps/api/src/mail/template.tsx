@@ -47,22 +47,17 @@ export async function renderEmail(content: EmailContent) {
   };
 }
 
-const { color, glass, size } = tokens;
+const { color, size } = tokens;
 const { space, text, radius } = size;
-const ink = color.ink.$value;
-const inkSoft = color["ink-soft"].$value;
-const wall = color.wall.$value;
-// Mail clients do not blur what is behind a surface, so the glass is its own color without alpha.
-const surface = glass["fill-strong"].$value.slice(0, 7);
+const foreground = color.foreground.$value;
+const mutedForeground = color["muted-foreground"].$value;
 
 const styles = {
   body: {
     margin: 0,
-    backgroundColor: wall,
-    // Clients without gradients keep the plain wall color.
-    backgroundImage: `linear-gradient(160deg, ${color.haze.$value}, ${wall} 48%, ${color.sage.$value} 120%)`,
-    color: ink,
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+    backgroundColor: color.background.$value,
+    color: foreground,
+    fontFamily: "Geist, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
   },
   container: {
     width: "100%",
@@ -73,7 +68,7 @@ const styles = {
   window: {
     width: "18px",
     height: "26px",
-    backgroundColor: ink,
+    backgroundColor: foreground,
     borderRadius: "5px 5px 2px 2px",
     verticalAlign: "top",
   },
@@ -88,18 +83,19 @@ const styles = {
   wordmark: {
     paddingLeft: space["2"].$value,
     fontSize: text.l.$value,
-    fontWeight: 700,
+    fontWeight: 500,
     letterSpacing: "-0.02em",
   },
   card: {
-    backgroundColor: surface,
-    border: `1px solid ${glass.edge.$value.slice(0, 7)}`,
+    backgroundColor: color.card.$value,
+    border: `1px solid ${color.border.$value}`,
     borderRadius: radius.l.$value,
     padding: space["6"].$value,
   },
   title: {
     margin: `0 0 ${space["3"].$value}`,
     fontSize: text.xl.$value,
+    fontWeight: 500,
     lineHeight: 1.2,
     letterSpacing: "-0.02em",
   },
@@ -107,22 +103,22 @@ const styles = {
     margin: `0 0 ${space["5"].$value}`,
     fontSize: text.m.$value,
     lineHeight: 1.55,
-    color: inkSoft,
+    color: mutedForeground,
   },
   button: {
-    backgroundColor: ink,
-    color: surface,
-    borderRadius: radius.pill.$value,
+    backgroundColor: color.primary.$value,
+    color: color["primary-foreground"].$value,
+    borderRadius: radius.m.$value,
     padding: `${space["3"].$value} ${space["5"].$value}`,
     fontSize: text.m.$value,
-    fontWeight: 600,
+    fontWeight: 500,
   },
-  small: { margin: `${space["4"].$value} 0 0`, fontSize: text.s.$value, color: inkSoft },
-  link: { color: inkSoft, textDecoration: "underline", wordBreak: "break-all" as const },
+  small: { margin: `${space["4"].$value} 0 0`, fontSize: text.s.$value, color: mutedForeground },
+  link: { color: mutedForeground, textDecoration: "underline", wordBreak: "break-all" as const },
   footer: {
     margin: `${space["4"].$value} 0 0`,
     fontSize: text.xs.$value,
-    color: color["ink-faint"].$value,
+    color: mutedForeground,
     textAlign: "center" as const,
   },
 };
