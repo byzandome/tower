@@ -10,6 +10,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/design-tokens/package.json packages/design-tokens/
 COPY packages/i18n/package.json packages/i18n/
+COPY packages/observability/package.json packages/observability/
 COPY packages/zone/package.json packages/zone/
 RUN bun install --frozen-lockfile --ignore-scripts --filter @tower/admin
 

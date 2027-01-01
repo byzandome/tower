@@ -6,3 +6,4 @@ export { signInAgain } from "../sign-in.ts";
 export { Party } from "./party.tsx";
 export { default as styles } from "./ui.module.css";
 export * from "./time.ts";
+export { ErrorTracking } from "./error-tracking.tsx";

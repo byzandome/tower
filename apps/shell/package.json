@@ -8,6 +8,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@tower/observability": "workspace:*",
     "openid-client": "^6.9.1",
     "pg": "^8.23.1"
   },
