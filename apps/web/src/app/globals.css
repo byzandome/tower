@@ -1,1 +1,25 @@
 @import "@tower/zone/base.css";
+
+/* What has the focus is not left under the floating menu. */
+html {
+  scroll-padding-top: 6rem;
+}
+
+/* The top of a facade: 38 by 54 windows, 30 and 26 apart. */
+body {
+  --facade:
+    conic-gradient(from 90deg at 30px 26px, var(--color-pane) 90deg, transparent 0) 0 0 / 68px 80px
+      repeat-x,
+    linear-gradient(var(--color-wall), var(--color-wall)) 0 0 / 100% 106px no-repeat;
+  background: var(--facade), var(--color-background);
+}
+
+/* One has the light on, where there is room for it beside the words of the menu. */
+@media (min-width: 64rem) {
+  body {
+    background:
+      linear-gradient(var(--color-lamp), var(--color-lamp)) 642px 26px / 38px 54px no-repeat,
+      var(--facade),
+      var(--color-background);
+  }
+}

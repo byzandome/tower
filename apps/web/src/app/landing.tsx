@@ -13,7 +13,7 @@ export function Landing({ t, failed }: { t: ReturnType<typeof translator>; faile
   );
   return (
     <div className={styles.page}>
-      <header className={styles.top}>
+      <header className={`${styles.top} glass`}>
         <p className={styles.mark}>Tower</p>
         {signIn}
       </header>

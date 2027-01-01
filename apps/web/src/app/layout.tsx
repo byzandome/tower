@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { load, localeOf, type Organization, session, translator } from "@tower/zone";
 import { Header } from "@tower/zone/ui";
-import { Figtree } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 
 export const metadata = { title: "Tower" };
 
-const figtree = Figtree({ subsets: ["latin"] });
+const geist = Geist({ subsets: ["latin"] });
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const current = await session();
@@ -17,7 +17,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
     (await load<Organization[]>("/me/organizations", "/")).length > 0;
   return (
     <html lang={locale}>
-      <body className={figtree.className}>
+      <body className={geist.className}>
         {(current.state === "signed-in" || current.state === "no-person") && (
           <Header
             t={t}

@@ -1,11 +1,15 @@
 .header {
+  position: sticky;
+  top: var(--size-space-3);
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--size-space-2) var(--size-space-5);
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: var(--size-space-4);
+  width: min(62rem, 100% - 2 * var(--size-space-4));
+  margin: var(--size-space-4) auto var(--size-space-5);
+  padding: var(--size-space-2) var(--size-space-5);
+  border-radius: 24px;
 }
 
 .mark {
@@ -14,7 +18,7 @@
   gap: var(--size-space-2);
   margin-right: auto;
   font-size: var(--size-text-l);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: -0.02em;
   text-decoration: none;
 }
@@ -26,14 +30,14 @@
   border-radius: 5px 5px 2px 2px;
   background:
     linear-gradient(var(--color-lamp), var(--color-lamp)) 50% 35% / 8px 7px no-repeat,
-    var(--color-ink);
+    var(--color-foreground);
 }
 
 .quiet {
   padding: var(--size-space-2) 0;
   border: 0;
   background: none;
-  color: var(--color-ink);
+  color: var(--color-foreground);
   font-size: var(--size-text-s);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -56,7 +60,7 @@
 }
 
 .soft {
-  color: var(--color-ink-soft);
+  color: var(--color-muted-foreground);
   font-size: var(--size-text-s);
 }
 
@@ -64,10 +68,10 @@
   display: grid;
   gap: var(--size-space-4);
   padding: var(--size-space-5);
-  border: 1px solid var(--glass-line);
-  border-top-color: var(--glass-edge);
+  border: 1px solid var(--color-border);
   border-radius: var(--size-radius-l);
-  background: var(--glass-fill-strong);
+  background: var(--color-card);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-foreground) 7%, transparent);
 }
 
 .columns {
@@ -85,7 +89,7 @@
 }
 
 .facts dt {
-  color: var(--color-ink-soft);
+  color: var(--color-muted-foreground);
   font-size: var(--size-text-s);
 }
 
@@ -103,7 +107,7 @@
 }
 
 .list > li {
-  border-top: 1px solid var(--glass-line);
+  border-top: 1px solid var(--color-border);
 }
 
 .list > li:first-child {
@@ -176,11 +180,11 @@ a.row:hover strong {
 .button {
   display: inline-block;
   padding: var(--size-space-2) var(--size-space-4);
-  border: 1px solid var(--color-ink);
-  border-radius: var(--size-radius-pill);
+  border: 1px solid var(--color-foreground);
+  border-radius: var(--size-radius-m);
   background: transparent;
-  color: var(--color-ink);
-  font-weight: 600;
+  color: var(--color-foreground);
+  font-weight: 500;
   list-style: none;
   cursor: pointer;
 }
@@ -191,13 +195,13 @@ a.row:hover strong {
 
 .disclosure[open] > summary {
   margin-bottom: var(--size-space-4);
-  background: var(--glass-fill-strong);
+  background: var(--color-card);
 }
 
 .button {
   justify-self: start;
-  background: var(--color-ink);
-  color: #fff8f0;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
 }
 
 .button:disabled {
@@ -226,11 +230,11 @@ a.row:hover strong {
   gap: var(--size-space-1);
   min-width: 0;
   font-size: var(--size-text-s);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .field small {
-  color: var(--color-ink-soft);
+  color: var(--color-muted-foreground);
   font-size: var(--size-text-s);
   font-weight: 400;
 }
@@ -241,10 +245,10 @@ a.row:hover strong {
   width: 100%;
   min-height: 44px;
   padding: var(--size-space-2) var(--size-space-3);
-  border: 1px solid var(--color-ink-soft);
-  border-radius: var(--size-radius-s);
-  background: #fffaf4;
-  color: var(--color-ink);
+  border: 1px solid var(--color-input);
+  border-radius: var(--size-radius-m);
+  background: var(--color-card);
+  color: var(--color-foreground);
   font-size: var(--size-text-m);
   font-weight: 400;
 }
@@ -263,7 +267,7 @@ a.row:hover strong {
 .party legend {
   padding: 0;
   margin-bottom: var(--size-space-2);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .choice {
@@ -282,30 +286,30 @@ a.row:hover strong {
 .choice input {
   width: 18px;
   height: 18px;
-  accent-color: var(--color-ink);
+  accent-color: var(--color-primary);
 }
 
 .alert {
   padding: var(--size-space-3);
-  border-radius: var(--size-radius-s);
-  background: #b0463a1a;
-  color: #8f342b;
+  border-radius: var(--size-radius-m);
+  background: color-mix(in srgb, var(--color-destructive) 10%, transparent);
+  color: var(--color-destructive);
   font-size: var(--size-text-s);
 }
 
 .done {
-  color: #3c5b3e;
+  color: var(--color-success);
   font-size: var(--size-text-s);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ---- Facade: the building as its windows ---- */
 
 .facade {
   overflow: hidden;
-  border-radius: var(--size-radius-m) var(--size-radius-m) 0 0;
-  background: linear-gradient(170deg, #fbf0e1, #e2d2c5);
-  box-shadow: 0 24px 56px -24px rgb(58 47 63 / 0.4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--size-radius-l);
+  background: var(--color-wall);
 }
 
 .floor {
@@ -316,7 +320,7 @@ a.row:hover strong {
 }
 
 .floor + .floor {
-  border-top: 5px solid #cdbbae;
+  border-top: 1px solid var(--color-pane);
 }
 
 .floor h2 {
@@ -336,7 +340,7 @@ a.row:hover strong {
   display: grid;
   gap: var(--size-space-2);
   width: 6.5rem;
-  color: var(--color-ink);
+  color: var(--color-foreground);
   font-size: var(--size-text-s);
   line-height: 1.3;
   text-decoration: none;
@@ -355,27 +359,26 @@ a.row:hover strong {
   display: block;
   width: 4.5rem;
   height: 5.75rem;
-  border: 4px solid #fffaf4;
-  border-bottom-width: 7px;
-  border-radius: 14px 14px 3px 3px;
+  border: 1px solid var(--color-foreground);
+  border-radius: var(--size-radius-m) var(--size-radius-m) 2px 2px;
 }
 
 .lit {
   background:
-    linear-gradient(90deg, transparent 47%, #fffaf4 47% 53%, transparent 53%),
-    radial-gradient(circle at 50% 62%, #ffe9bd, #eeae57 55%, var(--color-lamp));
-  box-shadow: 0 0 26px 2px #eeae5780;
+    linear-gradient(90deg, transparent 49%, var(--color-foreground) 49% 51%, transparent 51%),
+    linear-gradient(color-mix(in srgb, var(--color-lamp) 75%, white), var(--color-lamp));
+  box-shadow: 0 0 20px color-mix(in srgb, var(--color-lamp) 40%, transparent);
 }
 
 .dark {
   background:
-    linear-gradient(90deg, transparent 47%, #fffaf4 47% 53%, transparent 53%),
-    linear-gradient(155deg, #75677c, var(--color-ink) 55%);
+    linear-gradient(90deg, transparent 49%, var(--color-card) 49% 51%, transparent 51%),
+    var(--color-foreground);
 }
 
 /* A persiana that is down: what happens behind it is its owner's. */
 .shut {
-  background: repeating-linear-gradient(#8fa08a 0 7px, #71836d 7px 9px);
+  background: repeating-linear-gradient(var(--color-muted) 0 7px, var(--color-input) 7px 8px);
 }
 
 .home {
