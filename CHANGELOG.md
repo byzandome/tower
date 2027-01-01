@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.2](https://github.com/byzandome/tower/compare/v0.9.1...v0.9.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* write each error as one log entry ([#97](https://github.com/byzandome/tower/issues/97)) ([c6f8fd6](https://github.com/byzandome/tower/commit/c6f8fd6d9f56d1ffb3852127b922e99e295e225f))
+
 ## [0.9.1](https://github.com/byzandome/tower/compare/v0.9.0...v0.9.1) (2027-01-01)
 
 
