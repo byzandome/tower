@@ -71,6 +71,8 @@ The shell, web and admin take `SENTRY_DSN` and `SENTRY_INGEST_HOST` as the API d
 | `SENTRY_TUNNEL` | no | Path of the same domain that forwards browser events. Temps sets it; without it the browser posts to the host of `SENTRY_DSN` |
 | `SENTRY_RELEASE` | no | Names the release, to match source maps. Temps sets it to the commit |
 
+The images of web and admin keep their source maps in `/app/dist`, where Temps reads them; they are not served. For another error tracker, upload that folder for the same release: a file is named `app:///dist/...` in the events.
+
 Events carry the error, its stack and the browser, never the Person, cookies, headers or query strings (ADR 0012).
 
 ## 4. Images, migrations and start
