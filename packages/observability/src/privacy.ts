@@ -1,4 +1,5 @@
 import type { ErrorEvent } from "@sentry/core";
+import { compiledFile } from "./source-maps.ts";
 
 /** A query string, wherever it shows up: invitation tokens and searches travel in them. */
 const QUERY = /\?[^\s"'`)]+/g;
@@ -21,8 +22,8 @@ export function scrub(event: ErrorEvent): ErrorEvent {
   for (const exception of event.exception?.values ?? []) {
     if (exception.value) exception.value = withoutQuery(exception.value);
     for (const frame of exception.stacktrace?.frames ?? []) {
-      if (frame.filename) frame.filename = withoutQuery(frame.filename);
-      if (frame.abs_path) frame.abs_path = withoutQuery(frame.abs_path);
+      if (frame.filename) frame.filename = compiledFile(withoutQuery(frame.filename));
+      if (frame.abs_path) frame.abs_path = compiledFile(withoutQuery(frame.abs_path));
     }
   }
   return event;

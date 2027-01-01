@@ -22,6 +22,7 @@ COPY --from=dependencies /repo ./
 COPY packages packages
 COPY apps/web apps/web
 RUN cd apps/web && node node_modules/next/dist/bin/next build
+RUN node packages/observability/scripts/collect-source-maps.ts apps/web/.next /source-maps
 
 # Alpine and the small heap keep the server near 50 MB instead of 180 MB. Raise the heap if a page
 # ever needs more: Node.js ends with "heap out of memory".
@@ -31,6 +32,8 @@ ENV NODE_OPTIONS="--max-old-space-size=96 --max-semi-space-size=1"
 WORKDIR /app
 COPY --from=build /repo/apps/web/.next/standalone ./
 COPY --from=build /repo/apps/web/.next/static ./apps/web/.next/static
+# Nothing serves this folder: it is where Temps looks for the source maps of an image.
+COPY --from=build /source-maps ./dist
 USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
