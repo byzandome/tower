@@ -1,6 +1,9 @@
+import { ingestDsn, startErrorTracking, stopErrorTracking } from "@tower/observability/bun";
 import { loadConfig } from "./config.ts";
 import { serve } from "./server.ts";
 
+const { SENTRY_DSN, SENTRY_INGEST_HOST } = process.env;
+if (SENTRY_DSN) startErrorTracking(ingestDsn(SENTRY_DSN, SENTRY_INGEST_HOST));
 const app = serve(loadConfig(process.env), {
   port: Number(process.env.PORT ?? 3001),
   development: process.env.NODE_ENV !== "production",
@@ -8,4 +11,11 @@ const app = serve(loadConfig(process.env), {
 console.log(`Tower shell listening on ${app.url.href}`);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const)
-  process.once(signal, () => void app.stop().then(() => process.exit(0)));
+  process.once(
+    signal,
+    () =>
+      void app
+        .stop()
+        .then(stopErrorTracking)
+        .then(() => process.exit(0)),
+  );

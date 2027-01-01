@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { load, localeOf, type Organization, session, translator } from "@tower/zone";
-import { Header } from "@tower/zone/ui";
+import { ErrorTracking, Header } from "@tower/zone/ui";
 import { Geist } from "next/font/google";
 import "./globals.css";
 
@@ -25,6 +25,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
             other={staff ? { href: "/admin", label: t("nav.admin") } : undefined}
           />
         )}
+        <ErrorTracking />
         <main>{children}</main>
       </body>
     </html>

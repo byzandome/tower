@@ -9,10 +9,12 @@ COPY apps/web/package.json apps/web/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/design-tokens/package.json packages/design-tokens/
 COPY packages/i18n/package.json packages/i18n/
+COPY packages/observability/package.json packages/observability/
 COPY packages/zone/package.json packages/zone/
 RUN bun install --frozen-lockfile --filter @tower/api
 COPY packages/design-tokens packages/design-tokens
 COPY packages/i18n packages/i18n
+COPY packages/observability packages/observability
 COPY apps/api apps/api
 # Ahead-of-time compiled executables (ADR 0016): the API, the migration script and the command that
 # creates an Organization, each a single file.

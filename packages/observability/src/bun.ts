@@ -1,12 +1,7 @@
 import * as Sentry from "@sentry/bun";
+import { privateOptions } from "./privacy.ts";
 
-/** The DSN with its host swapped, for when the server cannot send events to the one it was given. */
-export function ingestDsn(dsn: string, host?: string): string {
-  if (!host) return dsn;
-  const url = new URL(dsn);
-  url.host = host;
-  return url.toString();
-}
+export { ingestDsn } from "./dsn.ts";
 
 /**
  * Sends errors to anything that speaks the Sentry protocol, such as Temps. Errors only, and only
@@ -16,6 +11,7 @@ export function ingestDsn(dsn: string, host?: string): string {
 export function startErrorTracking(dsn: string) {
   Sentry.init({
     dsn,
+    ...privateOptions,
     defaultIntegrations: false,
     integrations: [
       Sentry.linkedErrorsIntegration(),

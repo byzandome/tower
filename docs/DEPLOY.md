@@ -62,6 +62,17 @@ People only open the shell (ADR 0020), at `APP_URL`. It must reach Keycloak, Pos
 
 The API limits some requests per address. For it to see the visitor and not the shell, `TRUST_PROXY` must be `true` in both, and either nothing between them replaces `X-Forwarded-For` or both have `CLIENT_ADDRESS_SECRET`.
 
+### Error tracking
+
+The shell, web and admin take `SENTRY_DSN` and `SENTRY_INGEST_HOST` as the API does, each with the DSN of its own project; without a DSN they send nothing. Web and admin also read:
+
+| Variable | Needed | Value |
+|---|---|---|
+| `SENTRY_TUNNEL` | no | Path of the same domain that forwards browser events. Temps sets it; without it the browser posts to the host of `SENTRY_DSN` |
+| `SENTRY_RELEASE` | no | Names the release, to match source maps. Temps sets it to the commit |
+
+Events carry the error, its stack and the browser, never the Person, cookies, headers or query strings (ADR 0012).
+
 ## 4. Images, migrations and start
 
 ```sh

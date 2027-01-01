@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./instrumentation": "./src/instrumentation.ts",
     "./translate": "./src/translate.ts",
     "./ui": "./src/ui/index.ts",
     "./load-failed": "./src/ui/load-failed.tsx",
@@ -13,7 +14,8 @@
   },
   "dependencies": {
     "@tower/design-tokens": "workspace:*",
-    "@tower/i18n": "workspace:*"
+    "@tower/i18n": "workspace:*",
+    "@tower/observability": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
