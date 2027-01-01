@@ -1,7 +1,9 @@
 import { ingestDsn, startErrorTracking, stopErrorTracking } from "@tower/observability/bun";
+import { logInEntries } from "@tower/observability/log";
 import { loadConfig } from "./config.ts";
 import { serve } from "./server.ts";
 
+if (process.env.NODE_ENV === "production") logInEntries();
 const { SENTRY_DSN, SENTRY_INGEST_HOST } = process.env;
 if (SENTRY_DSN) startErrorTracking(ingestDsn(SENTRY_DSN, SENTRY_INGEST_HOST));
 const app = serve(loadConfig(process.env), {

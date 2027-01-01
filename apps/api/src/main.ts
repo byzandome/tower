@@ -1,7 +1,9 @@
 import { startErrorTracking, stopErrorTracking } from "@tower/observability/bun";
+import { logInEntries } from "@tower/observability/log";
 import { createApp } from "./app.ts";
 import { loadEnv } from "./config/env.ts";
 
+if (process.env.NODE_ENV === "production") logInEntries();
 const env = loadEnv();
 if (env.sentryDsn) startErrorTracking(env.sentryDsn);
 const app = createApp({ env });
