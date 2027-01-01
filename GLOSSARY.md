@@ -12,7 +12,7 @@ _Avoid_: Tenant, company, client (when you mean the operator)
 
 **Building**:
 A physical office or residential property run by an **Organization**, with its own time zone, opening hours and closed days.
-_Avoid_: Tower, club, torre, property
+_Avoid_: Tower, torre, property
 
 **Floor**:
 A level of a **Building** where a **Resource** is located.
@@ -30,15 +30,15 @@ _Avoid_: User
 
 **Client Account**:
 The company or household that consumes services in one or more **Buildings** and answers for what they cost. It can also own or lease **Units**.
-_Avoid_: Customer, tenant, user parent, titular
+_Avoid_: Customer, tenant, titular
 
 **Account Owner**:
 The **Member** who administers a **Client Account**, answers for its **Leases** and invites other **Members**. Not to be confused with a **Unit Owner**.
-_Avoid_: Admin, parent user, owner (alone)
+_Avoid_: Admin, owner (alone)
 
 **Member**:
 A **Person** who belongs to a **Client Account** and may use the services it has access to.
-_Avoid_: Child user, employee, resident
+_Avoid_: Employee, resident
 
 **Staff**:
 A **Person** who works for an **Organization** and operates services in the **Buildings** they are assigned to.
@@ -46,11 +46,11 @@ _Avoid_: Employee, operator
 
 **Role**:
 A named set of permissions granted to a **Person** within an **Organization** or a **Building**.
-_Avoid_: Type, user type
+_Avoid_: Group, user type
 
 **Invitation**:
 A single-use offer that lets a **Person** join a **Client Account** or an **Organization**.
-_Avoid_: Temporary password, sign-up link
+_Avoid_: Sign-up link
 
 **Access Request**:
 A **Person**'s own petition to join a **Building**'s **Client Account**, which an administrator approves or rejects.
@@ -88,7 +88,7 @@ _Avoid_: Food, product, menu item
 
 **Fulfillment Team**:
 The group of **Staff** in a **Building** (kitchen, bar, valet, stationery) that works the queue of **Requests** for a **Service**.
-_Avoid_: Chef, kitchen, department
+_Avoid_: Kitchen, department
 
 **Cancellation Policy**:
 The rule of a **Service** that decides how much of the **Price** is given back when a **Reservation** is cancelled.
@@ -158,7 +158,7 @@ _Avoid_: Ticket, token
 
 **Door Integration**:
 An external system (turnstile, door controller) authorised by a key limited to one **Building**.
-_Avoid_: Security API
+_Avoid_: Door API
 
 ### Compliance
 

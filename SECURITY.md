@@ -18,7 +18,7 @@ Tower is maintained by one person, so replies are best effort. You can expect an
 
 ## Supported versions
 
-Tower is in the planning stage and has no releases yet. Once releases exist, only the latest release of each app receives security fixes.
+Only the latest release of Tower receives security fixes.
 
 ## Scope
 

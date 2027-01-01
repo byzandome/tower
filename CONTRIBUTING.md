@@ -7,7 +7,7 @@ Tower is source-available under the [PolyForm Noncommercial 1.0.0](./docs/adr/00
 - **Issues are open to everyone.** Use them for bugs, questions and ideas. Search first to avoid duplicates, and describe what you expected and what happened.
 - **Pull requests are limited to collaborators.** GitHub rejects pull requests from anyone else. If you want to propose a change, open an issue first and describe it; a collaborator can invite you or take it forward.
 - **Security problems** are not issues. Follow [SECURITY.md](./SECURITY.md).
-- **Documentation** on how to use and how Tower is built lives in the project wiki.
+- **Documentation** lives in this repository: how to run it in [README.md](./README.md) and [docs/DEPLOY.md](./docs/DEPLOY.md), and why it is built this way in [docs/adr](./docs/adr).
 
 ## Language
 
@@ -42,20 +42,20 @@ type(scope): summary
 ```
 
 - **Types:** `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
-- **Scope:** the app or package the change touches: `api`, `shell`, `web`, `admin`, `ios`, `android`, or a package name. Omit it only for changes that span the repository.
+- **Scope:** the app or package the change touches: `api`, `shell`, `web`, `admin`, `ios`, `android`, `infra`, or a package name. Omit it only for changes that span the repository.
 - **Summary:** imperative, lower case, under 72 characters, with no trailing period.
 - **Breaking changes:** add `!` after the scope (`feat(api)!: ...`) and explain it in the body.
 
 Examples: `feat(api): add reservation overlap constraint`, `fix(ios): keep the access pass visible when offline`, `docs: clarify cancellation policy`.
 
-Each app is versioned on its own from these commits by Release Please (`release-please-config.json`), so a wrong type or scope produces a wrong release. Register each new app in that config and in `.release-please-manifest.json`.
+Release Please calculates the version of Tower and writes its changelog from these commits, so a wrong type produces a wrong release.
 
 ## Before opening a pull request
 
 - Keep it focused on one change.
 - Add or update tests for behaviour you change.
 - Run the lint, format and test tasks for the apps you touched.
-- Update the glossary, ADRs and wiki when the change affects them.
+- Update the glossary, the ADRs and the other documents when the change affects them.
 - Never commit secrets, credentials or personal data.
 
 ## License of contributions
@@ -64,11 +64,11 @@ By contributing, you agree that your contribution is licensed under the same ter
 
 ## Releases
 
-Release Please opens one release pull request per app and GitHub merges it by itself once the required checks pass. That needs a GitHub App, because pull requests opened with the default `GITHUB_TOKEN` do not run the checks.
+Everything on the server has one version ([ADR 0028](./docs/adr/0028-one-version-for-the-server.md)). Release Please keeps one release pull request up to date with `main`; merging it creates the tag `vX.Y.Z` and the GitHub release. That needs a GitHub App, because the checks of pull requests opened with the default `GITHUB_TOKEN` wait for approval.
 
 One-time setup for maintainers:
 
-1. Create a GitHub App (Settings, Developer settings) with repository permissions **Contents: read and write** and **Pull requests: read and write**, and install it on this repository.
+1. In the account that owns the repository, create a GitHub App (Settings, Developer settings) with repository permissions **Contents: read and write** and **Pull requests: read and write**, and install it on this repository.
 2. Add the repository variable `RELEASE_APP_ID` (the App ID) and the secret `RELEASE_APP_PRIVATE_KEY` (a generated private key, the whole PEM).
 
-Until both exist the workflow falls back to `GITHUB_TOKEN` and release pull requests must be merged by an administrator.
+Until both exist the workflow falls back to `GITHUB_TOKEN` and a maintainer must approve the checks of each release pull request.

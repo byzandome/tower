@@ -1,6 +1,6 @@
 # PolyForm Noncommercial 1.0.0 license
 
-The repository is public but not for commercial use, so it uses PolyForm Noncommercial 1.0.0 (the previous projects were Apache-2.0). This is source-available, not open source by the OSI definition, and the README must say so. As copyright holder, we may later add a separate commercial license.
+The repository is public but not for commercial use, so it uses PolyForm Noncommercial 1.0.0. This is source-available, not open source by the OSI definition, and the README must say so. As copyright holder, we may later add a separate commercial license.
 
 ## Considered Options
 

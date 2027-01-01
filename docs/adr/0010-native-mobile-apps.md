@@ -1,6 +1,6 @@
 # Native iOS (Swift) and Android (Kotlin) apps; Exact and Expo/React Native rejected
 
-Mobile apps are native: SwiftUI with TCA on iOS 18+, Jetpack Compose with MVI on Android 10 (API 29)+. iOS is built first; Android follows once the API and design are stable. Push goes directly to APNs (iOS) and FCM (Android) behind a `PushProvider` port. Better Auth is used through bearer tokens.
+Mobile apps are native: SwiftUI with TCA on iOS 18+, Jetpack Compose with MVI on Android 10 (API 29)+. iOS is built first; Android follows once the API and design are stable. Push goes directly to APNs (iOS) and FCM (Android) behind a `PushProvider` port. The apps sign in with Keycloak and call the API with their own access tokens ([ADR 0018](./0018-keycloak-holds-identity.md)).
 
 ## Considered Options
 
