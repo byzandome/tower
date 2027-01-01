@@ -1,20 +1,20 @@
 # Tower: phased plan
 
-Planning only. No code is carried over from the system Tower recreates; its behaviour was studied and is re-specified here, not ported. Terms are defined in [GLOSSARY.md](../GLOSSARY.md) and decisions in [docs/adr](./adr).
+What Tower does and what comes next. Terms are defined in [GLOSSARY.md](../GLOSSARY.md) and decisions in [docs/adr](./adr).
 
 ## Target layout
 
 ```
-apps/api        Bun, REST/OpenAPI, Keycloak access tokens, pg-boss
+apps/api        Bun, REST/OpenAPI, Keycloak access tokens
 apps/shell      Bun, sign-in and routing in front of web and admin (ADR 0020)
 apps/web        Next.js, client-facing
 apps/admin      Next.js, administrators and staff (responsive)
 apps/ios        SwiftUI + TCA, iOS 18+
 apps/android    Jetpack Compose + MVI, API 29+
-packages/       contracts (OpenAPI + generated TS client), design-tokens, i18n catalog, zone (shared by web and admin), config
+packages/       contracts (OpenAPI + generated TS client), design-tokens, i18n catalog, zone (shared by web and admin)
 ```
 
-Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of `infra/keycloak`) driven by mise tasks. Production deployment is undecided (possibly AWS Amplify for the Next.js apps); it must not leak into the code.
+Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of `infra/keycloak`) driven by mise tasks. On a server Tower is four containers, as [DEPLOY.md](./DEPLOY.md) explains, and no hosting provider may leak into the code.
 
 ## Phases
 
@@ -25,9 +25,8 @@ Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of
 - Pipelines for OpenAPI client generation, design tokens and i18n catalog, with drift checks.
 - Commit and release workflow (squash-merge only, so the pull request title becomes the commit on `main`):
   - Validate pull request titles, and local commits, as Conventional Commits with the app as scope (`feat(api): ...`, `fix(ios): ...`).
-  - Version and tag each app independently from its commits. Release Please in manifest mode is chosen because it works per path and per component, and can bump non-npm files such as the Xcode and Gradle version settings. Changesets was the alternative.
+  - One version and one tag for everything on the server, from its commits, with Release Please (ADR 0028). It can also bump the Xcode and Gradle version settings when the mobile apps exist. Changesets was the alternative.
 - Repository security through `gh secure` (branch protection, vulnerability reporting, secret scanning, Dependabot, code scanning). Re-run it when the first TypeScript, Swift and Kotlin code exists, so CodeQL covers the languages.
-- Validate Tailwind class sorting under `bun fmt` once the Next.js apps exist.
 
 ### Phase 1: core (v1)
 1. **Identity and organizations**: Keycloak (ADR 0018), **Invitations**, **Access Requests**, **Roles** with editable permissions, **Consent** and **Privacy Notices**, **Audit Records**.
@@ -67,16 +66,12 @@ For a real-estate company that leases most of its homes and has sold some, and f
 
 | Item | Status |
 |---|---|
-| Production deployment target | Undecided (agnostic; Amplify considered, API/pg-boss/SSE do not fit Amplify Hosting) |
-| oxfmt with Tailwind | Unverified; check in phase 0 |
-| Minimum OS versions (iOS 18, API 29) | Check real user distribution before freezing |
+| Minimum OS versions (iOS 18, API 29) | Check how common each version is among the people Tower is for, before freezing |
 | TCA on iOS | Accepted dependency; learning curve |
-| Firebase credentials file committed in the previous system's backend | Rotate if real; never copy anything from it into Tower |
 
-## Behaviour carried over from the original (to re-specify, not port)
+## Business rules
 
 - Reservation cost is `(duration / minimum slot) * price`, in euros.
 - Reminders before a reservation starts (15 min) and ends (10 min).
 - Daily menu stock reset, in the building's time zone.
 - Request lifecycle requested, accepted, delivered for food and valet.
-- Reports: charges, food, requests, valet, reservations, sales, courtesies.

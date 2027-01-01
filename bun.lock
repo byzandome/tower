@@ -13,7 +13,6 @@
     },
     "apps/admin": {
       "name": "@tower/admin",
-      "version": "0.2.0",
       "dependencies": {
         "@tanstack/react-table": "^9.3.8",
         "@tanstack/react-virtual": "^3.15.4",
@@ -32,7 +31,6 @@
     },
     "apps/api": {
       "name": "@tower/api",
-      "version": "0.8.0",
       "dependencies": {
         "@needle-di/core": "^1.2.1",
         "@prisma/orm-family-sql": "^8.0.1",
@@ -64,7 +62,6 @@
     },
     "apps/shell": {
       "name": "@tower/shell",
-      "version": "0.2.0",
       "dependencies": {
         "@tower/observability": "workspace:*",
         "openid-client": "^6.9.1",
@@ -79,7 +76,6 @@
     },
     "apps/web": {
       "name": "@tower/web",
-      "version": "0.3.0",
       "dependencies": {
         "@tower/design-tokens": "workspace:*",
         "@tower/zone": "workspace:*",

@@ -1,5 +1,7 @@
 # Bun is the runtime, package manager and toolchain; the API no longer uses NestJS
 
+> Better Auth, mentioned below, left with [ADR 0018](./0018-keycloak-holds-identity.md).
+
 Tower ran on Node with pnpm, a NestJS + Fastify API compiled by `tsc`, vitest with an SWC plugin (only to emit the decorator metadata Nest's dependency injection reads) and oxlint/oxfmt. Bun 1.5 covers all of it with one binary pinned in `mise.toml`, so this ADR changes the stack and supersedes the framework choice in [ADR 0005](./0005-modular-monolith-rest-openapi.md) and the guard in [ADR 0006](./0006-better-auth-inside-the-api.md).
 
 ## Decision
@@ -17,4 +19,4 @@ Tower ran on Node with pnpm, a NestJS + Fastify API compiled by `tsc`, vitest wi
 - The generated OpenAPI document changed in form (schemas are inline, there are no `operationId`s or tags, and no named `components`); the 106 operations are the same.
 - Request validation is stricter in one way and looser in none: unknown keys are still rejected, and a malformed id is now a 400 before the permission lookup instead of a database error.
 - Better Auth runs on Bun, covered by the API tests. Its CLI generated a different schema under `bun --bun`, which was the only reason to keep Node in the toolchain; [ADR 0017](./0017-prisma-replaces-drizzle.md) removes the CLI, and Node stays in `mise.toml` for Next.js.
-- Production deployment is still undecided; `apps/api/Dockerfile` is a starting point (build from the repository root).
+- Each app has a `Dockerfile`, built from the repository root. [DEPLOY.md](../DEPLOY.md) says how to run them.

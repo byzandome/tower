@@ -6,7 +6,7 @@
 
 ## Why
 
-- The client compiles with `bun build --compile --aot --trim` and runs on Bun, migrations included (checked with a spike on PostgreSQL 18, and by the API tests on 17).
+- The client compiles with `bun build --compile --aot --trim` and runs on Bun, migrations included (checked by the API tests on PostgreSQL 18).
 - One typed client with relations (`include`, `select`), instead of hand-written joins in about 430 statements.
 - Prisma 8 has no generated client code and no engine: `contract emit` writes a JSON contract and its types. It also understands `CHECK` constraints and partial indexes, reads `date` and `time` columns as text, and reports PostgreSQL's own error codes.
 
