@@ -8,12 +8,19 @@
     "./bun": "./src/bun.ts",
     "./dsn": "./src/dsn.ts",
     "./log": "./src/log.ts",
-    "./node": "./src/node.ts"
+    "./node": "./src/node.ts",
+    "./tracing": "./src/tracing.ts"
   },
   "scripts": {
     "test": "bun test"
   },
   "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/context-async-hooks": "^3.2.0",
+    "@opentelemetry/core": "^3.2.0",
+    "@opentelemetry/exporter-trace-otlp-proto": "^0.303.0",
+    "@opentelemetry/resources": "^3.2.0",
+    "@opentelemetry/sdk-trace": "^3.2.0",
     "@sentry/browser": "^11.30.0",
     "@sentry/bun": "^11.30.0",
     "@sentry/core": "^11.30.0"

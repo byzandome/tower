@@ -4,7 +4,12 @@ import type { Instrumentation } from "next";
 let report: ReturnType<typeof createErrorReporter>;
 
 export async function register() {
-  if (process.env.NEXT_RUNTIME === "nodejs") (await import("./server/start.ts")).start();
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    (await import("./server/start.ts")).start();
+    // Loaded only where it sends somewhere: the SDK takes memory.
+    if (process.env.OTEL_EXPORTER_OTLP_ENDPOINT)
+      (await import("@tower/observability/tracing")).startTracing();
+  }
   report = createErrorReporter();
 }
 
