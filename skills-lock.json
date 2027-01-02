@@ -42,6 +42,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "shadcn": {
+      "commit": "06490a80b5ebe516648cdc300217cca5ccf27c65",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
     "ub-mode": {
       "commit": "3da62bf3fcfd2034de41f30d920d2739e566171f",
       "computedHash": "e0ab965e4367a86ece58520732a16d1a9bd4d5dcca3f49aabd440c7a01d300f0",
