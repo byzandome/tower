@@ -4,6 +4,7 @@ import {
   diag,
   DiagLogLevel,
   propagation,
+  SpanStatusCode,
   trace,
 } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
@@ -36,11 +37,19 @@ export function scrubSpan(span: ReadableSpan): ReadableSpan {
   const attributes: Attributes = {};
   for (const key of ALLOWED)
     if (span.attributes[key] !== undefined) attributes[key] = span.attributes[key];
-  const type = span.attributes["next.span_type"];
-  // Next.js names its spans after routes, but not the ones of outgoing calls.
-  const named = typeof type === "string" && type !== "AppRender.fetch";
+  let name = span.name;
+  let code = span.status.code;
+  // Next.js names its spans after routes, but an outgoing call after its whole address.
+  if (span.attributes["next.span_type"] === "AppRender.fetch") {
+    name = `fetch ${String(attributes["http.method"])}`;
+    // The API answers 401 to whoever has not signed in, and the page goes on.
+    if (String(attributes["http.status_code"]) === "401") {
+      code = SpanStatusCode.UNSET;
+      delete attributes["error.type"];
+    }
+  } else if (span.attributes["next.span_type"] === undefined) name = "span";
   return {
-    name: named ? span.name : "span",
+    name,
     kind: span.kind,
     spanContext: () => span.spanContext(),
     parentSpanContext: span.parentSpanContext,
@@ -49,7 +58,7 @@ export function scrubSpan(span: ReadableSpan): ReadableSpan {
     duration: span.duration,
     ended: span.ended,
     // The message of an error and its events carry whatever the code was handling.
-    status: { code: span.status.code },
+    status: { code },
     attributes,
     events: [],
     links: [],

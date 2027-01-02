@@ -30,13 +30,31 @@ describe("scrubSpan", () => {
     expect(sent.events).toEqual([]);
   });
 
-  test("does not name an outgoing call after its address", () => {
+  test("names an outgoing call after its method, not its address", () => {
     const sent = scrubSpan(
       span("fetch GET https://api/persons?email=ana@example.com", {
         "next.span_type": "AppRender.fetch",
+        "http.method": "GET",
+        "http.status_code": "500",
+        "error.type": "500",
       }),
     );
-    expect(sent.name).toBe("span");
+    expect(sent.name).toBe("fetch GET");
+    expect(sent.status).toEqual({ code: SpanStatusCode.ERROR });
+  });
+
+  test("does not count a visitor who has not signed in as an error", () => {
+    const sent = scrubSpan(
+      span("fetch GET https://api/me", {
+        "next.span_type": "AppRender.fetch",
+        "http.method": "GET",
+        "http.status_code": "401",
+        "error.type": "401",
+      }),
+    );
+    expect(sent.status).toEqual({ code: SpanStatusCode.UNSET });
+    expect(sent.attributes["error.type"]).toBeUndefined();
+    expect(sent.attributes["http.status_code"]).toBe("401");
   });
 });
 
