@@ -1,91 +1,114 @@
-/* Elements shared by both areas. Components have their own styles in ui/. */
+/*
+ * Tailwind and the elements shared by both areas (ADR 0029). The CSS modules of the screens that
+ * have not moved are outside any layer, so they win over both.
+ */
+@import "tailwindcss";
 @import "@tower/design-tokens/tokens.css";
+@import "@tower/design-tokens/theme.css";
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* There is one light theme: `dark:` classes of the components never apply by themselves. */
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-size: var(--size-text-m);
+    line-height: 1.5;
+  }
+
+  main {
+    max-width: 64rem;
+    margin: 0 auto;
+    padding: var(--size-space-6) var(--size-space-4) var(--size-space-7);
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--size-text-2xl);
+  }
+
+  h2 {
+    font-size: var(--size-text-l);
+  }
+
+  h3 {
+    font-size: var(--size-text-m);
+  }
+
+  p {
+    margin: 0;
+    max-width: 65ch;
+  }
+
+  /* Tailwind takes these from the browser; the screens that have not moved count on them. */
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  [type="checkbox"],
+  [type="radio"] {
+    margin: 3px 3px 3px 4px;
+  }
+
+  strong,
+  th {
+    font-weight: 500;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  summary {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 3px;
+  }
 }
 
-body {
-  margin: 0;
-  min-height: 100dvh;
-  background: var(--color-background);
-  color: var(--color-foreground);
-  font-size: var(--size-text-m);
-  line-height: 1.5;
-}
-
-main {
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: var(--size-space-6) var(--size-space-4) var(--size-space-7);
-}
-
-h1,
-h2,
-h3 {
-  margin: 0;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-wrap: balance;
-}
-
-h1 {
-  font-size: var(--size-text-2xl);
-}
-
-h2 {
-  font-size: var(--size-text-l);
-}
-
-h3 {
-  font-size: var(--size-text-m);
-}
-
-p {
-  margin: 0;
-  max-width: 65ch;
-}
-
-a {
-  color: inherit;
-}
-
-strong,
-th {
-  font-weight: 500;
-}
-
-a,
-button,
-input,
-select,
-summary {
-  font: inherit;
-}
-
-:focus-visible {
-  outline: 3px solid var(--color-ring);
-  outline-offset: 3px;
-}
-
-/* What floats over the page. Content stays on solid surfaces, where it reads better. */
-.glass {
-  background: linear-gradient(135deg, var(--glass-from), var(--glass-to));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.7);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.7);
-  box-shadow:
-    inset 1px 1px 1px var(--glass-edge),
-    0 0 0 0.5px color-mix(in srgb, var(--color-foreground) 10%, transparent),
-    0 8px 28px color-mix(in srgb, var(--color-foreground) 13%, transparent);
-}
-
-@media (prefers-reduced-transparency: reduce) {
+@layer components {
+  /* What floats over the page. Content stays on solid surfaces, where it reads better. */
   .glass {
-    background: var(--color-card);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    background: linear-gradient(135deg, var(--glass-from), var(--glass-to));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.7);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.7);
+    box-shadow:
+      inset 1px 1px 1px var(--glass-edge),
+      0 0 0 0.5px color-mix(in srgb, var(--color-foreground) 10%, transparent),
+      0 8px 28px color-mix(in srgb, var(--color-foreground) 13%, transparent);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      background: var(--color-card);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 }

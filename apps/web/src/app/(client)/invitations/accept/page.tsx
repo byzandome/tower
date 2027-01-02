@@ -1,3 +1,5 @@
+import { buttonVariants } from "@/components/ui/button.tsx";
+import { cn } from "cn";
 import { localeOf, session, signInPath, translator } from "@/shared";
 import { styles } from "@/shared/ui";
 import { AcceptInvitation } from "./accept-invitation.tsx";
@@ -18,7 +20,7 @@ export default async function Invitation({ searchParams }: Props) {
         <>
           <p>{t("invitation.sign_in_first")}</p>
           <a
-            className={styles.button}
+            className={cn(buttonVariants({ className: "justify-self-start no-underline" }))}
             href={signInPath(`/invitations/accept?token=${encodeURIComponent(token)}`)}
           >
             {t("session.sign_in")}

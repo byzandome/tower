@@ -5,6 +5,8 @@ The web is styled with hand-written CSS modules, and every panel, menu and table
 ## Decision
 
 - **Components live in the web app** (ADR 0030), the generic ones apart from those about Expenses, Leases and the like.
+- **shadcn first.** A component comes from shadcn and is then customized. We write our own only for what shadcn does not have.
+- **Styles are Tailwind classes**, in the component. A class of our own only organises them, never replaces them.
 - **`packages/design-tokens` stays the only source** (ADR 0011). It also emits the variables under the names shadcn expects (`--background`, `--primary`) and their mapping to Tailwind. Components use those names, never a colour of Tailwind's palette.
 - **A theme is a set of variables, read when the page runs.** An installation on its own server can change colours and corners without building the images again.
 - **One light theme.** The dark theme is not part of this change.
