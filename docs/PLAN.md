@@ -6,15 +6,13 @@ What Tower does and what comes next. Terms are defined in [GLOSSARY.md](../GLOSS
 
 ```
 apps/api        Bun, REST/OpenAPI, Keycloak access tokens
-apps/shell      Bun, sign-in and routing in front of web and admin (ADR 0020)
-apps/web        Next.js, client-facing
-apps/admin      Next.js, administrators and staff (responsive)
+apps/web        Next.js: clients, administration under /admin, and sign-in (ADR 0030)
 apps/ios        SwiftUI + TCA, iOS 18+
 apps/android    Jetpack Compose + MVI, API 29+
-packages/       contracts (OpenAPI + generated TS client), design-tokens, i18n catalog, zone (shared by web and admin)
+packages/       contracts (OpenAPI + generated TS client), design-tokens, i18n catalog, observability
 ```
 
-Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of `infra/keycloak`) driven by mise tasks. On a server Tower is four containers, as [DEPLOY.md](./DEPLOY.md) explains, and no hosting provider may leak into the code.
+Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of `infra/keycloak`) driven by mise tasks. On a server Tower is two containers, as [DEPLOY.md](./DEPLOY.md) explains, and no hosting provider may leak into the code.
 
 ## Phases
 
@@ -32,18 +30,18 @@ Local development: Docker Compose (postgres, mailpit, Keycloak with the realm of
 1. **Identity and organizations**: Keycloak (ADR 0018), **Invitations**, **Access Requests**, **Roles** with editable permissions, **Consent** and **Privacy Notices**, **Audit Records**.
 2. **Structure**: **Organizations**, **Buildings** (type, time zone, hours, closures), **Floors**, **Client Accounts** and **Members**, **Units** with their **Unit Owner**, and **Leases** (ADR 0022).
 3. **Catalog**: **Services**, **Resources**, **Catalog Items** with stock and scheduled reset, **Cancellation Policies**, custom fields.
-4. **Booking**: **Reservations** with the overlap guarantee, **Access Passes**, reception validation in admin. Members reserve and cancel in `apps/web`; Staff manage **Reservable Services**, their **Resources**, opening hours and closures, and see and cancel **Reservations** in `apps/admin`. Still without screens: **Cancellation Policies**, custom fields, **Access Passes** and reception validation.
+4. **Booking**: **Reservations** with the overlap guarantee, **Access Passes**, reception validation in admin. Members reserve and cancel in `apps/web`; Staff manage **Reservable Services**, their **Resources**, opening hours and closures, and see and cancel **Reservations** in `/admin`. Still without screens: **Cancellation Policies**, custom fields, **Access Passes** and reception validation.
 5. **Prices**: euros on **Services** and **Catalog Items**, zero by default, and the **Charges** report (ADR 0021).
 6. **Requests**: states per service, **Fulfillment Team** queues in real time (SSE).
 7. **Content and notifications**: **News Posts**, email, push through a `PushProvider` port.
 8. **Reports**: dashboard (occupancy, charges) plus four reports with CSV export: reservations, charges, requests (food and valet), audit.
 9. **Data subject rights and retention**: **Data Subject Request** flows, retention purges.
-Each **Person** has an account page in `apps/web` for their sign-in and their data rights, and Staff answer requests and publish **Privacy Notices** in `apps/admin` (ADR 0027). Still open: telling Staff by email that a request arrived.
-10. **Clients**: `apps/shell` (sign-in, done), `apps/web` and `apps/admin` for all of the above (so far accepting an Invitation, residential leasing and **Reservations**); `apps/ios` (client features) once the API is stable.
+Each **Person** has an account page in `apps/web` for their sign-in and their data rights, and Staff answer requests and publish **Privacy Notices** in `/admin` (ADR 0027). Still open: telling Staff by email that a request arrived.
+10. **Clients**: `apps/web`, with sign-in and administration, for all of the above (so far accepting an Invitation, residential leasing and **Reservations**); `apps/ios` (client features) once the API is stable.
 
 ### Residential leasing (Spain)
 
-For a real-estate company that leases most of its homes and has sold some, and for the owners of those. Each step includes its screens in `apps/admin` (Staff) and `apps/web` (owners and lessees). `apps/admin` is a management application: a summary of what needs attention, and tables of Buildings, Units, Leases and Expenses that PostgreSQL filters and sorts, with selection, configurable columns and changes in place (ADR 0024). `apps/web` keeps one page per Unit or Lease.
+For a real-estate company that leases most of its homes and has sold some, and for the owners of those. Each step includes its screens in `/admin` (Staff) and `apps/web` (owners and lessees). `/admin` is a management application: a summary of what needs attention, and tables of Buildings, Units, Leases and Expenses that PostgreSQL filters and sorts, with selection, configurable columns and changes in place (ADR 0024). `apps/web` keeps one page per Unit or Lease.
 
 1. **Units, Unit Owners and Leases**: done, API and screens.
 2. **Documents and import**: the signed contract and other papers on a **Lease**, and loading Units, owners and leases from CSV.

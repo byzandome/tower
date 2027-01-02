@@ -11,24 +11,6 @@
         "vitest": "^5.1.2",
       },
     },
-    "apps/admin": {
-      "name": "@tower/admin",
-      "dependencies": {
-        "@tanstack/react-table": "^9.3.8",
-        "@tanstack/react-virtual": "^3.15.4",
-        "@tower/design-tokens": "workspace:*",
-        "@tower/zone": "workspace:*",
-        "next": "^16.5.3",
-        "react": "^19.3.1",
-        "react-dom": "^19.3.1",
-      },
-      "devDependencies": {
-        "@types/node": "^26.6.12",
-        "@types/react": "^19.3.4",
-        "@types/react-dom": "^19.3.0",
-        "typescript": "^7.0.2",
-      },
-    },
     "apps/api": {
       "name": "@tower/api",
       "dependencies": {
@@ -60,32 +42,28 @@
         "prisma": "^8.0.1",
       },
     },
-    "apps/shell": {
-      "name": "@tower/shell",
-      "dependencies": {
-        "@tower/observability": "workspace:*",
-        "openid-client": "^6.9.1",
-        "pg": "^8.23.1",
-      },
-      "devDependencies": {
-        "@testcontainers/postgresql": "^12.2.3",
-        "@types/bun": "^1.5.0",
-        "@types/pg": "^8.23.1",
-        "jose": "^6.3.1",
-      },
-    },
     "apps/web": {
       "name": "@tower/web",
       "dependencies": {
+        "@tanstack/react-table": "^9.3.8",
+        "@tanstack/react-virtual": "^3.15.4",
         "@tower/design-tokens": "workspace:*",
-        "@tower/zone": "workspace:*",
+        "@tower/i18n": "workspace:*",
+        "@tower/observability": "workspace:*",
         "next": "^16.5.3",
+        "openid-client": "^6.9.1",
+        "pg": "^8.23.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
       },
       "devDependencies": {
+        "@testcontainers/postgresql": "^12.2.3",
+        "@types/bun": "^1.5.0",
         "@types/node": "^26.6.12",
+        "@types/pg": "^8.23.1",
         "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "jose": "^6.3.1",
         "typescript": "^7.0.2",
       },
     },
@@ -124,25 +102,6 @@
       },
       "devDependencies": {
         "vitest": "^5.1.2",
-      },
-    },
-    "packages/zone": {
-      "name": "@tower/zone",
-      "version": "0.0.0",
-      "dependencies": {
-        "@tower/design-tokens": "workspace:*",
-        "@tower/i18n": "workspace:*",
-        "@tower/observability": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/node": "^26.6.12",
-        "@types/react": "^19.3.4",
-        "next": "^16.5.3",
-        "react": "^19.3.1",
-      },
-      "peerDependencies": {
-        "next": "^16.5.3",
-        "react": "^19.3.1",
       },
     },
   },
@@ -619,8 +578,6 @@
 
     "@testcontainers/postgresql": ["@testcontainers/postgresql@12.2.3", "", { "dependencies": { "testcontainers": "^12.2.3" } }, "sha512-Tv1Vu9zK5oagQ9oszzS2qrsNsdmNvPoyVWGbe95U3bqw8aM+hRW86k9nn00JOQi2dZ/BjRC4NoFW774kLLWgWg=="],
 
-    "@tower/admin": ["@tower/admin@workspace:apps/admin"],
-
     "@tower/api": ["@tower/api@workspace:apps/api"],
 
     "@tower/contracts": ["@tower/contracts@workspace:packages/contracts"],
@@ -631,11 +588,7 @@
 
     "@tower/observability": ["@tower/observability@workspace:packages/observability"],
 
-    "@tower/shell": ["@tower/shell@workspace:apps/shell"],
-
     "@tower/web": ["@tower/web@workspace:apps/web"],
-
-    "@tower/zone": ["@tower/zone@workspace:packages/zone"],
 
     "@turbo/darwin-64": ["@turbo/darwin-64@2.11.17", "", { "os": "darwin", "cpu": "x64" }, "sha512-MpAFeWLH3DSXtT/N47Ix8LceqMuFXiPc9PBkRSu7vcx+0rUcQwzWP0SOfhxeceKxcoyT15H4LTxKb8JCwtrE8Q=="],
 

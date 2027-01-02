@@ -1,6 +1,6 @@
 import { BadRequestException, HttpException } from "../http/errors.ts";
 
-/** The proxy in front of the API lets no more through (`apps/shell`). */
+/** The web in front of the API lets no more through (`apps/web`). */
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 
 const SIGNATURES = {

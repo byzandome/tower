@@ -25,5 +25,7 @@ The web was three apps: `apps/shell`, a Bun server that signed people in and sen
 - A failure or a deploy of the app takes clients and administration down together.
 - Sign-in and the pass to the API are now ours to keep working inside Next.js: live streams (`text/event-stream`) must not be buffered or cut, uploads keep their limit of 10 MB, and the security headers stay. The tests of the shell move with the code.
 - The API needs no change, and still sends no CORS headers.
+- Clients and administration keep a root layout each, because their global styles differ, so moving between them still reloads the page until Tailwind replaces those styles.
+- Next.js does not show a handler the address of a connection: without a trusted proxy, the server replaces `X-Forwarded-For` as each request arrives.
 - Restricting scripts with a nonce, still pending, is done once.
 - The app needs `DATABASE_URL` and the secret of the client, which only the shell had. `SHELL_URL`, `WEB_URL` and `ADMIN_URL` go away.

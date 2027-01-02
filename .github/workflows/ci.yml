@@ -23,4 +23,4 @@ jobs:
       - run: bun run i18n:check
       - run: bun run emails:check
       - run: bun run test
-      - run: bunx turbo run build --filter=@tower/shell --filter=@tower/web --filter=@tower/admin
+      - run: bunx turbo run build --filter=@tower/web

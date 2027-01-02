@@ -41,7 +41,7 @@ const expensesQuery = strict({
   borneBy: z.enum(["owner", "lessee"]).optional(),
 });
 
-/** The tables and the summary of `apps/admin`. */
+/** The tables and the summary of administration. */
 export function portfolioRoutes(portfolio: PortfolioService): Route[] {
   return [
     route({

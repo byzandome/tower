@@ -4,18 +4,29 @@
   "type": "module",
   "scripts": {
     "build": "next build",
-    "dev": "bun --env-file=../../.env run next dev --port 3002"
+    "dev": "bun --env-file=../../.env run next dev --port 3001",
+    "test": "bun test"
   },
   "dependencies": {
+    "@tanstack/react-table": "^9.3.8",
+    "@tanstack/react-virtual": "^3.15.4",
     "@tower/design-tokens": "workspace:*",
-    "@tower/zone": "workspace:*",
+    "@tower/i18n": "workspace:*",
+    "@tower/observability": "workspace:*",
     "next": "^16.5.3",
+    "openid-client": "^6.9.1",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.3",
+    "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jose": "^6.3.1",
     "typescript": "^7.0.2"
   }
 }
