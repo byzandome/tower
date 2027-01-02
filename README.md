@@ -8,12 +8,10 @@ Workspace and building-services platform: bookings, service requests, news and h
 
 ```
 apps/api        Bun, REST/OpenAPI
-apps/shell      Bun, sign-in and routing in front of web and admin
-apps/web        Next.js, client-facing
-apps/admin      Next.js, administrators and staff
+apps/web        Next.js: clients, administration under /admin, and sign-in
 apps/ios        SwiftUI
 apps/android    Jetpack Compose
-packages/       contracts, design tokens, i18n catalog, zone (shared by web and admin)
+packages/       contracts, design tokens, i18n catalog, observability
 infra/keycloak  the realm that signs people in
 ```
 
@@ -21,7 +19,7 @@ Only what [docs/PLAN.md](./docs/PLAN.md) has reached exists so far.
 
 ## Getting started
 
-You need git, [mise](https://mise.jdx.dev) (with its shell activation) and Docker. Every other tool is pinned in `mise.toml`; nothing is installed globally. Ports 1025, 3000 to 3003, 5432, 8025 and 8080 must be free.
+You need git, [mise](https://mise.jdx.dev) (with its shell activation) and Docker. Every other tool is pinned in `mise.toml`; nothing is installed globally. Ports 1025, 3000, 3001, 5432, 8025 and 8080 must be free.
 
 ```sh
 git clone https://github.com/byzandome/tower.git && cd tower
@@ -42,14 +40,14 @@ To enter, create an Organization and open the link of the Invitation in Mailpit.
 bun run --filter @tower/api platform:create-organization --name "Demo" --slug demo --admin-email you@example.com
 ```
 
-`mise run dev` starts four apps, and you only open the first one: the shell (3001), the API (3000), web (3002) and admin (3003). To call the API by hand:
+`mise run dev` starts two apps, and you only open the first one: the web (3001) and the API (3000). To call the API by hand:
 
 ```sh
 TOKEN=$(mise run dev:login)
 curl localhost:3000/me -H "Authorization: Bearer $TOKEN"
 ```
 
-If your `.env` is from before the shell existed, copy the new variables from `.env.example`.
+If your `.env` is old, compare it with `.env.example`.
 
 The tools for the coding-agent skills of this repository are optional and not installed by these steps (see [CONTRIBUTING.md](./CONTRIBUTING.md#setup)).
 

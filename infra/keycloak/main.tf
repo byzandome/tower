@@ -120,7 +120,7 @@ resource "keycloak_openid_audience_protocol_mapper" "api" {
   add_to_id_token          = false
 }
 
-# The web shell signs people in on the server and keeps the tokens there (ADR 0020).
+# The web signs people in on its server and keeps the tokens there (ADR 0030).
 resource "keycloak_openid_client" "shell" {
   realm_id  = keycloak_realm.this.id
   client_id = "tower-shell"

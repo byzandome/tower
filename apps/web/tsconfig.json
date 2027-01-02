@@ -3,9 +3,10 @@
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
-    "types": ["node"],
+    "types": ["node", "bun"],
+    "paths": { "@/*": ["./src/*"] },
     "plugins": [{ "name": "next" }]
   },
-  "include": ["src", "next.config.ts", "next-env.d.ts"],
+  "include": ["src", "test", "next.config.ts", "next-env.d.ts"],
   "exclude": ["node_modules"]
 }

@@ -1,6 +1,6 @@
 # Tables are filtered by PostgreSQL and driven by TanStack
 
-The tables of `apps/admin` must select rows to act on several at once, hide, move and resize columns, change cells in place and scroll through thousands of rows. TanStack Table keeps the selection and the columns, and TanStack Virtual draws only the rows in sight. PostgreSQL still filters, sorts and adds up, through the read-only module `apps/api/src/portfolio`.
+The tables of administration (`/admin`) must select rows to act on several at once, hide, move and resize columns, change cells in place and scroll through thousands of rows. TanStack Table keeps the selection and the columns, and TanStack Virtual draws only the rows in sight. PostgreSQL still filters, sorts and adds up, through the read-only module `apps/api/src/portfolio`.
 
 ## Considered Options
 

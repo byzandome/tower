@@ -47,23 +47,7 @@ updates:
       prefix: chore
 
   - package-ecosystem: docker
-    directory: /apps/shell
-    schedule:
-      interval: weekly
-      day: monday
-    commit-message:
-      prefix: chore
-
-  - package-ecosystem: docker
     directory: /apps/web
-    schedule:
-      interval: weekly
-      day: monday
-    commit-message:
-      prefix: chore
-
-  - package-ecosystem: docker
-    directory: /apps/admin
     schedule:
       interval: weekly
       day: monday

@@ -5,7 +5,7 @@ output "user_admin_client_secret" {
 }
 
 output "shell_client_secret" {
-  description = "SHELL_CLIENT_SECRET of the shell."
+  description = "SHELL_CLIENT_SECRET of the web."
   value       = keycloak_openid_client.shell.client_secret
   sensitive   = true
 }

@@ -10,8 +10,8 @@ description = "Start local services (postgres, mailpit, keycloak) and set up the
 run = ["docker compose up -d --wait", "docker compose run --rm keycloak-realm"]
 
 [tasks.dev]
-description = "Run Tower: the shell on http://localhost:3001, and behind it the API, web and admin"
-run = 'bun run --filter "@tower/{api,shell,web,admin}" dev'
+description = "Run Tower: the web on http://localhost:3001 and the API behind it"
+run = 'bun run --filter "@tower/{api,web}" dev'
 
 [tasks."dev:login"]
 description = "Sign in to the local Keycloak in the browser and print an access token"
