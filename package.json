@@ -31,6 +31,8 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
+    "glob": "^15.0.14",
+    "htmlparser2": "^12.0.0",
     "tar": "^8.0.2"
   },
   "packageManager": "bun@1.5.0",
