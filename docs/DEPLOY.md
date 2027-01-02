@@ -78,6 +78,18 @@ The image of the web keeps its source maps in `/app/dist`, where Temps reads the
 
 Events carry the error, its stack and the browser, never the Person, cookies, headers or query strings (ADR 0012).
 
+### Tracing
+
+The web sends its traces over OTLP/HTTP (protobuf) when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, and none without it. Temps sets the variables in every deployment.
+
+| Variable | Needed | Value |
+|---|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no | Base address of the collector; `/v1/traces` is appended |
+| `OTEL_EXPORTER_OTLP_HEADERS` | if the collector asks | Such as `Authorization=Bearer%20<token>` |
+| `OTEL_SERVICE_NAME`, `OTEL_SERVICE_VERSION` | no | `web`, none |
+
+Spans say the route, method, status and duration, never the address visited, query strings, error messages or anything about the Person (ADR 0012). Health checks are not traced.
+
 ## 4. Images, migrations and start
 
 ```sh
