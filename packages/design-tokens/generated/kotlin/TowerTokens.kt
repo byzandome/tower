@@ -10,9 +10,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.*
 
 object TowerTokens {
+  val colorAccent = Color(0xfff2efec)
+  val colorAccentForeground = Color(0xff231d27)
   val colorBackground = Color(0xfffaf9f7)
   val colorBorder = Color(0xffe9e5e2)
   val colorCard = Color(0xffffffff)
+  val colorCardForeground = Color(0xff231d27)
   val colorDestructive = Color(0xffa83c31)
   val colorForeground = Color(0xff231d27)
   val colorInput = Color(0xff8c8490)
@@ -20,9 +23,13 @@ object TowerTokens {
   val colorMuted = Color(0xfff2efec)
   val colorMutedForeground = Color(0xff6a626e)
   val colorPane = Color(0xffdcd6d8)
+  val colorPopover = Color(0xffffffff)
+  val colorPopoverForeground = Color(0xff231d27)
   val colorPrimary = Color(0xff231d27)
   val colorPrimaryForeground = Color(0xffffffff)
   val colorRing = Color(0xff8f5410)
+  val colorSecondary = Color(0xfff2efec)
+  val colorSecondaryForeground = Color(0xff231d27)
   val colorSuccess = Color(0xff3f6b45)
   val colorWall = Color(0xffece6df)
   val glassBlur = 144.00.dp

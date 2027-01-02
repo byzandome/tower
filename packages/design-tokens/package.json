@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./tokens.css": "./generated/css/tokens.css",
+    "./theme.css": "./generated/css/theme.css",
     "./tokens.json": "./tokens.json"
   },
   "scripts": {
