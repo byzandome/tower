@@ -18,7 +18,7 @@ Supersedes [ADR 0006](./0006-better-auth-inside-the-api.md) and the sign-in meth
 - An email that belongs to a Person cannot be taken over by another account (409). An email changed in Keycloak does not change the one in Tower.
 - Signing out does not cancel an access token already issued: it works until it expires (five minutes in this realm). Removing the Person or their Membership takes effect at once.
 - `AUTH_SECRET` also signed Access Passes; that is its only use now, so it is called `ACCESS_PASS_SECRET`.
-- The API sends no CORS headers. The first browser app that calls it directly will need them; the web does not, it goes through the shell ([ADR 0020](./0020-a-shell-in-front-of-the-web-zones.md)).
+- The API sends no CORS headers. The first browser app that calls it directly will need them; the web does not, it goes through its own server ([ADR 0030](./0030-one-next-app-for-the-web.md)).
 
 ## Considered Options
 
