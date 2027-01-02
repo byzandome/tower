@@ -10,3 +10,7 @@ minimumReleaseAgeExcludes = [
   "@turbo/windows-64",
   "@turbo/windows-arm64",
 ]
+
+[fmt]
+# Tailwind classes in one order (ADR 0029).
+sortTailwindcss = true

@@ -8,16 +8,21 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tanstack/react-table": "^9.3.8",
     "@tanstack/react-virtual": "^3.15.4",
     "@tower/design-tokens": "workspace:*",
     "@tower/i18n": "workspace:*",
     "@tower/observability": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
     "next": "^16.5.3",
     "openid-client": "^6.9.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "^12.2.3",
