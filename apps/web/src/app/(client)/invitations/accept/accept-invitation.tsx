@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { cn } from "cn";
 import { type Locale, translator } from "@/shared/translate.ts";
 import { signInAgain, styles } from "@/shared/ui";
 import { useState } from "react";
@@ -30,7 +31,7 @@ export function AcceptInvitation({ token, locale }: { token: string; locale: Loc
         <p role="status" className={styles.done}>
           {t("invitation.accepted")}
         </p>
-        <a className={buttonVariants({ className: "justify-self-start" })} href="/">
+        <a className={cn(buttonVariants({ className: "justify-self-start" }))} href="/">
           {t("invitation.continue")}
         </a>
       </>
